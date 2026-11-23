@@ -103,7 +103,7 @@ import {
   updateAllViewTitleLabels,
 } from './domain/views/viewTitleLabel'
 import { getSiteNameSettings, updateAllSiteNameLabels } from './domain/views/siteNameLabel'
-import { navigationNeedsSync } from './domain/views/syncNavigation'
+import { navigationNeedsSync, removeRenamedViewNavigationItems, syncNavigationItems } from './domain/views/syncNavigation'
 import { buildingFloorButtonsNeedSync } from './domain/buildingFloors/buildingFloorButtons'
 import {
   TOOL_SETTINGS_OUTDATED_MESSAGE,
@@ -509,6 +509,8 @@ function EditorWorkspace() {
         nextModels.set(viewId, createEmptyViewModel(nextRaw, viewId))
         selectedId = viewId
       } else {
+        const previousView = nextRaw.hmi.views.find((view) => isRecord(view) && view.id === viewDialogTargetId)
+        const previousName = isRecord(previousView) && typeof previousView.name === 'string' ? previousView.name : ''
         const result = renameView(nextRaw.hmi.views, viewDialogTargetId, validation.name)
         if (!result.renamed) throw new Error('找不到要修改的 View。')
         if (!result.changed) {
@@ -516,6 +518,8 @@ function EditorWorkspace() {
           return
         }
         syncViewTitleText(result.view, validation.name, createBrowserSvgDeps())
+        removeRenamedViewNavigationItems(nextRaw, viewDialogTargetId, previousName)
+        syncNavigationItems(nextRaw)
       }
 
       commitDocumentEdit(config, nextRaw, nextModels)

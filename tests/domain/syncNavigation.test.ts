@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { FuxaConfig } from '../../src/domain/config/types'
 import {
   navigationNeedsSync,
+  removeRenamedViewNavigationItems,
   syncNavigationItems,
 } from '../../src/domain/views/syncNavigation'
 
@@ -36,5 +37,32 @@ describe('syncNavigationItems', () => {
       { text: '自訂快捷', view: 'main', icon: 'star', custom: true },
     ])
     expect(navigationNeedsSync(config)).toBe(false)
+  })
+
+  it('drops the pre-rename label of a renamed view but keeps custom entries', () => {
+    const config: FuxaConfig = {
+      devices: {},
+      hmi: {
+        views: [
+          { id: 'v1', name: '新名稱' },
+          { id: 'v2', name: '其他' },
+        ],
+        layout: {
+          navigation: {
+            items: [
+              { text: '舊名稱', view: 'v1', icon: 'star', custom: false },
+              { text: '自訂快捷', view: 'v1', icon: 'star', custom: true },
+            ],
+          },
+        },
+      },
+    }
+
+    expect(removeRenamedViewNavigationItems(config, 'v1', '舊名稱')).toBe(true)
+    syncNavigationItems(config)
+    const navigation = config.hmi.layout as {
+      navigation: { items: Array<{ text: string; view: string }> }
+    }
+    expect(navigation.navigation.items.map((item) => item.text)).toEqual(['新名稱', '其他', '自訂快捷'])
   })
 })

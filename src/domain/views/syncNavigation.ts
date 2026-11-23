@@ -1,6 +1,6 @@
 import type { FuxaConfig } from '../config/types'
 import { isRecord } from '../config/validateFuxaConfig'
-import { groupBuildingFloors } from '../buildingFloors/buildingFloors'
+import { groupBuildingFloors, parseBuildingFloorName } from '../buildingFloors/buildingFloors'
 
 const DEFAULT_NAVIGATION_ICON = 'dashboard'
 
@@ -75,6 +75,22 @@ export function navigationNeedsSync(config: FuxaConfig): boolean {
   if (!isRecord(config.hmi.layout)) return false
   const current = isRecord(config.hmi.layout.navigation) ? config.hmi.layout.navigation.items : undefined
   return JSON.stringify(current) !== JSON.stringify(buildNavigationItems(config))
+}
+
+// Removes entries that still carry a view's pre-rename label, so the sync does not keep them as custom items.
+export function removeRenamedViewNavigationItems(config: FuxaConfig, viewId: string, oldName: string): boolean {
+  const layout = isRecord(config.hmi.layout) ? config.hmi.layout : undefined
+  const navigation = layout && isRecord(layout.navigation) ? layout.navigation : undefined
+  if (!navigation || !Array.isArray(navigation.items)) return false
+  const oldLabels = new Set([oldName])
+  const oldFloor = parseBuildingFloorName(oldName)
+  if (oldFloor) oldLabels.add(oldFloor.system)
+  const items = navigation.items.filter((item) => !(
+    isRecord(item) && item.view === viewId && typeof item.text === 'string' && oldLabels.has(item.text)
+  ))
+  if (items.length === navigation.items.length) return false
+  navigation.items = items
+  return true
 }
 
 // Rebuilds hmi.layout.navigation.items so every view has exactly one navigation entry.
