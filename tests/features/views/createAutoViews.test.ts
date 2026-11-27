@@ -111,8 +111,8 @@ describe('createAutoViews', () => {
     expect(result.unclassifiedTagCount).toBe(1)
     expect(result.skippedTagCount).toBe(1)
     expect((result.config.hmi.views[0] as Record<string, unknown>).profile).toMatchObject({
-      width: 1280,
-      height: 720,
+      width: 1680,
+      height: 1050,
     })
 
     const layout = result.config.hmi.layout as Record<string, unknown>

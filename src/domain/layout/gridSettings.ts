@@ -8,7 +8,7 @@ import {
 } from '../config/toolSettings'
 
 export const DEFAULT_GRID: Readonly<GridSettings> = Object.freeze({
-  columns: 6,
+  columns: 10,
   originX: 60,
   originY: 80,
   gapX: 100,

@@ -10,6 +10,8 @@ export interface FloorGroupFrameFormValues extends Omit<FloorGroupFrameSettings,
 }
 
 export interface ViewPropertiesFormValues {
+  viewWidth: number
+  viewHeight: number
   bkcolor: string
   viewTitleColor: string
   viewTitleFontSize: number
@@ -126,7 +128,7 @@ export function ViewSettingsDialog({
             label: 'View 屬性',
             children: <>
         <Text type="secondary">
-          背景色與 View 名稱標籤樣式會套用至所有 View；名稱標籤設定會保存於匯出 JSON 的 extra，並可使用 Undo/Redo 還原。
+          尺寸、背景色與 View 名稱標籤樣式會套用至所有既有 View；名稱標籤設定會保存於匯出 JSON 的 extra，並可使用 Undo/Redo 還原。
         </Text>
         <Form
           form={viewPropertiesForm}
@@ -134,6 +136,26 @@ export function ViewSettingsDialog({
           onFinish={onViewPropertiesSubmit}
           style={{ marginTop: 16 }}
         >
+          <Space size="large" align="start">
+            <Form.Item
+              label="View 寬度"
+              name="viewWidth"
+              rules={[
+                { required: true, type: 'number', min: 1, max: 10000, message: '請輸入 1–10000。' },
+              ]}
+            >
+              <InputNumber min={1} max={10000} step={1} precision={0} aria-label="View 寬度" />
+            </Form.Item>
+            <Form.Item
+              label="View 高度"
+              name="viewHeight"
+              rules={[
+                { required: true, type: 'number', min: 1, max: 10000, message: '請輸入 1–10000。' },
+              ]}
+            >
+              <InputNumber min={1} max={10000} step={1} precision={0} aria-label="View 高度" />
+            </Form.Item>
+          </Space>
           <Form.Item label="背景色" name="bkcolor" rules={[{ required: true }]}>
             <Input type="color" aria-label="View 背景色" />
           </Form.Item>

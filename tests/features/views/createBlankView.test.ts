@@ -57,7 +57,7 @@ describe('createBlankView', () => {
     expect(result.view.name).toBe('SecondView')
   })
 
-  it('uses unique IDs, copies canvas dimensions, and escapes the title as SVG text', () => {
+  it('uses unique IDs, defaults to 1680x1050, and escapes the title as SVG text', () => {
     const config: FuxaConfig = {
       devices: {},
       hmi: {
@@ -91,8 +91,8 @@ describe('createBlankView', () => {
     expect(result.titleId).not.toBe('existingSvg')
     expect(result.view.name).toBe('<New & Safe>')
     expect(result.view.profile).toMatchObject({
-      width: 1280,
-      height: 720,
+      width: 1680,
+      height: 1050,
       bkcolor: '#123456ff',
     })
     expect(result.view.items).toHaveProperty(result.titleId)

@@ -106,7 +106,7 @@ export function createAutoViews(
   )
   const next = groupResult.config
 
-  // 以舊專案第一個 View 的畫布設定作為新 View 的範本，避免一鍵配置後尺寸改變。
+  // 沿用舊專案第一個 View 的畫布設定（背景色等）；尺寸使用新建 View 的預設值。
   const templateProfile = config.hmi.views
     .flatMap((view) => (isRecord(view) && isRecord(view.profile) ? [view.profile] : []))[0]
   const referenceView = templateProfile

@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { FuxaConfig } from '../../src/domain/config/types'
 import {
   getViewBackgroundInputColor,
+  setTransparentViewBackgrounds,
   toStoredViewBackgroundColor,
   toViewBackgroundInputColor,
+  TRANSPARENT_VIEW_BACKGROUND_COLOR,
   updateAllViewBackgrounds,
+  viewsNeedTransparentBackground,
 } from '../../src/domain/views/viewBackground'
 
 function createConfig(): FuxaConfig {
@@ -64,5 +67,28 @@ describe('viewBackground', () => {
 
     expect(result.changed).toBe(false)
     expect(result.config).toBe(source)
+  })
+
+  it('forces every view profile to the transparent export background', () => {
+    const config = createConfig()
+
+    expect(viewsNeedTransparentBackground(config)).toBe(true)
+    expect(setTransparentViewBackgrounds(config)).toBe(true)
+    expect(config.hmi.views).toEqual([
+      {
+        id: 'first',
+        name: 'First',
+        profile: { width: 1024, height: 768, bkcolor: TRANSPARENT_VIEW_BACKGROUND_COLOR },
+      },
+      {
+        id: 'second',
+        name: 'Second',
+        profile: { width: 800, height: 600, bkcolor: TRANSPARENT_VIEW_BACKGROUND_COLOR },
+      },
+      { id: 'no-profile', name: 'No profile' },
+    ])
+    expect(TRANSPARENT_VIEW_BACKGROUND_COLOR).toBe('rgba(48,48,48,0)')
+    expect(viewsNeedTransparentBackground(config)).toBe(false)
+    expect(setTransparentViewBackgrounds(config)).toBe(false)
   })
 })

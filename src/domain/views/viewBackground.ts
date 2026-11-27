@@ -2,6 +2,7 @@ import type { FuxaConfig } from '../config/types'
 import { isRecord } from '../config/validateFuxaConfig'
 
 export const DEFAULT_VIEW_BACKGROUND_COLOR = '#ffffff'
+export const TRANSPARENT_VIEW_BACKGROUND_COLOR = 'rgba(48,48,48,0)'
 
 const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
 const OPAQUE_ALPHA = 'ff'
@@ -35,6 +36,25 @@ export function getViewBackgroundInputColor(config: FuxaConfig, viewIndex: numbe
   const view = config.hmi.views[viewIndex]
   const profile = isRecord(view) && isRecord(view.profile) ? view.profile : undefined
   return toViewBackgroundInputColor(profile?.bkcolor)
+}
+
+// 匯出到 FUXA 時所有 View 一律透明，避免蓋掉自訂樣式的背景
+export function viewsNeedTransparentBackground(config: FuxaConfig): boolean {
+  return config.hmi.views.some((view) => {
+    if (!isRecord(view) || !isRecord(view.profile)) return false
+    return view.profile.bkcolor !== TRANSPARENT_VIEW_BACKGROUND_COLOR
+  })
+}
+
+export function setTransparentViewBackgrounds(config: FuxaConfig): boolean {
+  let changed = false
+  for (const view of config.hmi.views) {
+    if (!isRecord(view) || !isRecord(view.profile)) continue
+    if (view.profile.bkcolor === TRANSPARENT_VIEW_BACKGROUND_COLOR) continue
+    view.profile.bkcolor = TRANSPARENT_VIEW_BACKGROUND_COLOR
+    changed = true
+  }
+  return changed
 }
 
 // 將背景色套用至所有 View，回傳新配置；沒有任何 View 變動時 changed 為 false

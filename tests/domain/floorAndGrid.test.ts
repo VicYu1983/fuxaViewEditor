@@ -53,6 +53,11 @@ describe('floor metadata', () => {
 })
 
 describe('View Grid settings', () => {
+  it('defaults to 10 components per row', () => {
+    expect(DEFAULT_GRID.columns).toBe(10)
+    expect(normalizeGridSettings({}).columns).toBe(10)
+  })
+
   it('normalizes valid settings and ignores invalid values', () => {
     expect(normalizeGridSettings({
       columns: 6,

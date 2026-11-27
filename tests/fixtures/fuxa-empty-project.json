@@ -18,8 +18,8 @@
                 "id": "v_6613124991-7b98",
                 "name": "MainView",
                 "profile": {
-                    "width": 1024,
-                    "height": 768,
+                    "width": 1680,
+                    "height": 1050,
                     "bkcolor": "#ffffffff",
                     "margin": 10,
                     "align": "topCenter",
@@ -57,7 +57,7 @@
             "loginonstart": false,
             "loginoverlaycolor": "none",
             "show_connection_error": true,
-            "customStyles": ""
+            "customStyles": "/* 標題 */\n[data-name=\"site_name\"]{\n  font: 700 48px/1 system-ui, sans-serif;\n  letter-spacing: 2px;\n  fill: rgba(125, 211, 252, 0);\n  stroke: #7dd3fc;\n  stroke-width: 1;\n  stroke-dasharray: 220;\n  stroke-dashoffset: 220;\n  opacity: 0;\n  animation: svg-write-loop-run 5s ease-in-out infinite;\n}\n@keyframes svg-write-loop-run {\n  0% { stroke-dashoffset: 220; fill: rgba(125, 211, 252, 0); opacity: 0; }\n  6% { opacity: 1; }\n  38% { stroke-dashoffset: 0; fill: rgba(125, 211, 252, 0); }\n  52% { fill: rgba(125, 211, 252, 0.95); opacity: 1; }\n  80% { stroke-dashoffset: 0; fill: rgba(125, 211, 252, 0.95); opacity: 1; }\n  92% { opacity: 0; }\n  100% { stroke-dashoffset: 220; fill: rgba(125, 211, 252, 0); opacity: 0; }\n}\n\n/* 背景 */\n#container {\n  overflow: hidden;\n  background-color: #0b1420;\n  background-image:\n    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(56, 189, 248, 0.10), transparent 60%),\n    linear-gradient(rgba(56, 189, 248, 0.055) 1px, transparent 1px),\n    linear-gradient(90deg, rgba(56, 189, 248, 0.055) 1px, transparent 1px);\n  background-size: auto, 28px 28px, 28px 28px;\n}\n#container::before {\n  content: '';\n  position: absolute;\n  left: 0;\n  right: 0;\n  top: 0;\n  height: 40%;\n  background: linear-gradient(\n    180deg,\n    transparent,\n    rgba(56, 189, 248, 0.06) 42%,\n    rgba(125, 211, 252, 0.13) 50%,\n    rgba(56, 189, 248, 0.06) 58%,\n    transparent\n  );\n  pointer-events: none;\n  animation: monitor-scan 9s linear infinite;\n}\n#container::after {\n  content: '';\n  position: absolute;\n  inset: 0;\n  background:\n    radial-gradient(circle 180px at 12% 85%, rgba(34, 211, 238, 0.08), transparent 70%),\n    radial-gradient(circle 220px at 88% 12%, rgba(56, 189, 248, 0.07), transparent 70%);\n  pointer-events: none;\n  animation: monitor-breathe 6.5s ease-in-out infinite alternate;\n}\n@keyframes monitor-scan {\n  from { transform: translateY(-110%); }\n  to { transform: translateY(350%); }\n}\n@keyframes monitor-breathe {\n  from { opacity: 0.55; }\n  to { opacity: 1; }\n}"
         }
     },
     "ar": {

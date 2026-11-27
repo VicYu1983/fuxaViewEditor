@@ -23,6 +23,7 @@ import { getErrorMessage } from './domain/shared/getErrorMessage'
 import { isRecord } from './domain/shared/isRecord'
 import { parseUpdatedConfig } from './app/lib/parseUpdatedConfig'
 import { parseFuxaConfig } from './domain/config/parseFuxaConfig'
+import { seedDefaultCustomStylesIfEmpty } from './domain/config/defaultCustomStyles'
 import { measureSvgBounds } from './app/lib/measureSvgBounds'
 import { createBrowserSvgDeps } from './app/lib/browserSvgDeps'
 import {
@@ -105,12 +106,14 @@ import { deleteView, renameView, validateViewName } from './domain/views/viewMan
 import {
   getViewBackgroundInputColor,
   updateAllViewBackgrounds,
+  viewsNeedTransparentBackground,
 } from './domain/views/viewBackground'
 import {
   getViewTitleLabelSettings,
   updateAllViewTitleLabels,
 } from './domain/views/viewTitleLabel'
 import { getSiteNameSettings, updateAllSiteNameLabels } from './domain/views/siteNameLabel'
+import { getViewSize, updateAllViewSizes } from './domain/views/viewSize'
 import { navigationNeedsSync, removeRenamedViewNavigationItems, syncNavigationItems } from './domain/views/syncNavigation'
 import { buildingFloorButtonsNeedSync } from './domain/buildingFloors/buildingFloorButtons'
 import {
@@ -301,8 +304,9 @@ function EditorWorkspace() {
       }
     }
     if (sequence !== workspaceLoadSequence.current) return
+    const customStylesSeeded = seedDefaultCustomStylesIfEmpty(parsed.rawConfig)
     const editorModels = buildViewEditorModels(parsed.rawConfig, DOMParser, measureSvgBounds)
-    resetEditor(editorModels.models, parsed, seeded)
+    resetEditor(editorModels.models, parsed, seeded || customStylesSeeded)
     setModelErrors(editorModels.errors)
     setUnsupported(editorModels.unsupported)
     setModelWarnings(editorModels.warnings)
@@ -422,6 +426,7 @@ function EditorWorkspace() {
       || needsVoiceBridgeUpdate(config.rawConfig)
       || navigationNeedsSync(config.rawConfig)
       || buildingFloorButtonsNeedSync(config.rawConfig, DOMParser)
+      || viewsNeedTransparentBackground(config.rawConfig)
     const dependencies = exportDirty
       ? createFuxaConfigExportDependencies(config.rawConfig, createBrowserSvgDeps())
       : undefined
@@ -1472,7 +1477,13 @@ function EditorWorkspace() {
         DOMParser,
       )
       const siteSettings = getSiteNameSettings(config.rawConfig)
+      const rawView = config.rawConfig.hmi.views.find(
+        (view) => isRecord(view) && view.id === selected?.id,
+      )
+      const size = getViewSize(isRecord(rawView) ? rawView.profile : undefined)
       viewPropertiesForm.setFieldsValue({
+        viewWidth: size.width,
+        viewHeight: size.height,
         bkcolor: getViewBackgroundInputColor(config.rawConfig, Math.max(index, 0)),
         viewTitleColor: titleStyle.color,
         viewTitleFontSize: titleStyle.fontSize,
@@ -1522,8 +1533,14 @@ function EditorWorkspace() {
     if (!config) return
     try {
       const backgroundResult = updateAllViewBackgrounds(config.rawConfig, values.bkcolor)
-      const titleResult = updateAllViewTitleLabels(
+      const sizeResult = updateAllViewSizes(
         backgroundResult.config,
+        { width: values.viewWidth, height: values.viewHeight },
+        DOMParser,
+        (doc) => new XMLSerializer().serializeToString(doc),
+      )
+      const titleResult = updateAllViewTitleLabels(
+        sizeResult.config,
         { color: values.viewTitleColor, fontSize: values.viewTitleFontSize },
         DOMParser,
         (doc) => new XMLSerializer().serializeToString(doc),
@@ -1540,14 +1557,25 @@ function EditorWorkspace() {
         },
         createBrowserSvgDeps(),
       )
-      if (!backgroundResult.changed && !titleResult.changed && !siteResult.changed) {
+      if (!backgroundResult.changed
+          && !sizeResult.changed
+          && !titleResult.changed
+          && !siteResult.changed) {
         setViewSettingsOpen(false)
         messageApi.info('View 屬性沒有變更。')
         return
       }
-      commitDocumentEdit(config, siteResult.config)
+      const sizeChangedViewIds = sizeResult.changed
+        ? new Set([...models.keys(), ...modifiedViewIds])
+        : undefined
+      commitDocumentEdit(
+        config,
+        siteResult.config,
+        sizeChangedViewIds ? models : undefined,
+        sizeChangedViewIds,
+      )
       setViewSettingsOpen(false)
-      messageApi.success('已更新所有 View 的背景色與名稱標籤樣式。')
+      messageApi.success('已更新所有 View 的尺寸、背景色與名稱標籤樣式。')
     } catch (error) {
       messageApi.error(`更新 View 屬性失敗：${getErrorMessage(error)}`)
     }

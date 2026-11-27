@@ -8,6 +8,7 @@ import { buildTagIndex } from '../../domain/tags/index'
 import { isRecord } from '../../domain/config/validateFuxaConfig'
 import { getViewTitleLabelSettings } from '../../domain/views/viewTitleLabel'
 import { getSiteNameSettings, upsertSiteNameLabel } from '../../domain/views/siteNameLabel'
+import { DEFAULT_VIEW_HEIGHT, DEFAULT_VIEW_WIDTH } from '../../domain/views/viewSize'
 
 export interface CreateBlankViewRuntime {
   Parser: SvgParserConstructor
@@ -53,8 +54,8 @@ export function createBlankView(
   const titleId = generateId('svg', usedIds, runtime.crypto)
 
   const defaultProfile: Record<string, unknown> = {
-    width: 1024,
-    height: 768,
+    width: DEFAULT_VIEW_WIDTH,
+    height: DEFAULT_VIEW_HEIGHT,
     bkcolor: '#ffffffff',
     margin: 10,
     align: 'topCenter',
@@ -67,20 +68,12 @@ export function createBlankView(
   const activeProfile = isRecord(activeView) && isRecord(activeView.profile)
     ? activeView.profile
     : undefined
-  if (activeProfile) {
-    if (typeof activeProfile.width === 'number' && activeProfile.width > 0) {
-      defaultProfile.width = activeProfile.width
-    }
-    if (typeof activeProfile.height === 'number' && activeProfile.height > 0) {
-      defaultProfile.height = activeProfile.height
-    }
-    if (typeof activeProfile.bkcolor === 'string') {
-      defaultProfile.bkcolor = activeProfile.bkcolor
-    }
+  if (activeProfile && typeof activeProfile.bkcolor === 'string') {
+    defaultProfile.bkcolor = activeProfile.bkcolor
   }
 
-  const width = typeof defaultProfile.width === 'number' ? defaultProfile.width : 1024
-  const height = typeof defaultProfile.height === 'number' ? defaultProfile.height : 768
+  const width = DEFAULT_VIEW_WIDTH
+  const height = DEFAULT_VIEW_HEIGHT
   const titleStyle = getViewTitleLabelSettings(config)
   const escapedName = name.replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',

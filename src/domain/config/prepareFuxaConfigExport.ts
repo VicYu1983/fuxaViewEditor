@@ -11,6 +11,10 @@ import { saveFloorPlanTagOffsets, saveFloorPlanViewSettings } from '../layout/fl
 import type { FloorPlanTagOffsets } from '../layout/floorPlanViews'
 import { saveFloorGroupArtifacts } from '../layout/floorGroupArtifacts'
 import { saveViewComponents } from '../views/viewComponents'
+import {
+  setTransparentViewBackgrounds,
+  viewsNeedTransparentBackground,
+} from '../views/viewBackground'
 import { groupComponentsByFloor } from '../layout/floorLayout'
 import type { FloorTag } from '../layout/floorLayout'
 import { saveIconLibrary } from '../icons/iconLibrary'
@@ -479,6 +483,7 @@ export function prepareFuxaConfigExport(
       && !deviceTagsNeedSorting
       && !needsVoiceBridgeUpdate(input.config)
       && !navigationNeedsSync(input.config)
+      && !viewsNeedTransparentBackground(input.config)
       && !(dependencies.buildingFloorsNeedSync?.(input.config) ?? false)
       && findViewIdsNeedingReapply(input.models ?? []).size === 0) {
     return {
@@ -491,6 +496,7 @@ export function prepareFuxaConfigExport(
   }
 
   const output = structuredClone(input.config)
+  setTransparentViewBackgrounds(output)
   updateVoiceBridge(output)
   syncNavigationItems(output)
   sortDeviceTagsByAddress(output)

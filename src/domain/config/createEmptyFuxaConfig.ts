@@ -1,3 +1,5 @@
+import { DEFAULT_VIEW_HEIGHT, DEFAULT_VIEW_WIDTH } from '../views/viewSize'
+import { DEFAULT_CUSTOM_STYLES } from './defaultCustomStyles'
 import type { FuxaConfig } from './types'
 
 function createInitialSvg(width: number, height: number): string {
@@ -22,8 +24,8 @@ export function createEmptyFuxaConfig(): FuxaConfig {
         id: 'v_6613124991-7b98',
         name: 'MainView',
         profile: {
-          width: 1024,
-          height: 768,
+          width: DEFAULT_VIEW_WIDTH,
+          height: DEFAULT_VIEW_HEIGHT,
           bkcolor: '#ffffffff',
           margin: 10,
           align: 'topCenter',
@@ -32,7 +34,7 @@ export function createEmptyFuxaConfig(): FuxaConfig {
         },
         items: {},
         variables: {},
-        svgcontent: createInitialSvg(1024, 768),
+        svgcontent: createInitialSvg(DEFAULT_VIEW_WIDTH, DEFAULT_VIEW_HEIGHT),
         type: 'svg',
       }],
       layout: {
@@ -60,7 +62,7 @@ export function createEmptyFuxaConfig(): FuxaConfig {
         loginonstart: false,
         loginoverlaycolor: 'none',
         show_connection_error: true,
-        customStyles: '',
+        customStyles: DEFAULT_CUSTOM_STYLES,
       },
     },
     ar: { enabled: false, markers: [] },

@@ -27,7 +27,7 @@ describe('parseFuxaConfig', () => {
     expect(configView).toMatchObject({
       items: {},
       svgcontent: expect.stringMatching(
-        /^<svg width="1024" height="768" xmlns="http:\/\/www\.w3\.org\/2000\/svg" xmlns:svg="http:\/\/www\.w3\.org\/2000\/svg" xmlns:xlink="http:\/\/www\.w3\.org\/1999\/xlink">[\s\S]*<title>Layer 1<\/title>[\s\S]*<\/svg>$/,
+        /^<svg width="1680" height="1050" xmlns="http:\/\/www\.w3\.org\/2000\/svg" xmlns:svg="http:\/\/www\.w3\.org\/2000\/svg" xmlns:xlink="http:\/\/www\.w3\.org\/1999\/xlink">[\s\S]*<title>Layer 1<\/title>[\s\S]*<\/svg>$/,
       ),
     })
     expect(parseFuxaConfig(JSON.stringify(config)).views).toHaveLength(1)

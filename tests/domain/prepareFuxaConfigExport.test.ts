@@ -7,6 +7,7 @@ import {
   prepareFuxaConfigExport,
 } from '../../src/domain/config/prepareFuxaConfigExport'
 import { createFuxaConfigExportDependencies } from '../../src/domain/config/fuxaConfigExportDependencies'
+import { TRANSPARENT_VIEW_BACKGROUND_COLOR } from '../../src/domain/views/viewBackground'
 import type {
   ExportViewModel,
   PrepareFuxaConfigExportInput,
@@ -121,6 +122,25 @@ describe('prepareFuxaConfigExport', () => {
     expect(result.dirty).toBe(false)
     expect(result.modifiedViewIds.size).toBe(0)
     expect(original.extra).toEqual({ customField: { keep: true } })
+  })
+
+  it('forces every view to the transparent export background', () => {
+    const original = config()
+    const views = original.hmi.views as Array<Record<string, unknown>>
+    views[0]!.profile = { width: 1024, height: 768, bkcolor: '#ffffffff' }
+    views[1]!.profile = { width: 1024, height: 768, bkcolor: '#303030ff' }
+    const validate = vi.fn()
+
+    const result = prepareFuxaConfigExport(input({ config: original }), { validate })
+    const exported = JSON.parse(result.text) as FuxaConfig
+    const exportedViews = exported.hmi.views as Array<{ profile: { bkcolor: string } }>
+
+    expect(result.dirty).toBe(true)
+    expect(exportedViews.map((view) => view.profile.bkcolor))
+      .toEqual([TRANSPARENT_VIEW_BACKGROUND_COLOR, TRANSPARENT_VIEW_BACKGROUND_COLOR])
+    expect(TRANSPARENT_VIEW_BACKGROUND_COLOR).toBe('rgba(48,48,48,0)')
+    expect(views[0]!.profile).toMatchObject({ bkcolor: '#ffffffff' })
+    expect(validate).toHaveBeenCalledOnce()
   })
 
   it('creates floor buttons during export and preserves existing SVG artwork', () => {
