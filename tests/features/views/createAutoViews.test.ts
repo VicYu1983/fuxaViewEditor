@@ -141,6 +141,19 @@ describe('createAutoViews', () => {
     expect(unclassifiedModel?.components.map((component) => component.tagId)).toEqual(['t3'])
   })
 
+  it('updates tag groups from device names before creating views', () => {
+    const config = makeConfig()
+    const result = createAutoViews(config, {
+      tags: [...buildTagIndex(config).values()],
+    }, createRuntime())
+
+    expect(result.tagGroupUpdatedCount).toBe(2)
+    const tags = buildTagIndex(result.config)
+    expect(tags.get('t1')?.floor).toBe('水泵')
+    expect(tags.get('t2')?.floor).toBe('水泵')
+    expect(tags.get('t3')?.floor).toBe('')
+  })
+
   it('can include auto-filled tags and disable coil switches', () => {
     const config = makeConfig()
     const result = createAutoViews(config, {

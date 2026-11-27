@@ -31,11 +31,17 @@ const tags: IndexedTag[] = [
 
 function renderTab(list: IndexedTag[] = tags) {
   const onApplyFloor = vi.fn()
+  const onApplyFloorGroups = vi.fn()
   const onNotify = vi.fn()
   render(
-    <FloorsTab tags={list} onApplyFloor={onApplyFloor} onNotify={onNotify} />,
+    <FloorsTab
+      tags={list}
+      onApplyFloor={onApplyFloor}
+      onApplyFloorGroups={onApplyFloorGroups}
+      onNotify={onNotify}
+    />,
   )
-  return { onApplyFloor, onNotify }
+  return { onApplyFloor, onApplyFloorGroups, onNotify }
 }
 
 describe('FloorsTab', () => {
@@ -101,5 +107,40 @@ describe('FloorsTab', () => {
     renderTab()
     fireEvent.change(screen.getByLabelText('搜尋群組 Tag'), { target: { value: 'no-such-tag' } })
     expect(screen.getByText('沒有符合條件的 Tag。')).toBeTruthy()
+  })
+})
+
+describe('FloorsTab auto generation', () => {
+  afterEach(() => {
+    cleanup()
+  })
+
+  it('generates groups from device names in the static mapping', () => {
+    const list: IndexedTag[] = [
+      makeTag({ id: 'a1', name: 'B1F排風機運轉' }),
+      makeTag({ id: 'a2', name: 'B1F安全門(NC)' }),
+      makeTag({ id: 'a3', name: '2F排煙機過載', floor: '2F' }),
+      makeTag({ id: 'a4', name: '補位_52' }),
+    ]
+    const { onApplyFloor, onApplyFloorGroups, onNotify } = renderTab(list)
+
+    fireEvent.click(screen.getByRole('button', { name: '一鍵生成' }))
+
+    expect(onApplyFloor).not.toHaveBeenCalled()
+    expect(onNotify).not.toHaveBeenCalled()
+    expect(onApplyFloorGroups).toHaveBeenCalledWith([
+      { value: '排風機', tagIds: ['a1'] },
+      { value: '安全門', tagIds: ['a2'] },
+      { value: '排煙機', tagIds: ['a3'] },
+    ])
+  })
+
+  it('warns when no tag name can produce a group', () => {
+    const { onApplyFloorGroups, onNotify } = renderTab()
+
+    fireEvent.click(screen.getByRole('button', { name: '一鍵生成' }))
+
+    expect(onApplyFloorGroups).not.toHaveBeenCalled()
+    expect(onNotify).toHaveBeenCalledWith('warning', '沒有可由 Tag 名稱自動產生群組的項目。')
   })
 })

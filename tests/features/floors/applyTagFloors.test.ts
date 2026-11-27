@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { FuxaConfig } from '../../../src/domain/config/types'
 import { buildTagIndex } from '../../../src/domain/tags/index'
-import { applyTagFloors } from '../../../src/features/floors/applyTagFloors'
+import {
+  applyTagFloorAssignments,
+  applyTagFloors,
+} from '../../../src/features/floors/applyTagFloors'
 
 describe('applyTagFloors', () => {
   it('updates only extra.floor and preserves other metadata and unrelated config', () => {
@@ -78,5 +81,49 @@ describe('applyTagFloors', () => {
     const result = applyTagFloors(source, ['missing'], '4F')
     expect(result.changedCount).toBe(0)
     expect(buildTagIndex(result.config).get('tag1')?.floor).toBe('')
+  })
+})
+
+describe('applyTagFloorAssignments', () => {
+  it('applies multiple groups in one edit and counts each changed tag once', () => {
+    const source: FuxaConfig = {
+      devices: {
+        device: {
+          tags: {
+            tag1: { id: 'tag1', name: 'A', extra: { floor: '1F', custom: 1 } },
+            tag2: { id: 'tag2', name: 'B' },
+            tag3: { id: 'tag3', name: 'C', extra: { floor: 'B1F' } },
+          },
+        },
+      },
+      hmi: { views: [] },
+    }
+
+    const result = applyTagFloorAssignments(source, [
+      { tagIds: ['tag1', 'tag2'], value: 'b2f' },
+      { tagIds: ['tag2', 'tag3'], value: '安全門' },
+      { tagIds: ['missing'], value: '3F' },
+    ])
+    const tags = buildTagIndex(result.config)
+
+    expect(result.changedCount).toBe(3)
+    expect(tags.get('tag1')?.floor).toBe('B2F')
+    expect(tags.get('tag2')?.floor).toBe('安全門')
+    expect(tags.get('tag3')?.floor).toBe('安全門')
+    expect(tags.get('tag1')?.record.extra).toEqual({ floor: 'B2F', custom: 1 })
+    expect(buildTagIndex(source).get('tag1')?.floor).toBe('1F')
+  })
+
+  it('does not count unchanged assignments', () => {
+    const source: FuxaConfig = {
+      devices: { device: { tags: { tag1: { id: 'tag1', name: 'A', extra: { floor: '2F' } } } } },
+      hmi: { views: [] },
+    }
+
+    const result = applyTagFloorAssignments(source, [
+      { tagIds: ['tag1'], value: '2f' },
+    ])
+    expect(result.changedCount).toBe(0)
+    expect(result.config).not.toBe(source)
   })
 })

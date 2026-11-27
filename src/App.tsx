@@ -155,7 +155,11 @@ import { hasCurrentFloorFrameLayout } from './domain/layout/floorGroupFrame'
 import { parseSvg } from './domain/svg/parseSvg'
 import { usePreview } from './app/hooks/usePreview'
 import { useFuxaHost } from './app/hooks/useFuxaHost'
-import { applyTagFloors } from './features/floors/applyTagFloors'
+import {
+  applyTagFloorAssignments,
+  applyTagFloors,
+  type TagFloorAssignment,
+} from './features/floors/applyTagFloors'
 import { updateFloorGroupFrame } from './features/floors/updateFloorGroupFrame'
 import { createViewComponents } from './features/tags/createViewComponents'
 import { createTagsForDevice } from './features/tags/createTagsForDevice'
@@ -658,12 +662,15 @@ function EditorWorkspace() {
       commitDocumentEdit(config, result.config, result.models, nextModifiedViewIds)
       setSelectedViewId(result.viewIds[0] ?? '')
       setAutoViewDialogOpen(false)
+      const groupMessage = result.tagGroupUpdatedCount > 0
+        ? `，並更新 ${result.tagGroupUpdatedCount} 個 Tag 群組`
+        : ''
 
       if (result.addedTagCount === 0) {
         const baWarning = result.baTagCount > 0 && !result.baViewCreated
           ? `；BA 站點找不到「路由器」圖示，未建立 ${BA_DISCONNECT_VIEW_NAME}。`
           : ''
-        messageApi.success(`沒有可加入的 Tag，已建立 ${result.viewIds.length} 個空白 View${baWarning}`)
+        messageApi.success(`沒有可加入的 Tag，已建立 ${result.viewIds.length} 個空白 View${groupMessage}${baWarning}`)
         return
       }
       const skippedMessage = result.skippedTagCount > 0
@@ -681,7 +688,7 @@ function EditorWorkspace() {
           ? `；BA 站點找不到「路由器」圖示，未建立 ${BA_DISCONNECT_VIEW_NAME}`
           : ''
       messageApi.success(
-        `已清除舊 View，建立 ${result.viewIds.length} 個 View，加入 ${result.addedTagCount} 個 Tag 元件（多狀態 ${result.multiStateComponentCount}、正常／告警 ${result.pairComponentCount}、一般圖示 ${result.singleIconComponentCount}）${skippedMessage}${systemMessage}${warningMessage}${baMessage}。`,
+        `已清除舊 View，建立 ${result.viewIds.length} 個 View，加入 ${result.addedTagCount} 個 Tag 元件（多狀態 ${result.multiStateComponentCount}、正常／告警 ${result.pairComponentCount}、一般圖示 ${result.singleIconComponentCount}）${groupMessage}${skippedMessage}${systemMessage}${warningMessage}${baMessage}。`,
       )
     } catch (error) {
       messageApi.error(`一鍵配置失敗：${getErrorMessage(error)}`)
@@ -1433,6 +1440,22 @@ function EditorWorkspace() {
     }
   }
 
+  function applyFloorGroups(assignments: readonly TagFloorAssignment[]) {
+    if (!config || !assignments.length) return
+    try {
+      const result = applyTagFloorAssignments(config.rawConfig, assignments)
+      if (!result.changedCount) {
+        messageApi.info('所有 Tag 的群組都沒有變更。')
+        return
+      }
+      commitDocumentEdit(config, result.config)
+      messageApi.success(`已自動更新 ${result.changedCount} 個 Tag 的群組。`)
+    } catch (error) {
+      const detail = getErrorMessage(error)
+      messageApi.error(`自動產生 Tag 群組失敗：${detail}`)
+    }
+  }
+
   function openFloorFrameDialog() {
     if (!config) return
     const settings = getFloorGroupFrameSettings(config.rawConfig)
@@ -2131,6 +2154,7 @@ function EditorWorkspace() {
                 key={floorSession}
                 tags={tags}
                 onApplyFloor={applyFloorChange}
+                onApplyFloorGroups={applyFloorGroups}
                 onNotify={(type, content) => messageApi[type](content)}
               />,
             },

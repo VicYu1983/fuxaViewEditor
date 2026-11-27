@@ -1,6 +1,8 @@
 // Here, floor means a Tag group within one View, not a cross-View building floor.
 import { useMemo, useState } from 'react'
-import { Button, Checkbox, Empty, Input, Radio, Typography } from 'antd'
+import { Button, Checkbox, Empty, Input, Radio, Space, Typography } from 'antd'
+import type { TagFloorAssignment } from '../../features/floors/applyTagFloors'
+import { buildTagGroupAssignments } from '../../domain/tags/groupMapping'
 import { groupByFloor, normalizeFloor } from '../../domain/tags/floor'
 import type { IndexedTag } from '../../domain/tags/index'
 
@@ -10,10 +12,17 @@ export interface FloorsTabProps {
   tags: IndexedTag[]
   /** Applies a floor value to the given tag ids. */
   onApplyFloor: (tagIds: readonly string[], value: string) => void
+  /** Applies several floor values in one edit. */
+  onApplyFloorGroups: (assignments: readonly TagFloorAssignment[]) => void
   onNotify: (type: 'warning', content: string) => void
 }
 
-export function FloorsTab({ tags, onApplyFloor, onNotify }: FloorsTabProps) {
+export function FloorsTab({
+  tags,
+  onApplyFloor,
+  onApplyFloorGroups,
+  onNotify,
+}: FloorsTabProps) {
   const [search, setSearch] = useState('')
   const [displayMode, setDisplayMode] = useState<'group' | 'list'>('group')
   const [selection, setSelection] = useState<Set<string>>(() => new Set())
@@ -56,6 +65,15 @@ export function FloorsTab({ tags, onApplyFloor, onNotify }: FloorsTabProps) {
     setBulkFloor('')
   }
 
+  function handleAutoGenerateGroups() {
+    const assignments = buildTagGroupAssignments(tags)
+    if (!assignments.length) {
+      onNotify('warning', '沒有可由 Tag 名稱自動產生群組的項目。')
+      return
+    }
+    onApplyFloorGroups(assignments)
+  }
+
   return (
     <>
       <Input
@@ -78,7 +96,15 @@ export function FloorsTab({ tags, onApplyFloor, onNotify }: FloorsTabProps) {
             { label: '平面清單', value: 'list' },
           ]}
         />
-        <Text type="secondary">{tags.length} 個 Tag · 已選 {selection.size} 個</Text>
+        <Space size="middle">
+          <Text type="secondary">{tags.length} 個 Tag · 已選 {selection.size} 個</Text>
+          <Button
+            title="依 Tag 名稱中的設備名稱與內建對應表產生群組；未命中的 Tag 維持原群組。"
+            onClick={handleAutoGenerateGroups}
+          >
+            一鍵生成
+          </Button>
+        </Space>
       </div>
       <div className="floor-bulk-toolbar">
         <Checkbox

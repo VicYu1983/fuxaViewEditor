@@ -3,6 +3,7 @@ import type { FuxaConfig } from '../../domain/config/types'
 import { isRecord } from '../../domain/config/validateFuxaConfig'
 import type { IconLibraryEntry, IconPair } from '../../domain/icons/iconLibrary'
 import { saveIconLibrary } from '../../domain/icons/iconLibrary'
+import { buildTagGroupAssignments } from '../../domain/tags/groupMapping'
 import { isAutoFilledTag, isCoilTag, type IndexedTag } from '../../domain/tags/index'
 import {
   BA_DISCONNECT_VIEW_NAME,
@@ -26,6 +27,7 @@ import {
 import {
   DEFAULT_AUTO_STATE_MAPPING,
 } from '../../domain/views/autoViewStateMapping'
+import { applyTagFloorAssignments } from '../floors/applyTagFloors'
 import { createAutoViewComponents } from '../tags/createAutoViewComponents'
 import { createViewComponents } from '../tags/createViewComponents'
 import { createBlankView, type CreateBlankViewRuntime } from './createBlankView'
@@ -67,6 +69,8 @@ export interface CreateAutoViewsResult {
   baTagCount: number
   /** 是否建立了「BA模組狀態」View（站點存在且找到圖示）。 */
   baViewCreated: boolean
+  /** 依設備名稱自動更新的 Tag 群組數。 */
+  tagGroupUpdatedCount: number
 }
 
 function isBooleanTag(tag: IndexedTag): boolean {
@@ -96,7 +100,11 @@ export function createAutoViews(
     ? 0
     : nonBaTags.filter((tag) => !isAutoViewSystemTag(tag) && isAutoFilledTag(tag)).length
   const classification = classifyTagsForViews(tags, DEFAULT_AUTO_VIEW_MAPPING)
-  const next = structuredClone(config)
+  const groupResult = applyTagFloorAssignments(
+    config,
+    buildTagGroupAssignments(options.tags),
+  )
+  const next = groupResult.config
 
   // 以舊專案第一個 View 的畫布設定作為新 View 的範本，避免一鍵配置後尺寸改變。
   const templateProfile = config.hmi.views
@@ -235,5 +243,6 @@ export function createAutoViews(
     iconWarningCount: summary.warningDeviceCount,
     baTagCount: baStations.length,
     baViewCreated,
+    tagGroupUpdatedCount: groupResult.changedCount,
   }
 }
