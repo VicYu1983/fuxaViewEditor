@@ -1,12 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
+import { useMemo, useState } from 'react'
 import {
   Alert,
   Button,
   Checkbox,
   Divider,
   Empty,
-  Input,
   Modal,
   Select,
   Space,
@@ -39,8 +37,6 @@ import {
 import { getAutoViewIconTypeLabel } from '../../domain/views/autoViewIconMatching'
 import {
   DEFAULT_AUTO_STATE_MAPPING,
-  validateAutoViewStateMapping,
-  type AutoViewStateGroup,
 } from '../../domain/views/autoViewStateMapping'
 
 const { Text } = Typography
@@ -48,14 +44,12 @@ const { Text } = Typography
 export interface AutoViewApplyOptions {
   includeAutoFilled: boolean
   coilSwitchEnabled: boolean
-  stateMapping: AutoViewStateGroup[]
   iconOverrides: AutoViewIconOverrides
 }
 
 export interface AutoViewDialogProps {
   open: boolean
   tags: readonly IndexedTag[]
-  stateMapping?: readonly AutoViewStateGroup[]
   iconLibrary?: readonly IconLibraryEntry[]
   iconLibraryLoading?: boolean
   iconLibraryError?: string
@@ -65,19 +59,6 @@ export interface AutoViewDialogProps {
   baIcon?: IconPair
   onApply: (options: AutoViewApplyOptions) => void
   onCancel: () => void
-}
-
-interface StateDraft {
-  id: number
-  state: string
-  keywordsText: string
-}
-
-function splitKeywords(value: string): string[] {
-  return value
-    .split(/[,，;；]/)
-    .map((keyword) => keyword.trim())
-    .filter(Boolean)
 }
 
 function tagSummary(tags: readonly IndexedTag[]): string {
@@ -103,7 +84,6 @@ function summaryText(plans: readonly AutoViewDevicePlan[]): string {
 export function AutoViewDialog({
   open,
   tags,
-  stateMapping = DEFAULT_AUTO_STATE_MAPPING,
   iconLibrary = [],
   iconLibraryLoading = false,
   iconLibraryError,
@@ -112,29 +92,9 @@ export function AutoViewDialog({
   onApply,
   onCancel,
 }: AutoViewDialogProps) {
-  const nextStateDraftId = useRef(0)
-  const [stateDrafts, setStateDrafts] = useState<StateDraft[]>([])
   const [includeAutoFilled, setIncludeAutoFilled] = useState(false)
   const [coilSwitchEnabled, setCoilSwitchEnabled] = useState(true)
   const [iconOverrides, setIconOverrides] = useState<Record<string, string>>({})
-
-  useEffect(() => {
-    if (!open) return
-    nextStateDraftId.current = 0
-    setStateDrafts(stateMapping.map((group) => ({
-      id: nextStateDraftId.current++,
-      state: group.state,
-      keywordsText: group.keywords.join(', '),
-    })))
-    setIncludeAutoFilled(false)
-    setCoilSwitchEnabled(true)
-    setIconOverrides({})
-  }, [open, stateMapping])
-
-  const stateGroups = useMemo<AutoViewStateGroup[]>(() => stateDrafts.map((draft) => ({
-    state: draft.state.trim(),
-    keywords: splitKeywords(draft.keywordsText),
-  })), [stateDrafts])
 
   const baTagIds = useMemo(
     () => new Set(baStations.map((tag) => tag.id)),
@@ -156,10 +116,6 @@ export function AutoViewDialog({
     () => classifyTagsForViews(eligibleTags, DEFAULT_AUTO_VIEW_MAPPING),
     [eligibleTags],
   )
-  const errors = useMemo(
-    () => validateAutoViewStateMapping(stateGroups),
-    [stateGroups],
-  )
 
   const viewPlans = useMemo(() => classification.groups
     .filter((group) => group.tags.length > 0)
@@ -169,7 +125,7 @@ export function AutoViewDialog({
       plans: buildAutoViewComponentPlans({
         tags: group.tags,
         viewKey: group.name,
-        stateMapping: stateGroups,
+        stateMapping: DEFAULT_AUTO_STATE_MAPPING,
         icons: iconLibrary,
         coilSwitchEnabled,
         iconOverrides,
@@ -182,7 +138,7 @@ export function AutoViewDialog({
         plans: buildAutoViewComponentPlans({
           tags: classification.unclassified,
           viewKey: '__unclassified__',
-          stateMapping: stateGroups,
+          stateMapping: DEFAULT_AUTO_STATE_MAPPING,
           icons: iconLibrary,
           coilSwitchEnabled,
           iconOverrides,
@@ -190,7 +146,6 @@ export function AutoViewDialog({
       }]
       : []), [
     classification,
-    stateGroups,
     iconLibrary,
     coilSwitchEnabled,
     iconOverrides,
@@ -229,22 +184,6 @@ export function AutoViewDialog({
     + (baViewIncluded ? 1 : 0)
   const effectiveViewCount = Math.max(1, willCreateCount)
 
-  function updateStateDraft(index: number, patch: Partial<StateDraft>) {
-    setStateDrafts((current) => current.map((draft, draftIndex) => (
-      draftIndex === index ? { ...draft, ...patch } : draft
-    )))
-  }
-
-  function removeStateDraft(index: number) {
-    setStateDrafts((current) => current.filter((_, draftIndex) => draftIndex !== index))
-  }
-
-  function addStateDraft() {
-    const id = nextStateDraftId.current
-    nextStateDraftId.current += 1
-    setStateDrafts((current) => [...current, { id, state: '', keywordsText: '' }])
-  }
-
   function updateIconOverride(plan: AutoViewDevicePlan, value: string) {
     setIconOverrides((current) => ({ ...current, [plan.key]: value }))
   }
@@ -262,11 +201,10 @@ export function AutoViewDialog({
           key="apply"
           type="primary"
           danger
-          disabled={errors.length > 0 || iconLibraryLoading}
+          disabled={iconLibraryLoading}
           onClick={() => onApply({
             includeAutoFilled,
             coilSwitchEnabled,
-            stateMapping: stateGroups,
             iconOverrides,
           })}
         >
@@ -303,57 +241,18 @@ export function AutoViewDialog({
           <Text strong>狀態關鍵字對應表</Text>
           <div>
             <Text type="secondary">
-              Tag 名稱結尾符合關鍵字時，會去掉關鍵字後依裝置名稱分組；多個狀態 Tag 搭配多狀態圖示組，單一 Tag 搭配正常／告警圖示組。`(NC)` 會自動反轉正常／告警狀態。
+              狀態表固定寫在工具中，無法在此修改。Tag 名稱結尾符合關鍵字時，會去掉關鍵字後依裝置名稱分組；多個狀態 Tag 搭配多狀態圖示組，單一 Tag 搭配正常／告警圖示組。`(NC)` 會自動反轉正常／告警狀態。
             </Text>
           </div>
-          <Space orientation="vertical" size="small" style={{ width: '100%', marginTop: 8 }}>
-            {stateDrafts.map((draft, index) => (
-              <div className="auto-view-state-row" key={draft.id}>
-                <Input
-                  aria-label={`第 ${index + 1} 列狀態名稱`}
-                  placeholder="狀態名稱，例如：運轉"
-                  value={draft.state}
-                  onChange={(event) => updateStateDraft(index, { state: event.target.value })}
-                />
-                <Input
-                  aria-label={`第 ${index + 1} 列狀態關鍵字`}
-                  placeholder="狀態關鍵字，以逗號分隔，例如：運轉, 啟動"
-                  value={draft.keywordsText}
-                  onChange={(event) => updateStateDraft(index, {
-                    keywordsText: event.target.value,
-                  })}
-                />
-                <Button
-                  aria-label={`刪除第 ${index + 1} 列狀態`}
-                  title="刪除狀態"
-                  danger
-                  icon={<DeleteOutlined />}
-                  onClick={() => removeStateDraft(index)}
-                />
+          <Space orientation="vertical" size={4} style={{ width: '100%', marginTop: 8 }}>
+            {DEFAULT_AUTO_STATE_MAPPING.map((group, index) => (
+              <div key={group.state} style={{ display: 'flex', gap: 12 }}>
+                <Text strong style={{ minWidth: 120 }}>{`${index + 1}. ${group.state}`}</Text>
+                <Text type="secondary">{group.keywords.join('、')}</Text>
               </div>
             ))}
           </Space>
-          <Button
-            icon={<PlusOutlined />}
-            onClick={addStateDraft}
-            style={{ marginTop: 8 }}
-          >
-            新增狀態
-          </Button>
         </div>
-
-        {errors.length > 0 && (
-          <Alert
-            type="error"
-            showIcon
-            title="狀態表需要修正"
-            description={(
-              <ul className="auto-view-error-list">
-                {errors.map((error) => <li key={error}>{error}</li>)}
-              </ul>
-            )}
-          />
-        )}
 
         <Divider style={{ margin: 0 }} />
 

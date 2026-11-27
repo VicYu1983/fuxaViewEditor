@@ -25,9 +25,6 @@ import {
 } from '../../domain/views/autoViewComponentPlans'
 import {
   DEFAULT_AUTO_STATE_MAPPING,
-  saveAutoViewStateMapping,
-  validateAutoViewStateMapping,
-  type AutoViewStateGroup,
 } from '../../domain/views/autoViewStateMapping'
 import { createAutoViewComponents } from '../tags/createAutoViewComponents'
 import { createViewComponents } from '../tags/createViewComponents'
@@ -39,8 +36,6 @@ export interface CreateAutoViewsOptions {
   includeAutoFilled?: boolean
   /** Boolean Coil 是否建立為 Switch，預設 true。 */
   coilSwitchEnabled?: boolean
-  /** 狀態關鍵字表；未提供時使用內建預設值。 */
-  stateMapping?: readonly AutoViewStateGroup[]
   /** Tag 名稱 → 狀態自動配對用的圖示庫。 */
   iconLibrary?: readonly IconLibraryEntry[]
   /** 以裝置鍵覆寫圖示組；值為 auto／none／entry:<iconId>。 */
@@ -87,9 +82,7 @@ export function createAutoViews(
   options: CreateAutoViewsOptions,
   runtime: CreateBlankViewRuntime,
 ): CreateAutoViewsResult {
-  const stateMapping = options.stateMapping ?? DEFAULT_AUTO_STATE_MAPPING
-  const stateErrors = validateAutoViewStateMapping(stateMapping)
-  if (stateErrors.length) throw new Error(stateErrors[0])
+  const stateMapping = DEFAULT_AUTO_STATE_MAPPING
 
   const iconLibrary = options.iconLibrary ?? []
   const baStations = options.baStations ?? resolveBaDisconnectStationTags(config, options.tags)
@@ -126,7 +119,6 @@ export function createAutoViews(
     // 舊導覽項目可能指向已刪除的 View；清空後由匯出流程依新 View 重建。
     if (navigation) navigation.items = []
   }
-  saveAutoViewStateMapping(next, stateMapping)
   if (options.iconLibrary !== undefined) saveIconLibrary(next, iconLibrary)
 
   const groupsToCreate: Array<{

@@ -161,10 +161,6 @@ import { createTagsForDevice } from './features/tags/createTagsForDevice'
 import { getNextAvailableAddress } from './domain/tags/batch'
 import { createBlankView } from './features/views/createBlankView'
 import { createAutoViews } from './features/views/createAutoViews'
-import {
-  DEFAULT_AUTO_STATE_MAPPING,
-  readAutoViewStateMapping,
-} from './domain/views/autoViewStateMapping'
 import { createEmptyViewModel } from './features/views/createViewModel'
 import { syncViewTitleText } from './features/views/syncViewTitleText'
 import { moveManagedComponent } from './features/views/moveManagedComponent'
@@ -346,10 +342,6 @@ function EditorWorkspace() {
   )
   const floorPlanLibrary = useMemo(
     () => config ? getFloorPlanLibrary(config.rawConfig) : {},
-    [config],
-  )
-  const autoViewStateMapping = useMemo(
-    () => config ? readAutoViewStateMapping(config.rawConfig) : DEFAULT_AUTO_STATE_MAPPING,
     [config],
   )
   // 專案既有圖示優先；預設圖示庫只補上名稱與圖片 ID 不重複的項目。
@@ -636,7 +628,6 @@ function EditorWorkspace() {
         tags,
         includeAutoFilled: options.includeAutoFilled,
         coilSwitchEnabled: options.coilSwitchEnabled,
-        stateMapping: options.stateMapping,
         iconLibrary: autoViewIconLibrary,
         iconOverrides: options.iconOverrides,
         baStations: baDisconnectStations,
@@ -1916,18 +1907,19 @@ function EditorWorkspace() {
         onCancel={() => setViewDialogMode(null)}
         onOk={() => viewNameForm.submit()}
       />
-      <AutoViewDialog
-        open={autoViewDialogOpen}
-        tags={tags}
-        stateMapping={autoViewStateMapping}
-        iconLibrary={autoViewIconLibrary}
-        iconLibraryLoading={defaultIconLibraryLoading}
-        iconLibraryError={defaultIconLibraryError}
-        baStations={baDisconnectStations}
-        baIcon={baDisconnectIcon}
-        onApply={handleApplyAutoViews}
-        onCancel={() => setAutoViewDialogOpen(false)}
-      />
+      {autoViewDialogOpen && (
+        <AutoViewDialog
+          open
+          tags={tags}
+          iconLibrary={autoViewIconLibrary}
+          iconLibraryLoading={defaultIconLibraryLoading}
+          iconLibraryError={defaultIconLibraryError}
+          baStations={baDisconnectStations}
+          baIcon={baDisconnectIcon}
+          onApply={handleApplyAutoViews}
+          onCancel={() => setAutoViewDialogOpen(false)}
+        />
+      )}
       <ViewSettingsDialog
         open={viewSettingsOpen}
         tab={viewSettingsTab}

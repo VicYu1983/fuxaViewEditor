@@ -1,14 +1,3 @@
-import type { FuxaConfig } from '../config/types'
-import {
-  getToolSettings,
-  nextToolSettingsVersion,
-  readToolSettingsForWrite,
-  TOOL_SETTINGS_KEY,
-} from '../config/toolSettings'
-import { isRecord } from '../shared/isRecord'
-
-export const VIEW_AUTO_STATE_MAPPING_KEY = 'viewAutoStateMapping'
-
 export interface AutoViewStateGroup {
   state: string
   keywords: string[]
@@ -43,12 +32,6 @@ export const DEFAULT_AUTO_STATE_MAPPING: readonly AutoViewStateGroup[] = Object.
 
 const NORMALLY_CLOSED_PATTERN = /\s*(?:\(\s*NC\s*\)|\bNC\b)\s*$/i
 
-function cloneStateMapping(
-  groups: readonly AutoViewStateGroup[],
-): AutoViewStateGroup[] {
-  return groups.map((group) => ({ state: group.state, keywords: [...group.keywords] }))
-}
-
 function normalizeKeywords(value: unknown): string[] {
   if (!Array.isArray(value)) return []
   const keywords = value
@@ -56,85 +39,6 @@ function normalizeKeywords(value: unknown): string[] {
     .map((keyword) => keyword.trim())
     .filter(Boolean)
   return [...new Set(keywords)]
-}
-
-export function normalizeAutoViewStateMapping(
-  groups: readonly AutoViewStateGroup[],
-): AutoViewStateGroup[] {
-  return groups.map((group) => ({
-    state: group.state.trim(),
-    keywords: normalizeKeywords(group.keywords),
-  }))
-}
-
-/** 回傳錯誤訊息；空陣列代表可套用。 */
-export function validateAutoViewStateMapping(
-  groups: readonly AutoViewStateGroup[],
-): string[] {
-  const errors: string[] = []
-  const seenStates = new Set<string>()
-  const keywordOwner = new Map<string, string>()
-
-  groups.forEach((group, index) => {
-    const row = `第 ${index + 1} 列`
-    const state = group.state.trim()
-    if (!state) {
-      errors.push(`${row}：請輸入狀態名稱。`)
-    } else if (seenStates.has(state.toLocaleLowerCase())) {
-      errors.push(`${row}：狀態名稱「${state}」重複。`)
-    } else {
-      seenStates.add(state.toLocaleLowerCase())
-    }
-
-    const keywords = normalizeKeywords(group.keywords)
-    if (keywords.length === 0) {
-      errors.push(`${row}：請至少輸入一個關鍵字。`)
-    }
-    for (const keyword of keywords) {
-      const normalized = keyword.toLocaleLowerCase()
-      const owner = keywordOwner.get(normalized)
-      if (owner !== undefined && owner !== state.toLocaleLowerCase()) {
-        errors.push(`關鍵字「${keyword}」同時屬於「${owner}」與「${state}」。`)
-      } else {
-        keywordOwner.set(normalized, state.toLocaleLowerCase())
-      }
-    }
-  })
-
-  return errors
-}
-
-/**
- * 寬鬆讀取狀態關鍵字表；尚未保存時回傳預設值。
- * 明確保存空陣列則代表停用狀態判斷。
- */
-export function readAutoViewStateMapping(config: unknown): AutoViewStateGroup[] {
-  const mapping = getToolSettings(config)?.[VIEW_AUTO_STATE_MAPPING_KEY]
-  if (mapping === undefined) return cloneStateMapping(DEFAULT_AUTO_STATE_MAPPING)
-  if (!Array.isArray(mapping)) return []
-
-  return mapping.flatMap((item) => {
-    if (!isRecord(item) || typeof item.state !== 'string') return []
-    const state = item.state.trim()
-    if (!state) return []
-    return [{ state, keywords: normalizeKeywords(item.keywords) }]
-  })
-}
-
-export function saveAutoViewStateMapping(
-  config: FuxaConfig,
-  groups: readonly AutoViewStateGroup[],
-): void {
-  const errors = validateAutoViewStateMapping(groups)
-  if (errors.length) throw new Error(errors[0])
-
-  const { extra, toolSettings } = readToolSettingsForWrite(config, '保存一鍵配置狀態對應表')
-  config.extra = extra
-  extra[TOOL_SETTINGS_KEY] = {
-    ...toolSettings,
-    version: nextToolSettingsVersion(toolSettings),
-    [VIEW_AUTO_STATE_MAPPING_KEY]: normalizeAutoViewStateMapping(groups),
-  }
 }
 
 export interface TagStateMatch {

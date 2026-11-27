@@ -213,7 +213,7 @@ describe('createAutoViews', () => {
 })
 
 describe('createAutoViews with icon library', () => {
-  it('binds a pair icon and saves the state mapping and icon library', () => {
+  it('binds a pair icon and saves the icon library', () => {
     const config = makeConfig()
     const d1 = (config.devices as Record<string, { tags: Record<string, unknown> }>).d1!
     d1.tags.t5 = {
@@ -237,20 +237,22 @@ describe('createAutoViews with icon library', () => {
     expect(result.pairComponentCount).toBe(1)
     expect(result.iconWarningCount).toBe(0)
     const extra = result.config.extra as Record<string, unknown>
-    expect(extra.fuxaSetting).toMatchObject({ viewAutoStateMapping: expect.any(Array) })
+    expect(extra.fuxaSetting).not.toHaveProperty('viewAutoStateMapping')
     expect(JSON.stringify(result.config.extra)).toContain('smoke-n')
   })
 })
 
-describe('createAutoViews settings version', () => {
-  it('does not downgrade a newer settings version', () => {
+describe('createAutoViews settings', () => {
+  it('leaves project settings untouched when saving no icon library', () => {
     const config = makeConfig()
-    config.extra = { fuxaSetting: { version: 9 } }
     const result = createAutoViews(config, {
       tags: [],
     }, createRuntime())
 
-    expect(((result.config.extra as Record<string, unknown>)?.fuxaSetting as Record<string, unknown>).version).toBe(9)
+    expect((result.config.extra as Record<string, unknown>).fuxaSetting).toEqual({
+      version: 2,
+      unknown: 'keep',
+    })
   })
 })
 

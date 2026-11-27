@@ -71,7 +71,6 @@ describe('AutoViewDialog', () => {
     expect(onApply.mock.calls[0]?.[0]).toEqual({
       includeAutoFilled: false,
       coilSwitchEnabled: false,
-      stateMapping: expect.any(Array),
       iconOverrides: {},
     })
   })
@@ -128,13 +127,12 @@ describe('AutoViewDialog', () => {
     expect(screen.getByText(/油箱/)).toBeTruthy()
   })
 
-  it('disables apply when the state mapping is invalid', () => {
-    renderDialog({
-      stateMapping: [{ state: '', keywords: [] }],
-    })
+  it('lists the static state keywords read-only', () => {
+    renderDialog()
 
-    expect(screen.getByText('狀態表需要修正')).toBeTruthy()
-    expect((screen.getByRole('button', { name: /清除並建立/ }) as HTMLButtonElement).disabled)
-      .toBe(true)
+    expect(screen.getByText('狀態關鍵字對應表')).toBeTruthy()
+    expect(screen.getByText(/狀態表固定寫在工具中/)).toBeTruthy()
+    expect(screen.getByText('1. 運轉')).toBeTruthy()
+    expect(screen.getByText(/運轉、運行/)).toBeTruthy()
   })
 })
