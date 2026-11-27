@@ -1,6 +1,9 @@
+import type { FuxaConfig } from '../../domain/config/types'
 import { isRecord } from '../../domain/config/validateFuxaConfig'
 import {
   getIconAssets,
+  getIconLibrary,
+  saveIconLibrary,
   validateIconLibrary,
   type IconLibraryEntry,
 } from '../../domain/icons/iconLibrary'
@@ -30,6 +33,19 @@ export async function loadDefaultIconLibrary(
   const response = await fetcher(url.toString())
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   return parseDefaultIconLibrary(await response.json())
+}
+
+/**
+ * 專案圖示庫為空時寫入預設圖示並回傳 true；已有資料時不動並回傳 false。
+ * 既有資料若無效，由 getIconLibrary 拋錯，避免覆蓋損壞的內容。
+ */
+export function seedDefaultIconLibraryIfEmpty(
+  config: FuxaConfig,
+  icons: readonly IconLibraryEntry[],
+): boolean {
+  if (getIconLibrary(config).length > 0) return false
+  saveIconLibrary(config, icons)
+  return true
 }
 
 /**

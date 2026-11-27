@@ -32,8 +32,12 @@ export function useConfigEdit() {
     dispatch({ type: 'edit', viewId, model })
   }
 
-  function resetEditor(models: Map<string, ExportViewModel>, document: ParsedFuxaConfig | null) {
-    dispatch({ type: 'reset', models, document })
+  function resetEditor(
+    models: Map<string, ExportViewModel>,
+    document: ParsedFuxaConfig | null,
+    configurationDirty = false,
+  ) {
+    dispatch({ type: 'reset', models, document, configurationDirty })
   }
 
   return {

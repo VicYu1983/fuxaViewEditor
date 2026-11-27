@@ -118,12 +118,12 @@ describe('buildAutoViewComponentPlans', () => {
 })
 
 describe('default icon library asset', () => {
-  it('parses the bundled 19-set library', () => {
+  it('parses the bundled 20-set library', () => {
     const json: unknown = JSON.parse(
       readFileSync(new URL('../../public/default-icon-library.json', import.meta.url), 'utf8'),
     )
     const icons = parseDefaultIconLibrary(json)
-    expect(icons).toHaveLength(19)
-    expect(new Set(icons.map((icon) => icon.id)).size).toBe(19)
+    expect(icons).toHaveLength(20)
+    expect(new Set(icons.map((icon) => icon.id)).size).toBe(20)
   })
 })

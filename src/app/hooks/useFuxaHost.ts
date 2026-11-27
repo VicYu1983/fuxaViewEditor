@@ -9,7 +9,7 @@ export type FuxaSyncStatus = 'disconnected' | 'ready' | 'pending'
 
 export interface UseFuxaHostOptions {
   messageApi: MessageInstance
-  loadProject: (parsed: ParsedFuxaConfig) => void
+  loadProject: (parsed: ParsedFuxaConfig) => void | Promise<void>
   buildSyncProject: () => unknown | null
 }
 
@@ -50,25 +50,28 @@ export function useFuxaHost({
           messageApi.error('FUXA 傳回的同步版本無效。')
           return
         }
-        try {
-          const projectText = JSON.stringify(data.project)
-          if (typeof projectText !== 'string') throw new Error('專案資料不是有效的 JSON。')
-          const parsed = parseFuxaConfig(projectText)
-          handlersRef.current.loadProject(parsed)
-          revisionRef.current = data.revision
-          setStatus('ready')
-          if (data.type === 'sync-result') {
-            messageApi.success('專案已同步並儲存至 FUXA。')
-            if (window.parent === window && window.opener && !window.opener.closed) {
-              window.opener.focus()
-              window.close()
+        const revision = data.revision
+        void (async () => {
+          try {
+            const projectText = JSON.stringify(data.project)
+            if (typeof projectText !== 'string') throw new Error('專案資料不是有效的 JSON。')
+            const parsed = parseFuxaConfig(projectText)
+            await handlersRef.current.loadProject(parsed)
+            revisionRef.current = revision
+            setStatus('ready')
+            if (data.type === 'sync-result') {
+              messageApi.success('專案已同步並儲存至 FUXA。')
+              if (window.parent === window && window.opener && !window.opener.closed) {
+                window.opener.focus()
+                window.close()
+              }
             }
+          } catch (error) {
+            revisionRef.current = null
+            setStatus('disconnected')
+            messageApi.error(`載入 FUXA 專案失敗：${getErrorMessage(error)}`)
           }
-        } catch (error) {
-          revisionRef.current = null
-          setStatus('disconnected')
-          messageApi.error(`載入 FUXA 專案失敗：${getErrorMessage(error)}`)
-        }
+        })()
         return
       }
 

@@ -13,7 +13,7 @@ export interface EditorHistoryState<T, D> extends EditorSnapshot<T, D> {
 export type EditorHistoryAction<T, D> =
   | { type: 'edit'; viewId: string; model: T }
   | { type: 'document-edit'; document: D; models: Map<string, T>; modifiedViewIds?: Set<string> }
-  | { type: 'reset'; models: Map<string, T>; document?: D | null }
+  | { type: 'reset'; models: Map<string, T>; document?: D | null; configurationDirty?: boolean }
   | { type: 'undo' }
   | { type: 'redo' }
 
@@ -22,12 +22,13 @@ const HISTORY_LIMIT = 50
 export function createEditorHistoryState<T, D = unknown>(
   models = new Map<string, T>(),
   document: D | null = null,
+  configurationDirty = false,
 ): EditorHistoryState<T, D> {
   return {
     models,
     modifiedViewIds: new Set(),
     document,
-    configurationDirty: false,
+    configurationDirty,
     past: [],
     future: [],
   }
@@ -73,7 +74,11 @@ export function editorHistoryReducer<T, D>(
         future: [],
       }
     case 'reset':
-      return createEditorHistoryState<T, D>(action.models, action.document ?? null)
+      return createEditorHistoryState<T, D>(
+        action.models,
+        action.document ?? null,
+        action.configurationDirty ?? false,
+      )
     case 'undo': {
       const previous = state.past.at(-1)
       if (!previous) return state

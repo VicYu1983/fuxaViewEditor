@@ -124,6 +124,7 @@ import type { IconLibraryEntry, MultiStateIconSet } from './domain/icons/iconLib
 import {
   loadDefaultIconLibrary,
   mergeIconLibraries,
+  seedDefaultIconLibraryIfEmpty,
 } from './features/icons/defaultIconLibrary'
 import { generateId } from './domain/ids'
 import {
@@ -253,8 +254,8 @@ function EditorWorkspace() {
   const [deviceAddressShiftStep, setDeviceAddressShiftStep] = useState<number | null>(1)
   const fuxaSync = useFuxaHost({
     messageApi,
-    loadProject: (parsed) => {
-      replaceWorkspace(parsed)
+    loadProject: async (parsed) => {
+      await replaceWorkspace(parsed)
       const configuredName = parsed.rawConfig.name
       setProjectName(typeof configuredName === 'string' && configuredName.trim()
         ? normalizeProjectName(configuredName)
@@ -275,10 +276,27 @@ function EditorWorkspace() {
     && config?.rawConfig.name !== normalizedProjectName
   const isDirty = editor.configurationDirty || modifiedViewIds.size > 0 || projectNameNeedsExport
 
-  function replaceWorkspace(parsed: ParsedFuxaConfig) {
-    getIconLibrary(parsed.rawConfig)
+  const workspaceLoadSequence = useRef(0)
+
+  async function replaceWorkspace(parsed: ParsedFuxaConfig) {
+    const sequence = ++workspaceLoadSequence.current
+    const currentIcons = getIconLibrary(parsed.rawConfig)
+    let seeded = false
+    if (currentIcons.length === 0) {
+      // 新案場沒有圖示庫時，以 default-icon-library.json 補齊；補齊後標記為已修改，才匯出得出去。
+      try {
+        const icons = await loadDefaultIconLibrary()
+        if (sequence !== workspaceLoadSequence.current) return
+        seeded = seedDefaultIconLibraryIfEmpty(parsed.rawConfig, icons)
+        if (seeded) messageApi.success(`圖示庫為空，已載入預設圖示 ${icons.length} 個。`)
+      } catch (error) {
+        if (sequence !== workspaceLoadSequence.current) return
+        messageApi.warning(`預設圖示庫載入失敗：${getErrorMessage(error)}`)
+      }
+    }
+    if (sequence !== workspaceLoadSequence.current) return
     const editorModels = buildViewEditorModels(parsed.rawConfig, DOMParser, measureSvgBounds)
-    resetEditor(editorModels.models, parsed)
+    resetEditor(editorModels.models, parsed, seeded)
     setModelErrors(editorModels.errors)
     setUnsupported(editorModels.unsupported)
     setModelWarnings(editorModels.warnings)
