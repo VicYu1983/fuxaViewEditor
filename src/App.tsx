@@ -161,8 +161,6 @@ import { createTagsForDevice } from './features/tags/createTagsForDevice'
 import { getNextAvailableAddress } from './domain/tags/batch'
 import { createBlankView } from './features/views/createBlankView'
 import { createAutoViews } from './features/views/createAutoViews'
-import type { AutoViewGroup } from './domain/views/autoViewMapping'
-import { readAutoViewMapping } from './domain/views/autoViewMapping'
 import {
   DEFAULT_AUTO_STATE_MAPPING,
   readAutoViewStateMapping,
@@ -348,10 +346,6 @@ function EditorWorkspace() {
   )
   const floorPlanLibrary = useMemo(
     () => config ? getFloorPlanLibrary(config.rawConfig) : {},
-    [config],
-  )
-  const autoViewMapping = useMemo(
-    () => config ? readAutoViewMapping(config.rawConfig) : [],
     [config],
   )
   const autoViewStateMapping = useMemo(
@@ -634,12 +628,11 @@ function EditorWorkspace() {
       .finally(() => setDefaultIconLibraryLoading(false))
   }
 
-  function handleApplyAutoViews(groups: AutoViewGroup[], options: AutoViewApplyOptions) {
+  function handleApplyAutoViews(options: AutoViewApplyOptions) {
     if (!config) return
 
     try {
       const result = createAutoViews(config.rawConfig, {
-        groups,
         tags,
         includeAutoFilled: options.includeAutoFilled,
         coilSwitchEnabled: options.coilSwitchEnabled,
@@ -1925,7 +1918,6 @@ function EditorWorkspace() {
       />
       <AutoViewDialog
         open={autoViewDialogOpen}
-        mapping={autoViewMapping}
         tags={tags}
         stateMapping={autoViewStateMapping}
         iconLibrary={autoViewIconLibrary}

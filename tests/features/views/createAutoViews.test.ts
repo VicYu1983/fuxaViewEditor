@@ -2,10 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { FuxaConfig } from '../../../src/domain/config/types'
 import type { SvgParser } from '../../../src/domain/svg/parseSvg'
 import { AUTO_FILLED_TAG_DESCRIPTION } from '../../../src/domain/tags/index'
-import {
-  UNCLASSIFIED_VIEW_NAME,
-  VIEW_AUTO_MAPPING_KEY,
-} from '../../../src/domain/views/autoViewMapping'
+import { UNCLASSIFIED_VIEW_NAME } from '../../../src/domain/views/autoViewMapping'
 import { buildTagIndex } from '../../../src/domain/tags/index'
 import { createAutoViews } from '../../../src/features/views/createAutoViews'
 
@@ -94,20 +91,21 @@ function makeConfig(): FuxaConfig {
   }
 }
 
+function viewNames(config: FuxaConfig): string[] {
+  return config.hmi.views.map((view) => (
+    typeof view === 'object' && view !== null ? (view as Record<string, unknown>).name as string : ''
+  ))
+}
+
 describe('createAutoViews', () => {
   it('clears old views, creates one view per matched group, and adds tags', () => {
     const config = makeConfig()
     const result = createAutoViews(config, {
-      groups: [
-        { name: '消防系統', keywords: ['消防', 'co2'] },
-        { name: '泵浦系統', keywords: ['泵'] },
-      ],
       tags: [...buildTagIndex(config).values()],
     }, createRuntime())
 
-    expect(result.config.hmi.views.map((view) => (
-      typeof view === 'object' && view !== null ? (view as Record<string, unknown>).name : ''
-    ))).toEqual(['消防系統', '泵浦系統', UNCLASSIFIED_VIEW_NAME])
+    expect(viewNames(result.config))
+      .toEqual(['消防系統', '給排水系統', UNCLASSIFIED_VIEW_NAME])
     expect(result.viewIds).toHaveLength(3)
     expect(result.addedTagCount).toBe(3)
     expect(result.unclassifiedTagCount).toBe(1)
@@ -122,15 +120,10 @@ describe('createAutoViews', () => {
     expect((layout.navigation as Record<string, unknown>).items).toEqual([])
 
     expect(result.config.extra).toMatchObject({
-      fuxaSetting: {
-        version: 2,
-        unknown: 'keep',
-        [VIEW_AUTO_MAPPING_KEY]: [
-          { name: '消防系統', keywords: ['消防', 'co2'] },
-          { name: '泵浦系統', keywords: ['泵'] },
-        ],
-      },
+      fuxaSetting: { version: 2, unknown: 'keep' },
     })
+    const settings = (result.config.extra as Record<string, unknown>).fuxaSetting
+    expect(settings).not.toHaveProperty('viewAutoMapping')
 
     const fireModel = result.models.get(result.viewIds[0]!)
     expect(fireModel?.components.map((component) => ({
@@ -151,7 +144,6 @@ describe('createAutoViews', () => {
   it('can include auto-filled tags and disable coil switches', () => {
     const config = makeConfig()
     const result = createAutoViews(config, {
-      groups: [{ name: '消防系統', keywords: ['消防'] }],
       tags: [...buildTagIndex(config).values()],
       includeAutoFilled: true,
       coilSwitchEnabled: false,
@@ -159,14 +151,13 @@ describe('createAutoViews', () => {
 
     expect(result.addedTagCount).toBe(4)
     expect(result.skippedTagCount).toBe(0)
-    expect(result.unclassifiedTagCount).toBe(3)
+    expect(result.unclassifiedTagCount).toBe(2)
     expect(result.models.get(result.viewIds[0]!)?.components[0]?.template).toBe('rect')
   })
 
   it('creates a blank MainView when there are no tags to add', () => {
     const config = makeConfig()
     const result = createAutoViews(config, {
-      groups: [{ name: '消防系統', keywords: ['消防'] }],
       tags: [],
     }, createRuntime())
 
@@ -176,31 +167,15 @@ describe('createAutoViews', () => {
     expect(result.addedTagCount).toBe(0)
   })
 
-  it('rejects an invalid mapping without changing the input config', () => {
-    const config = makeConfig()
-    const snapshot = JSON.stringify(config)
-
-    expect(() => createAutoViews(config, {
-      groups: [{ name: UNCLASSIFIED_VIEW_NAME, keywords: ['消防'] }],
-      tags: [],
-    }, createRuntime())).toThrow(`「${UNCLASSIFIED_VIEW_NAME}」是保留名稱`)
-
-    expect(JSON.stringify(config)).toBe(snapshot)
-  })
-
-  it('saves the mapping even when every tag goes to the unclassified view', () => {
+  it('does not write a viewAutoMapping setting', () => {
     const config = makeConfig()
     const result = createAutoViews(config, {
-      groups: [{ name: '消防系統', keywords: ['不存在'] }],
-      tags: [...buildTagIndex(config).values()],
+      tags: [...buildTagIndex(config).values()].filter((tag) => tag.id === 't3'),
     }, createRuntime())
 
-    expect(result.config.hmi.views.map((view) => (
-      typeof view === 'object' && view !== null ? (view as Record<string, unknown>).name : ''
-    ))).toEqual([UNCLASSIFIED_VIEW_NAME])
-    expect(readMapping(result.config)).toEqual([
-      { name: '消防系統', keywords: ['不存在'] },
-    ])
+    expect(viewNames(result.config)).toEqual([UNCLASSIFIED_VIEW_NAME])
+    const settings = (result.config.extra as Record<string, unknown>).fuxaSetting
+    expect(settings).not.toHaveProperty('viewAutoMapping')
   })
 
   it('skips connection status and voice bridge tags in every view', () => {
@@ -219,14 +194,13 @@ describe('createAutoViews', () => {
     d1.tags.voiceRepeat = { id: 'voiceRepeat', name: 'voiceRepeat', type: 'number' }
 
     const result = createAutoViews(config, {
-      groups: [{ name: '消防系統', keywords: ['消防'] }],
       tags: [...buildTagIndex(config).values()],
       includeAutoFilled: true,
     }, createRuntime())
 
     expect(result.systemTagCount).toBe(5)
     expect(result.addedTagCount).toBe(4)
-    expect(result.unclassifiedTagCount).toBe(3)
+    expect(result.unclassifiedTagCount).toBe(2)
 
     const allTagIds = [...result.models.values()]
       .flatMap((model) => model.components.map((component) => component.tagId))
@@ -237,10 +211,6 @@ describe('createAutoViews', () => {
     expect(allTagIds).not.toContain('voiceRepeat')
   })
 })
-
-function readMapping(config: FuxaConfig) {
-  return ((config.extra as Record<string, unknown>)?.fuxaSetting as Record<string, unknown>)[VIEW_AUTO_MAPPING_KEY]
-}
 
 describe('createAutoViews with icon library', () => {
   it('binds a pair icon and saves the state mapping and icon library', () => {
@@ -260,7 +230,6 @@ describe('createAutoViews with icon library', () => {
       alarm: { id: 'smoke-a', mimeType: 'image/png' as const, dataUrl: 'data:image/png;base64,AA==' },
     }]
     const result = createAutoViews(config, {
-      groups: [{ name: '風機系統', keywords: ['風機'] }],
       tags: [...buildTagIndex(config).values()].filter((tag) => tag.id === 't5'),
       iconLibrary,
     }, createRuntime())
@@ -273,12 +242,11 @@ describe('createAutoViews with icon library', () => {
   })
 })
 
-describe('saveAutoViewMapping via createAutoViews', () => {
+describe('createAutoViews settings version', () => {
   it('does not downgrade a newer settings version', () => {
     const config = makeConfig()
     config.extra = { fuxaSetting: { version: 9 } }
     const result = createAutoViews(config, {
-      groups: [{ name: '消防系統', keywords: ['消防'] }],
       tags: [],
     }, createRuntime())
 
@@ -322,20 +290,17 @@ describe('createAutoViews with BA disconnect stations', () => {
   it('appends a BA view with one router pair per station and keeps BA tags out of other groups', () => {
     const config = makeBaConfig()
     const result = createAutoViews(config, {
-      groups: [{ name: '消防系統', keywords: ['消防'] }],
       tags: [...buildTagIndex(config).values()],
       iconLibrary: [routerIcon],
     }, createRuntime())
 
-    const viewNames = result.config.hmi.views.map((view) => (
-      typeof view === 'object' && view !== null ? (view as Record<string, unknown>).name : ''
-    ))
-    expect(viewNames).toEqual(['消防系統', UNCLASSIFIED_VIEW_NAME, 'BA模組狀態'])
+    expect(viewNames(result.config))
+      .toEqual(['消防系統', '給排水系統', UNCLASSIFIED_VIEW_NAME, 'BA模組狀態'])
     expect(result.baTagCount).toBe(2)
     expect(result.baViewCreated).toBe(true)
     expect(result.pairComponentCount).toBe(2)
 
-    const baModel = result.models.get(result.viewIds[2]!)
+    const baModel = result.models.get(result.viewIds[3]!)
     expect(baModel?.components.map((component) => ({
       tagId: component.tagId,
       template: component.template,
@@ -345,7 +310,7 @@ describe('createAutoViews with BA disconnect stations', () => {
       { tagId: 'ba2', template: 'icon-pair', label: '站點2-斷綫' },
     ])
 
-    const unclassifiedIds = result.models.get(result.viewIds[1]!)?.components
+    const unclassifiedIds = result.models.get(result.viewIds[2]!)?.components
       .map((component) => component.tagId)
     expect(unclassifiedIds).not.toContain('ba1')
     expect(unclassifiedIds).not.toContain('ba2')
@@ -363,17 +328,14 @@ describe('createAutoViews with BA disconnect stations', () => {
   it('skips the BA view when no router icon is available but still excludes the tags', () => {
     const config = makeBaConfig()
     const result = createAutoViews(config, {
-      groups: [{ name: '消防系統', keywords: ['消防'] }],
       tags: [...buildTagIndex(config).values()],
     }, createRuntime())
 
     expect(result.baTagCount).toBe(2)
     expect(result.baViewCreated).toBe(false)
-    const viewNames = result.config.hmi.views.map((view) => (
-      typeof view === 'object' && view !== null ? (view as Record<string, unknown>).name : ''
-    ))
-    expect(viewNames).toEqual(['消防系統', UNCLASSIFIED_VIEW_NAME])
-    const unclassifiedIds = result.models.get(result.viewIds[1]!)?.components
+    expect(viewNames(result.config))
+      .toEqual(['消防系統', '給排水系統', UNCLASSIFIED_VIEW_NAME])
+    const unclassifiedIds = result.models.get(result.viewIds[2]!)?.components
       .map((component) => component.tagId)
     expect(unclassifiedIds).not.toContain('ba1')
     expect(unclassifiedIds).not.toContain('ba2')

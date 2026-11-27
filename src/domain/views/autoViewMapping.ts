@@ -1,14 +1,5 @@
-import type { FuxaConfig } from '../config/types'
-import {
-  nextToolSettingsVersion,
-  readToolSettingsForWrite,
-  TOOL_SETTINGS_KEY,
-  getToolSettings,
-} from '../config/toolSettings'
-import { isRecord } from '../shared/isRecord'
 import { isAutoFilledTag, type IndexedTag } from '../tags/index'
 
-export const VIEW_AUTO_MAPPING_KEY = 'viewAutoMapping'
 export const UNCLASSIFIED_VIEW_NAME = '未分類'
 export const AUTO_VIEW_EMPTY_VIEW_NAME = 'MainView'
 
@@ -68,10 +59,6 @@ export const DEFAULT_AUTO_VIEW_MAPPING: readonly AutoViewGroup[] = Object.freeze
   },
 ])
 
-function cloneMapping(groups: readonly AutoViewGroup[]): AutoViewGroup[] {
-  return groups.map((group) => ({ name: group.name, keywords: [...group.keywords] }))
-}
-
 export interface AutoViewClassificationGroup extends AutoViewGroup {
   tags: IndexedTag[]
 }
@@ -94,72 +81,6 @@ function normalizeKeywords(value: unknown): string[] {
     .map((keyword) => keyword.trim())
     .filter(Boolean)
   return [...new Set(keywords)]
-}
-
-/**
- * 寬鬆讀取分類表；格式錯誤的項目會忽略，不影響其他設定。
- * 尚未保存過分類表時回傳基礎版本；若專案明確保存空陣列，則尊重使用者清空的結果。
- */
-export function readAutoViewMapping(config: unknown): AutoViewGroup[] {
-  const mapping = getToolSettings(config)?.[VIEW_AUTO_MAPPING_KEY]
-  if (mapping === undefined) return cloneMapping(DEFAULT_AUTO_VIEW_MAPPING)
-  if (!Array.isArray(mapping)) return []
-
-  return mapping.flatMap((item) => {
-    if (!isRecord(item) || typeof item.name !== 'string') return []
-    const name = item.name.trim()
-    if (!name) return []
-    return [{ name, keywords: normalizeKeywords(item.keywords) }]
-  })
-}
-
-export function normalizeAutoViewMapping(groups: readonly AutoViewGroup[]): AutoViewGroup[] {
-  return groups.map((group) => ({
-    name: group.name.trim(),
-    keywords: normalizeKeywords(group.keywords),
-  }))
-}
-
-/** 回傳錯誤訊息；空陣列代表可套用。 */
-export function validateAutoViewMapping(groups: readonly AutoViewGroup[]): string[] {
-  const errors: string[] = []
-  const seenNames = new Set<string>()
-
-  groups.forEach((group, index) => {
-    const row = `第 ${index + 1} 列`
-    const name = group.name.trim()
-    if (!name) {
-      errors.push(`${row}：請輸入 View 名稱。`)
-    } else if (name.toLocaleLowerCase() === UNCLASSIFIED_VIEW_NAME.toLocaleLowerCase()) {
-      errors.push(`${row}：「${UNCLASSIFIED_VIEW_NAME}」是保留名稱，請改用其他名稱。`)
-    } else if (seenNames.has(name.toLocaleLowerCase())) {
-      errors.push(`${row}：View 名稱「${name}」重複。`)
-    } else {
-      seenNames.add(name.toLocaleLowerCase())
-    }
-
-    if (normalizeKeywords(group.keywords).length === 0) {
-      errors.push(`${row}：請至少輸入一個關鍵字。`)
-    }
-  })
-
-  return errors
-}
-
-export function saveAutoViewMapping(
-  config: FuxaConfig,
-  groups: readonly AutoViewGroup[],
-): void {
-  const errors = validateAutoViewMapping(groups)
-  if (errors.length) throw new Error(errors[0])
-
-  const { extra, toolSettings } = readToolSettingsForWrite(config, '保存一鍵配置分類表')
-  config.extra = extra
-  extra[TOOL_SETTINGS_KEY] = {
-    ...toolSettings,
-    version: nextToolSettingsVersion(toolSettings),
-    [VIEW_AUTO_MAPPING_KEY]: normalizeAutoViewMapping(groups),
-  }
 }
 
 const VOICE_BRIDGE_TAG_NAMES = new Set(['voiceon', 'voicemessage', 'voicerepeat'])

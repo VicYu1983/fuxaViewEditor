@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import type { FuxaConfig } from '../../src/domain/config/types'
 import {
   AUTO_FILLED_TAG_DESCRIPTION,
   type IndexedTag,
@@ -8,12 +7,6 @@ import {
   classifyTagsForViews,
   DEFAULT_AUTO_VIEW_MAPPING,
   filterAutoViewTags,
-  normalizeAutoViewMapping,
-  readAutoViewMapping,
-  saveAutoViewMapping,
-  UNCLASSIFIED_VIEW_NAME,
-  validateAutoViewMapping,
-  VIEW_AUTO_MAPPING_KEY,
 } from '../../src/domain/views/autoViewMapping'
 
 function makeTag(id: string, name: string, description?: string): IndexedTag {
@@ -28,119 +21,6 @@ function makeTag(id: string, name: string, description?: string): IndexedTag {
     record: description ? { description } : {},
   }
 }
-
-function makeConfig(extra?: unknown): FuxaConfig {
-  return {
-    devices: {},
-    hmi: { views: [] },
-    ...(extra === undefined ? {} : { extra }),
-  }
-}
-
-describe('readAutoViewMapping', () => {
-  it('returns the default mapping when the project has no saved mapping', () => {
-    expect(readAutoViewMapping(makeConfig())).toEqual(DEFAULT_AUTO_VIEW_MAPPING)
-    expect(readAutoViewMapping(makeConfig({ fuxaSetting: {} })))
-      .toEqual(DEFAULT_AUTO_VIEW_MAPPING)
-    expect(readAutoViewMapping(makeConfig({ fuxaSetting: { viewAutoMapping: 'bad' } })))
-      .toEqual([])
-  })
-
-  it('returns independent copies of the default mapping', () => {
-    const first = readAutoViewMapping(makeConfig())
-    first[0]!.name = '被修改'
-    first[0]!.keywords.push('不應保留')
-
-    const second = readAutoViewMapping(makeConfig())
-    expect(second[0]!.name).toBe(DEFAULT_AUTO_VIEW_MAPPING[0]!.name)
-    expect(second[0]!.keywords).toEqual(DEFAULT_AUTO_VIEW_MAPPING[0]!.keywords)
-  })
-
-  it('respects an explicitly saved empty mapping', () => {
-    expect(readAutoViewMapping(makeConfig({
-      fuxaSetting: { [VIEW_AUTO_MAPPING_KEY]: [] },
-    }))).toEqual([])
-  })
-
-  it('normalizes names and keywords and ignores invalid entries', () => {
-    const config = makeConfig({
-      fuxaSetting: {
-        [VIEW_AUTO_MAPPING_KEY]: [
-          { name: '  消防系統 ', keywords: [' 消防 ', 'co2', '消防', 3, ''] },
-          { name: '   ', keywords: ['x'] },
-          { keywords: ['y'] },
-          null,
-        ],
-      },
-    })
-
-    expect(readAutoViewMapping(config)).toEqual([
-      { name: '消防系統', keywords: ['消防', 'co2'] },
-    ])
-  })
-})
-
-describe('validateAutoViewMapping', () => {
-  it('accepts a valid mapping', () => {
-    expect(validateAutoViewMapping([
-      { name: '消防系統', keywords: ['消防', 'co2'] },
-    ])).toEqual([])
-  })
-
-  it('reports empty names, duplicates, reserved names, and empty keywords', () => {
-    const errors = validateAutoViewMapping([
-      { name: '', keywords: ['a'] },
-      { name: '泵浦', keywords: [] },
-      { name: '泵浦', keywords: ['泵'] },
-      { name: UNCLASSIFIED_VIEW_NAME, keywords: ['x'] },
-    ])
-
-    expect(errors).toEqual([
-      '第 1 列：請輸入 View 名稱。',
-      '第 2 列：請至少輸入一個關鍵字。',
-      '第 3 列：View 名稱「泵浦」重複。',
-      `第 4 列：「${UNCLASSIFIED_VIEW_NAME}」是保留名稱，請改用其他名稱。`,
-    ])
-  })
-})
-
-describe('saveAutoViewMapping', () => {
-  it('saves normalized mapping while preserving unknown settings and version', () => {
-    const config = makeConfig({
-      fuxaSetting: {
-        version: 3,
-        unknownSetting: { keep: true },
-      },
-      unknownExtra: 'keep',
-    })
-
-    saveAutoViewMapping(config, [
-      { name: ' 消防系統 ', keywords: ['消防', ' co2 ', '消防'] },
-    ])
-
-    expect(config.extra).toMatchObject({ unknownExtra: 'keep' })
-    expect((config.extra as Record<string, unknown>).fuxaSetting).toEqual({
-      version: 3,
-      unknownSetting: { keep: true },
-      [VIEW_AUTO_MAPPING_KEY]: [{ name: '消防系統', keywords: ['消防', 'co2'] }],
-    })
-  })
-
-  it('rejects malformed extra instead of overwriting it', () => {
-    const config = makeConfig('not-an-object')
-    expect(() => saveAutoViewMapping(config, [
-      { name: '消防系統', keywords: ['消防'] },
-    ])).toThrow('配置的 extra 欄位不是物件，無法保存一鍵配置分類表。')
-  })
-})
-
-describe('normalizeAutoViewMapping', () => {
-  it('trims names and removes empty or duplicate keywords', () => {
-    expect(normalizeAutoViewMapping([
-      { name: ' A ', keywords: [' x ', '', 'x', 'y'] },
-    ])).toEqual([{ name: 'A', keywords: ['x', 'y'] }])
-  })
-})
 
 describe('filterAutoViewTags', () => {
   it('excludes auto-filled tags unless requested', () => {

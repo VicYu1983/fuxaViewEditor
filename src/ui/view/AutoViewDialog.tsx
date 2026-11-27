@@ -1,10 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ArrowDownOutlined,
-  ArrowUpOutlined,
-  DeleteOutlined,
-  PlusOutlined,
-} from '@ant-design/icons'
+import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import {
   Alert,
   Button,
@@ -27,11 +22,10 @@ import {
 } from '../../domain/views/baDisconnectView'
 import {
   classifyTagsForViews,
+  DEFAULT_AUTO_VIEW_MAPPING,
   filterAutoViewTags,
   isAutoViewSystemTag,
   UNCLASSIFIED_VIEW_NAME,
-  validateAutoViewMapping,
-  type AutoViewGroup,
 } from '../../domain/views/autoViewMapping'
 import {
   AUTO_VIEW_ICON_AUTO,
@@ -60,7 +54,6 @@ export interface AutoViewApplyOptions {
 
 export interface AutoViewDialogProps {
   open: boolean
-  mapping: readonly AutoViewGroup[]
   tags: readonly IndexedTag[]
   stateMapping?: readonly AutoViewStateGroup[]
   iconLibrary?: readonly IconLibraryEntry[]
@@ -70,14 +63,8 @@ export interface AutoViewDialogProps {
   baStations?: readonly IndexedTag[]
   /** BA 站點固定使用的圖示；缺少時不建立 BA View。 */
   baIcon?: IconPair
-  onApply: (groups: AutoViewGroup[], options: AutoViewApplyOptions) => void
+  onApply: (options: AutoViewApplyOptions) => void
   onCancel: () => void
-}
-
-interface GroupDraft {
-  id: number
-  name: string
-  keywordsText: string
 }
 
 interface StateDraft {
@@ -115,7 +102,6 @@ function summaryText(plans: readonly AutoViewDevicePlan[]): string {
 
 export function AutoViewDialog({
   open,
-  mapping,
   tags,
   stateMapping = DEFAULT_AUTO_STATE_MAPPING,
   iconLibrary = [],
@@ -126,9 +112,7 @@ export function AutoViewDialog({
   onApply,
   onCancel,
 }: AutoViewDialogProps) {
-  const nextDraftId = useRef(0)
   const nextStateDraftId = useRef(0)
-  const [drafts, setDrafts] = useState<GroupDraft[]>([])
   const [stateDrafts, setStateDrafts] = useState<StateDraft[]>([])
   const [includeAutoFilled, setIncludeAutoFilled] = useState(false)
   const [coilSwitchEnabled, setCoilSwitchEnabled] = useState(true)
@@ -136,13 +120,7 @@ export function AutoViewDialog({
 
   useEffect(() => {
     if (!open) return
-    nextDraftId.current = 0
     nextStateDraftId.current = 0
-    setDrafts(mapping.map((group) => ({
-      id: nextDraftId.current++,
-      name: group.name,
-      keywordsText: group.keywords.join(', '),
-    })))
     setStateDrafts(stateMapping.map((group) => ({
       id: nextStateDraftId.current++,
       state: group.state,
@@ -151,12 +129,7 @@ export function AutoViewDialog({
     setIncludeAutoFilled(false)
     setCoilSwitchEnabled(true)
     setIconOverrides({})
-  }, [open, mapping, stateMapping])
-
-  const groups = useMemo<AutoViewGroup[]>(() => drafts.map((draft) => ({
-    name: draft.name.trim(),
-    keywords: splitKeywords(draft.keywordsText),
-  })), [drafts])
+  }, [open, stateMapping])
 
   const stateGroups = useMemo<AutoViewStateGroup[]>(() => stateDrafts.map((draft) => ({
     state: draft.state.trim(),
@@ -180,17 +153,12 @@ export function AutoViewDialog({
     [nonBaTags],
   )
   const classification = useMemo(
-    () => classifyTagsForViews(eligibleTags, groups),
-    [eligibleTags, groups],
-  )
-  const mappingErrors = useMemo(() => validateAutoViewMapping(groups), [groups])
-  const stateErrors = useMemo(
-    () => validateAutoViewStateMapping(stateGroups),
-    [stateGroups],
+    () => classifyTagsForViews(eligibleTags, DEFAULT_AUTO_VIEW_MAPPING),
+    [eligibleTags],
   )
   const errors = useMemo(
-    () => [...mappingErrors, ...stateErrors],
-    [mappingErrors, stateErrors],
+    () => validateAutoViewStateMapping(stateGroups),
+    [stateGroups],
   )
 
   const viewPlans = useMemo(() => classification.groups
@@ -261,36 +229,6 @@ export function AutoViewDialog({
     + (baViewIncluded ? 1 : 0)
   const effectiveViewCount = Math.max(1, willCreateCount)
 
-  function updateDraft(index: number, patch: Partial<GroupDraft>) {
-    setDrafts((current) => current.map((draft, draftIndex) => (
-      draftIndex === index ? { ...draft, ...patch } : draft
-    )))
-  }
-
-  function removeDraft(index: number) {
-    setDrafts((current) => current.filter((_, draftIndex) => draftIndex !== index))
-  }
-
-  function moveDraft(index: number, direction: -1 | 1) {
-    setDrafts((current) => {
-      const target = index + direction
-      if (target < 0 || target >= current.length) return current
-      const next = [...current]
-      const moved = next[index]
-      const replaced = next[target]
-      if (!moved || !replaced) return current
-      next[index] = replaced
-      next[target] = moved
-      return next
-    })
-  }
-
-  function addDraft() {
-    const id = nextDraftId.current
-    nextDraftId.current += 1
-    setDrafts((current) => [...current, { id, name: '', keywordsText: '' }])
-  }
-
   function updateStateDraft(index: number, patch: Partial<StateDraft>) {
     setStateDrafts((current) => current.map((draft, draftIndex) => (
       draftIndex === index ? { ...draft, ...patch } : draft
@@ -325,7 +263,7 @@ export function AutoViewDialog({
           type="primary"
           danger
           disabled={errors.length > 0 || iconLibraryLoading}
-          onClick={() => onApply(groups, {
+          onClick={() => onApply({
             includeAutoFilled,
             coilSwitchEnabled,
             stateMapping: stateGroups,
@@ -341,64 +279,24 @@ export function AutoViewDialog({
           type="warning"
           showIcon
           title="套用後會刪除目前所有 View"
-          description="系統會依下方分類表重新建立 View 並加入 Tag 元件，同時依 Tag 名稱自動綁定狀態與圖示。尚未匯出的修改請先確認；套用後仍可使用 Undo 復原。"
+          description="系統會依固定分類表重新建立 View 並加入 Tag 元件，同時依 Tag 名稱自動綁定狀態與圖示。尚未匯出的修改請先確認；套用後仍可使用 Undo 復原。"
         />
 
         <div>
           <Text strong>分類對應表</Text>
           <div>
             <Text type="secondary">
-              Tag 名稱包含任一關鍵字即歸入該 View；多組同時符合時，依列表順序取第一組。未符合任何規則的 Tag 會集中到「{UNCLASSIFIED_VIEW_NAME}」。
+              分類表固定寫在工具中，無法在此修改。Tag 名稱包含任一關鍵字即歸入該 View；多組同時符合時，依列表順序取第一組。未符合任何規則的 Tag 會集中到「{UNCLASSIFIED_VIEW_NAME}」。
             </Text>
           </div>
-          <Space orientation="vertical" size="small" style={{ width: '100%', marginTop: 8 }}>
-            {drafts.map((draft, index) => (
-              <div className="auto-view-mapping-row" key={draft.id}>
-                <Input
-                  aria-label={`第 ${index + 1} 列 View 名稱`}
-                  placeholder="View 名稱，例如：消防系統"
-                  value={draft.name}
-                  onChange={(event) => updateDraft(index, { name: event.target.value })}
-                />
-                <Input
-                  aria-label={`第 ${index + 1} 列關鍵字`}
-                  placeholder="關鍵字，以逗號分隔，例如：消防, co2"
-                  value={draft.keywordsText}
-                  onChange={(event) => updateDraft(index, { keywordsText: event.target.value })}
-                />
-                <Space size={4}>
-                  <Button
-                    aria-label={`第 ${index + 1} 列上移`}
-                    title="上移（提高優先順序）"
-                    icon={<ArrowUpOutlined />}
-                    disabled={index === 0}
-                    onClick={() => moveDraft(index, -1)}
-                  />
-                  <Button
-                    aria-label={`第 ${index + 1} 列下移`}
-                    title="下移（降低優先順序）"
-                    icon={<ArrowDownOutlined />}
-                    disabled={index === drafts.length - 1}
-                    onClick={() => moveDraft(index, 1)}
-                  />
-                  <Button
-                    aria-label={`刪除第 ${index + 1} 列`}
-                    title="刪除分類"
-                    danger
-                    icon={<DeleteOutlined />}
-                    onClick={() => removeDraft(index)}
-                  />
-                </Space>
+          <Space orientation="vertical" size={4} style={{ width: '100%', marginTop: 8 }}>
+            {DEFAULT_AUTO_VIEW_MAPPING.map((group, index) => (
+              <div key={group.name} style={{ display: 'flex', gap: 12 }}>
+                <Text strong style={{ minWidth: 120 }}>{`${index + 1}. ${group.name}`}</Text>
+                <Text type="secondary">{group.keywords.join('、')}</Text>
               </div>
             ))}
           </Space>
-          <Button
-            icon={<PlusOutlined />}
-            onClick={addDraft}
-            style={{ marginTop: 8 }}
-          >
-            新增分類
-          </Button>
         </div>
 
         <div>
@@ -448,7 +346,7 @@ export function AutoViewDialog({
           <Alert
             type="error"
             showIcon
-            title={mappingErrors.length > 0 ? '分類表需要修正' : '狀態表需要修正'}
+            title="狀態表需要修正"
             description={(
               <ul className="auto-view-error-list">
                 {errors.map((error) => <li key={error}>{error}</li>)}
@@ -474,7 +372,7 @@ export function AutoViewDialog({
                 : '。'}
             </Text>
           </div>
-          {eligibleTags.length === 0 && drafts.length === 0 && baStations.length === 0 ? (
+          {eligibleTags.length === 0 && baStations.length === 0 ? (
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
               description="目前沒有可加入的 Tag；套用後會建立一個空白 MainView。"

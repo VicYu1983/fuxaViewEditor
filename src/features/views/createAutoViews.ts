@@ -13,12 +13,10 @@ import {
 import {
   AUTO_VIEW_EMPTY_VIEW_NAME,
   classifyTagsForViews,
+  DEFAULT_AUTO_VIEW_MAPPING,
   filterAutoViewTags,
   isAutoViewSystemTag,
-  saveAutoViewMapping,
   UNCLASSIFIED_VIEW_NAME,
-  validateAutoViewMapping,
-  type AutoViewGroup,
 } from '../../domain/views/autoViewMapping'
 import {
   buildAutoViewComponentPlans,
@@ -37,7 +35,6 @@ import { createBlankView, type CreateBlankViewRuntime } from './createBlankView'
 import { createEmptyViewModel } from './createViewModel'
 
 export interface CreateAutoViewsOptions {
-  groups: readonly AutoViewGroup[]
   tags: readonly IndexedTag[]
   includeAutoFilled?: boolean
   /** Boolean Coil 是否建立為 Switch，預設 true。 */
@@ -82,7 +79,7 @@ function isBooleanTag(tag: IndexedTag): boolean {
 }
 
 /**
- * 清除所有 View，依分類表建立 View 並加入 Tag 元件。
+ * 清除所有 View，依工具內固定分類表建立 View 並加入 Tag 元件。
  * 不修改輸入的 config；呼叫端需把回傳的 config／models 寫回編輯器。
  */
 export function createAutoViews(
@@ -90,9 +87,6 @@ export function createAutoViews(
   options: CreateAutoViewsOptions,
   runtime: CreateBlankViewRuntime,
 ): CreateAutoViewsResult {
-  const errors = validateAutoViewMapping(options.groups)
-  if (errors.length) throw new Error(errors[0])
-
   const stateMapping = options.stateMapping ?? DEFAULT_AUTO_STATE_MAPPING
   const stateErrors = validateAutoViewStateMapping(stateMapping)
   if (stateErrors.length) throw new Error(stateErrors[0])
@@ -108,7 +102,7 @@ export function createAutoViews(
   const skippedTagCount = includeAutoFilled
     ? 0
     : nonBaTags.filter((tag) => !isAutoViewSystemTag(tag) && isAutoFilledTag(tag)).length
-  const classification = classifyTagsForViews(tags, options.groups)
+  const classification = classifyTagsForViews(tags, DEFAULT_AUTO_VIEW_MAPPING)
   const next = structuredClone(config)
 
   // 以舊專案第一個 View 的畫布設定作為新 View 的範本，避免一鍵配置後尺寸改變。
@@ -132,7 +126,6 @@ export function createAutoViews(
     // 舊導覽項目可能指向已刪除的 View；清空後由匯出流程依新 View 重建。
     if (navigation) navigation.items = []
   }
-  saveAutoViewMapping(next, options.groups)
   saveAutoViewStateMapping(next, stateMapping)
   if (options.iconLibrary !== undefined) saveIconLibrary(next, iconLibrary)
 

@@ -56,13 +56,6 @@
 
 /* ---------- 一鍵配置 ---------- */
 
-.auto-view-mapping-row {
-  align-items: center;
-  display: grid;
-  gap: 8px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
-}
-
 .auto-view-preview {
   display: flex;
   flex-direction: column;
@@ -82,12 +75,6 @@
 .auto-view-error-list {
   margin: 0;
   padding-left: 20px;
-}
-
-@media (max-width: 720px) {
-  .auto-view-mapping-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* ---------- 圖示庫 ---------- */

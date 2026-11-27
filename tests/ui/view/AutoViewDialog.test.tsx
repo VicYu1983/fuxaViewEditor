@@ -24,11 +24,6 @@ function makeTag(id: string, name: string): IndexedTag {
   } as unknown as IndexedTag
 }
 
-const mapping = [
-  { name: '消防系統', keywords: ['消防', 'co2'] },
-  { name: '泵浦系統', keywords: ['泵'] },
-]
-
 const tags = [
   makeTag('t1', 'B1F消防泵運轉'),
   makeTag('t2', 'B1F泵浦運轉'),
@@ -41,7 +36,6 @@ function renderDialog(overrides: Partial<Parameters<typeof AutoViewDialog>[0]> =
   render(
     <AutoViewDialog
       open
-      mapping={mapping}
       tags={tags}
       onApply={onApply}
       onCancel={onCancel}
@@ -56,12 +50,13 @@ describe('AutoViewDialog', () => {
     cleanup()
   })
 
-  it('shows the mapping and a live preview of groups and unclassified tags', () => {
+  it('shows the static mapping and a live preview of groups and unclassified tags', () => {
     renderDialog()
 
-    expect(screen.getByDisplayValue('消防系統')).toBeTruthy()
-    expect(screen.getByDisplayValue('消防, co2')).toBeTruthy()
-    expect(screen.getAllByText('消防系統').length).toBeGreaterThan(0)
+    expect(screen.getByText('分類對應表')).toBeTruthy()
+    expect(screen.getByText(/分類表固定寫在工具中/)).toBeTruthy()
+    expect(screen.getByText('1. 消防系統')).toBeTruthy()
+    expect(screen.getByText(/消防、co2/)).toBeTruthy()
     expect(screen.getAllByText('未分類').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: '清除並建立 3 個 View' })).toBeTruthy()
   })
@@ -73,11 +68,7 @@ describe('AutoViewDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: '清除並建立 3 個 View' }))
 
     expect(onApply).toHaveBeenCalledTimes(1)
-    expect(onApply.mock.calls[0]?.[0]).toEqual([
-      { name: '消防系統', keywords: ['消防', 'co2'] },
-      { name: '泵浦系統', keywords: ['泵'] },
-    ])
-    expect(onApply.mock.calls[0]?.[1]).toEqual({
+    expect(onApply.mock.calls[0]?.[0]).toEqual({
       includeAutoFilled: false,
       coilSwitchEnabled: false,
       stateMapping: expect.any(Array),
@@ -129,23 +120,20 @@ describe('AutoViewDialog', () => {
     expect(screen.getByRole('button', { name: '清除並建立 3 個 View' })).toBeTruthy()
   })
 
-  it('updates the preview when keywords are edited', () => {
+  it('lists the static keywords, including the new 押扣 and generator entries', () => {
     renderDialog()
 
-    fireEvent.change(screen.getByLabelText('第 1 列關鍵字'), {
-      target: { value: '不存在' },
-    })
-
-    expect(screen.getByRole('button', { name: '清除並建立 2 個 View' })).toBeTruthy()
-    expect(screen.getAllByText(/B1F消防泵運轉/).length).toBeGreaterThan(0)
+    expect(screen.getByText(/押扣/)).toBeTruthy()
+    expect(screen.getByText(/電瓶/)).toBeTruthy()
+    expect(screen.getByText(/油箱/)).toBeTruthy()
   })
 
-  it('disables apply when the mapping is invalid', () => {
+  it('disables apply when the state mapping is invalid', () => {
     renderDialog({
-      mapping: [{ name: '未分類', keywords: ['消防'] }],
+      stateMapping: [{ state: '', keywords: [] }],
     })
 
-    expect(screen.getByText('分類表需要修正')).toBeTruthy()
+    expect(screen.getByText('狀態表需要修正')).toBeTruthy()
     expect((screen.getByRole('button', { name: /清除並建立/ }) as HTMLButtonElement).disabled)
       .toBe(true)
   })
