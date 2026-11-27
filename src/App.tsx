@@ -38,11 +38,18 @@ import {
   planComponentsMove,
 } from './features/views/moveComponentsBetweenViews'
 import { findTagReferences } from './features/devices/findTagReferences'
+import { createBaDisconnectTags } from './features/baDisconnect/createBaDisconnectTags'
 import { buildViewTargetOptions } from './domain/views/viewTargetOptions'
+import {
+  BA_DISCONNECT_VIEW_NAME,
+  findBaDisconnectIcon,
+  resolveBaDisconnectStationTags,
+} from './domain/views/baDisconnectView'
 import { BatchMoveDialog, type BatchMoveItem } from './ui/view/BatchMoveDialog'
 import { AutoViewDialog, type AutoViewApplyOptions } from './ui/view/AutoViewDialog'
 import { ComponentMoveDialog } from './ui/view/ComponentMoveDialog'
 import { DevicesTab } from './ui/device/DevicesTab'
+import { BaDisconnectTab, type BaDisconnectCreateRequest, type BaDisconnectCreatedStation } from './ui/device/BaDisconnectTab'
 import { EditorHeader } from './ui/layout/EditorHeader'
 import { IconLibraryDialog, type IconAddDraft, type MultiStateIconDraft } from './ui/icons/IconLibraryDialog'
 import { FloorPlanLibraryDialog } from './ui/floorPlans/FloorPlanLibraryDialog'
@@ -232,7 +239,7 @@ function EditorWorkspace() {
   const [tagAddStatus, setTagAddStatus] = useState<TagAddStatus>({ selectedCount: 0 })
   const [tagAddSession, setTagAddSession] = useState(0)
   const [projectManagerTab, setProjectManagerTab] = useState<
-    'devices' | 'floors' | 'alarms' | 'tag-create' | 'tag-add'
+    'devices' | 'floors' | 'alarms' | 'tag-create' | 'tag-add' | 'ba-disconnect'
   >('devices')
   const [floorSession, setFloorSession] = useState(0)
   const [iconLibraryOpen, setIconLibraryOpen] = useState(false)
@@ -355,6 +362,14 @@ function EditorWorkspace() {
   const autoViewIconLibrary = useMemo(
     () => mergeIconLibraries(iconLibrary, defaultIconLibrary ?? []),
     [iconLibrary, defaultIconLibrary],
+  )
+  const baDisconnectStations = useMemo(
+    () => (config ? resolveBaDisconnectStationTags(config.rawConfig, tags) : []),
+    [config, tags],
+  )
+  const baDisconnectIcon = useMemo(
+    () => findBaDisconnectIcon(autoViewIconLibrary),
+    [autoViewIconLibrary],
   )
   const buildingFloorGroups = useMemo(
     () => groupBuildingFloors(config?.views ?? []),
@@ -631,6 +646,8 @@ function EditorWorkspace() {
         stateMapping: options.stateMapping,
         iconLibrary: autoViewIconLibrary,
         iconOverrides: options.iconOverrides,
+        baStations: baDisconnectStations,
+        baIcon: baDisconnectIcon,
       }, createBrowserSvgDeps())
       const nextModifiedViewIds = new Set(result.viewIds)
       commitDocumentEdit(config, result.config, result.models, nextModifiedViewIds)
@@ -638,7 +655,10 @@ function EditorWorkspace() {
       setAutoViewDialogOpen(false)
 
       if (result.addedTagCount === 0) {
-        messageApi.success(`沒有可加入的 Tag，已建立 ${result.viewIds.length} 個空白 View。`)
+        const baWarning = result.baTagCount > 0 && !result.baViewCreated
+          ? `；BA 站點找不到「路由器」圖示，未建立 ${BA_DISCONNECT_VIEW_NAME}。`
+          : ''
+        messageApi.success(`沒有可加入的 Tag，已建立 ${result.viewIds.length} 個空白 View${baWarning}`)
         return
       }
       const skippedMessage = result.skippedTagCount > 0
@@ -647,8 +667,13 @@ function EditorWorkspace() {
       const warningMessage = result.iconWarningCount > 0
         ? `；${result.iconWarningCount} 個裝置有配對警告，已退回開關／矩形`
         : ''
+      const baMessage = result.baViewCreated
+        ? `，並建立 ${BA_DISCONNECT_VIEW_NAME}（${result.baTagCount} 站點）`
+        : result.baTagCount > 0
+          ? `；BA 站點找不到「路由器」圖示，未建立 ${BA_DISCONNECT_VIEW_NAME}`
+          : ''
       messageApi.success(
-        `已清除舊 View，建立 ${result.viewIds.length} 個 View，加入 ${result.addedTagCount} 個 Tag 元件（多狀態 ${result.multiStateComponentCount}、正常／告警 ${result.pairComponentCount}、一般圖示 ${result.singleIconComponentCount}）${skippedMessage}${warningMessage}。`,
+        `已清除舊 View，建立 ${result.viewIds.length} 個 View，加入 ${result.addedTagCount} 個 Tag 元件（多狀態 ${result.multiStateComponentCount}、正常／告警 ${result.pairComponentCount}、一般圖示 ${result.singleIconComponentCount}）${skippedMessage}${warningMessage}${baMessage}。`,
       )
     } catch (error) {
       messageApi.error(`一鍵配置失敗：${getErrorMessage(error)}`)
@@ -976,6 +1001,26 @@ function EditorWorkspace() {
     } catch (error) {
       const detail = getErrorMessage(error)
       messageApi.error(`批次建立 Tag 失敗：${detail}`)
+      return null
+    }
+  }
+
+  function handleCreateBaDisconnectTags(
+    request: BaDisconnectCreateRequest,
+  ): BaDisconnectCreatedStation[] | null {
+    if (!config) return null
+    try {
+      const result = createBaDisconnectTags(
+        config.rawConfig,
+        request.deviceId,
+        request.stations,
+        window.crypto,
+      )
+      commitDocumentEdit(config, result.config)
+      messageApi.success(`已建立 ${result.created.length} 個 BA 斷線 Tag。`)
+      return result.created
+    } catch (error) {
+      messageApi.error(`建立 BA 斷線 Tag 失敗：${getErrorMessage(error)}`)
       return null
     }
   }
@@ -1883,6 +1928,8 @@ function EditorWorkspace() {
         iconLibrary={autoViewIconLibrary}
         iconLibraryLoading={defaultIconLibraryLoading}
         iconLibraryError={defaultIconLibraryError}
+        baStations={baDisconnectStations}
+        baIcon={baDisconnectIcon}
         onApply={handleApplyAutoViews}
         onCancel={() => setAutoViewDialogOpen(false)}
       />
@@ -2078,6 +2125,11 @@ function EditorWorkspace() {
                 onApplyFloor={applyFloorChange}
                 onNotify={(type, content) => messageApi[type](content)}
               />,
+            },
+            {
+              key: 'ba-disconnect',
+              label: '創立特BA模組斷綫設定',
+              children: <BaDisconnectTab config={config} onCreate={handleCreateBaDisconnectTags} />,
             },
           ]}
         />

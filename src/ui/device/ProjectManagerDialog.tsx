@@ -1,7 +1,13 @@
 import type { ModalProps, TabsProps } from 'antd'
 import { Modal, Tabs } from 'antd'
 
-export type ProjectManagerTab = 'devices' | 'floors' | 'alarms' | 'tag-create' | 'tag-add'
+export type ProjectManagerTab
+  = | 'devices'
+    | 'floors'
+    | 'alarms'
+    | 'tag-create'
+    | 'tag-add'
+    | 'ba-disconnect'
 
 export interface ProjectManagerDialogProps {
   open: boolean
@@ -16,7 +22,11 @@ export interface ProjectManagerDialogProps {
 }
 
 function toProjectManagerTab(key: string): ProjectManagerTab {
-  return key === 'floors' || key === 'alarms' || key === 'tag-create' || key === 'tag-add'
+  return key === 'floors'
+    || key === 'alarms'
+    || key === 'tag-create'
+    || key === 'tag-add'
+    || key === 'ba-disconnect'
     ? key
     : 'devices'
 }

@@ -1,9 +1,15 @@
 import type { ExportViewModel } from '../../domain/config/prepareFuxaConfigExport'
 import type { FuxaConfig } from '../../domain/config/types'
 import { isRecord } from '../../domain/config/validateFuxaConfig'
-import type { IconLibraryEntry } from '../../domain/icons/iconLibrary'
+import type { IconLibraryEntry, IconPair } from '../../domain/icons/iconLibrary'
 import { saveIconLibrary } from '../../domain/icons/iconLibrary'
 import { isCoilTag, type IndexedTag } from '../../domain/tags/index'
+import {
+  BA_DISCONNECT_VIEW_NAME,
+  buildBaDisconnectPlans,
+  findBaDisconnectIcon,
+  resolveBaDisconnectStationTags,
+} from '../../domain/views/baDisconnectView'
 import {
   AUTO_VIEW_EMPTY_VIEW_NAME,
   classifyTagsForViews,
@@ -41,6 +47,10 @@ export interface CreateAutoViewsOptions {
   iconLibrary?: readonly IconLibraryEntry[]
   /** 以裝置鍵覆寫圖示組；值為 auto／none／entry:<iconId>。 */
   iconOverrides?: AutoViewIconOverrides
+  /** 已解析的 BA 站點 Tag；未提供時由 baDisconnect 設定或名稱偵測。 */
+  baStations?: readonly IndexedTag[]
+  /** BA 站點固定使用的圖示組；未提供時從圖示庫尋找「路由器」。 */
+  baIcon?: IconPair
 }
 
 export interface CreateAutoViewsResult {
@@ -58,6 +68,10 @@ export interface CreateAutoViewsResult {
   rectComponentCount: number
   /** 有圖示／狀態警告的裝置數。 */
   iconWarningCount: number
+  /** 解析到的 BA 站點數。 */
+  baTagCount: number
+  /** 是否建立了「BA模組狀態」View（站點存在且找到圖示）。 */
+  baViewCreated: boolean
 }
 
 function isBooleanTag(tag: IndexedTag): boolean {
@@ -81,7 +95,11 @@ export function createAutoViews(
   if (stateErrors.length) throw new Error(stateErrors[0])
 
   const iconLibrary = options.iconLibrary ?? []
-  const tags = filterAutoViewTags(options.tags, options.includeAutoFilled === true)
+  const baStations = options.baStations ?? resolveBaDisconnectStationTags(config, options.tags)
+  const baIcon = options.baIcon ?? findBaDisconnectIcon(iconLibrary)
+  const baTagIds = new Set(baStations.map((tag) => tag.id))
+  const eligibleTags = filterAutoViewTags(options.tags, options.includeAutoFilled === true)
+  const tags = eligibleTags.filter((tag) => !baTagIds.has(tag.id))
   const classification = classifyTagsForViews(tags, options.groups)
   const next = structuredClone(config)
 
@@ -110,15 +128,28 @@ export function createAutoViews(
   saveAutoViewStateMapping(next, stateMapping)
   if (options.iconLibrary !== undefined) saveIconLibrary(next, iconLibrary)
 
-  const groupsToCreate: Array<{ name: string; tags: IndexedTag[]; viewKey: string }> =
-    classification.groups
-      .filter((group) => group.tags.length > 0)
-      .map((group) => ({ name: group.name, tags: group.tags, viewKey: group.name }))
+  const groupsToCreate: Array<{
+    name: string
+    tags: IndexedTag[]
+    viewKey: string
+    ba?: boolean
+  }> = classification.groups
+    .filter((group) => group.tags.length > 0)
+    .map((group) => ({ name: group.name, tags: group.tags, viewKey: group.name }))
   if (classification.unclassified.length > 0) {
     groupsToCreate.push({
       name: UNCLASSIFIED_VIEW_NAME,
       tags: classification.unclassified,
       viewKey: '__unclassified__',
+    })
+  }
+  const baViewCreated = baStations.length > 0 && baIcon !== undefined
+  if (baViewCreated) {
+    groupsToCreate.push({
+      name: BA_DISCONNECT_VIEW_NAME,
+      tags: [...baStations],
+      viewKey: '__ba_disconnect__',
+      ba: true,
     })
   }
   if (groupsToCreate.length === 0) {
@@ -147,7 +178,12 @@ export function createAutoViews(
     }
 
     let model = createEmptyViewModel(next, viewId)
-    if (group.tags.length > 0) {
+    if (group.ba && baIcon) {
+      const plans = buildBaDisconnectPlans(group.tags, baIcon)
+      allPlans.push(...plans)
+      model = createAutoViewComponents(next, model, models, plans, runtime)
+      addedTagCount += group.tags.length
+    } else if (group.tags.length > 0) {
       const plans = buildAutoViewComponentPlans({
         tags: group.tags,
         viewKey: group.viewKey,
@@ -196,12 +232,14 @@ export function createAutoViews(
     viewIds,
     addedTagCount,
     unclassifiedTagCount: classification.unclassified.length,
-    skippedTagCount: options.tags.length - tags.length,
+    skippedTagCount: options.tags.length - eligibleTags.length,
     multiStateComponentCount: summary.multiComponentCount,
     pairComponentCount: summary.pairComponentCount,
     singleIconComponentCount: summary.singleIconComponentCount,
     switchComponentCount: summary.switchComponentCount,
     rectComponentCount: summary.rectComponentCount,
     iconWarningCount: summary.warningDeviceCount,
+    baTagCount: baStations.length,
+    baViewCreated,
   }
 }

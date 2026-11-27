@@ -85,6 +85,36 @@ describe('AutoViewDialog', () => {
     })
   })
 
+  it('shows a read-only BA preview row and keeps its stations out of classification', () => {
+    const baTags = [makeTag('ba1', '站點1'), makeTag('ba2', '站點2-斷綫')]
+    renderDialog({
+      tags: [...tags, ...baTags],
+      baStations: baTags,
+      baIcon: {
+        id: 'icon-router',
+        name: '路由器',
+        type: 'pair',
+        normal: { id: 'router-n', mimeType: 'image/png', dataUrl: 'data:image/png;base64,AA==' },
+        alarm: { id: 'router-a', mimeType: 'image/png', dataUrl: 'data:image/png;base64,BB==' },
+      },
+    })
+
+    expect(screen.getByText(/BA 站點 2 筆/)).toBeTruthy()
+    expect(screen.getByText('BA模組狀態')).toBeTruthy()
+    expect(screen.getByText(/固定使用「路由器」/)).toBeTruthy()
+    expect(screen.queryByText(/已排除 2 筆自動補位/)).toBeNull()
+    expect(screen.getByRole('button', { name: '清除並建立 4 個 View' })).toBeTruthy()
+    expect(screen.queryByLabelText('站點1-斷綫 圖示組')).toBeNull()
+  })
+
+  it('warns and skips the BA view when the router icon is missing', () => {
+    const baTags = [makeTag('ba1', '站點1')]
+    renderDialog({ tags: [...tags, ...baTags], baStations: baTags })
+
+    expect(screen.getByText(/找不到「路由器」/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: '清除並建立 3 個 View' })).toBeTruthy()
+  })
+
   it('updates the preview when keywords are edited', () => {
     renderDialog()
 

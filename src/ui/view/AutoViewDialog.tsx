@@ -18,8 +18,12 @@ import {
   Tag,
   Typography,
 } from 'antd'
-import type { IconLibraryEntry } from '../../domain/icons/iconLibrary'
+import type { IconLibraryEntry, IconPair } from '../../domain/icons/iconLibrary'
 import type { IndexedTag } from '../../domain/tags/index'
+import {
+  BA_DISCONNECT_VIEW_NAME,
+  buildBaDisconnectPlans,
+} from '../../domain/views/baDisconnectView'
 import {
   classifyTagsForViews,
   filterAutoViewTags,
@@ -60,6 +64,10 @@ export interface AutoViewDialogProps {
   iconLibrary?: readonly IconLibraryEntry[]
   iconLibraryLoading?: boolean
   iconLibraryError?: string
+  /** 已解析的 BA 站點 Tag；有值時預覽會多一列唯讀的 BA模組狀態。 */
+  baStations?: readonly IndexedTag[]
+  /** BA 站點固定使用的圖示；缺少時不建立 BA View。 */
+  baIcon?: IconPair
   onApply: (groups: AutoViewGroup[], options: AutoViewApplyOptions) => void
   onCancel: () => void
 }
@@ -111,6 +119,8 @@ export function AutoViewDialog({
   iconLibrary = [],
   iconLibraryLoading = false,
   iconLibraryError,
+  baStations = [],
+  baIcon,
   onApply,
   onCancel,
 }: AutoViewDialogProps) {
@@ -151,9 +161,17 @@ export function AutoViewDialog({
     keywords: splitKeywords(draft.keywordsText),
   })), [stateDrafts])
 
+  const baTagIds = useMemo(
+    () => new Set(baStations.map((tag) => tag.id)),
+    [baStations],
+  )
+  const nonBaTags = useMemo(
+    () => tags.filter((tag) => !baTagIds.has(tag.id)),
+    [tags, baTagIds],
+  )
   const eligibleTags = useMemo(
-    () => filterAutoViewTags(tags, includeAutoFilled),
-    [tags, includeAutoFilled],
+    () => filterAutoViewTags(nonBaTags, includeAutoFilled),
+    [nonBaTags, includeAutoFilled],
   )
   const classification = useMemo(
     () => classifyTagsForViews(eligibleTags, groups),
@@ -204,15 +222,31 @@ export function AutoViewDialog({
     iconOverrides,
   ])
 
-  const allPlans = useMemo(
+  const baPlans = useMemo(
+    () => (baStations.length > 0 && baIcon
+      ? buildBaDisconnectPlans(baStations, baIcon)
+      : []),
+    [baStations, baIcon],
+  )
+  const editablePlans = useMemo(
     () => viewPlans.flatMap((view) => view.plans),
     [viewPlans],
   )
+  const allPlans = useMemo(
+    () => [...editablePlans, ...baPlans],
+    [editablePlans, baPlans],
+  )
   const totalSummary = useMemo(() => summarizeAutoViewPlans(allPlans), [allPlans])
+  const editableSummary = useMemo(
+    () => summarizeAutoViewPlans(editablePlans),
+    [editablePlans],
+  )
 
-  const excludedTagCount = tags.length - eligibleTags.length
+  const baViewIncluded = baStations.length > 0 && baIcon !== undefined
+  const excludedTagCount = nonBaTags.length - eligibleTags.length
   const willCreateCount = classification.groups.filter((group) => group.tags.length > 0).length
     + (classification.unclassified.length > 0 ? 1 : 0)
+    + (baViewIncluded ? 1 : 0)
   const effectiveViewCount = Math.max(1, willCreateCount)
 
   function updateDraft(index: number, patch: Partial<GroupDraft>) {
@@ -418,6 +452,7 @@ export function AutoViewDialog({
           <div>
             <Text type="secondary">
               可分類 Tag {eligibleTags.length} 筆
+              {baStations.length > 0 ? `；BA 站點 ${baStations.length} 筆（自動附加 ${BA_DISCONNECT_VIEW_NAME}）` : ''}
               {excludedTagCount > 0 ? `（已排除 ${excludedTagCount} 筆自動補位 Tag）` : ''}
               ；將建立 {effectiveViewCount} 個 View。
               多狀態 {totalSummary.multiComponentCount}、正常／告警 {totalSummary.pairComponentCount}
@@ -427,7 +462,7 @@ export function AutoViewDialog({
                 : '。'}
             </Text>
           </div>
-          {eligibleTags.length === 0 && drafts.length === 0 ? (
+          {eligibleTags.length === 0 && drafts.length === 0 && baStations.length === 0 ? (
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
               description="目前沒有可加入的 Tag；套用後會建立一個空白 MainView。"
@@ -462,6 +497,20 @@ export function AutoViewDialog({
                       {summaryText(
                         viewPlans.find((view) => view.viewKey === '__unclassified__')?.plans ?? [],
                       )}
+                    </Text>
+                  </div>
+                </div>
+              )}
+              {baStations.length > 0 && (
+                <div className="auto-view-preview-row">
+                  <Tag color={baIcon ? 'green' : 'orange'}>{baStations.length} 筆</Tag>
+                  <div className="auto-view-preview-meta">
+                    <Text strong>{BA_DISCONNECT_VIEW_NAME}</Text>
+                    <Text type="secondary">{tagSummary(baStations)}</Text>
+                    <Text type={baIcon ? 'secondary' : 'warning'}>
+                      {baIcon
+                        ? `固定使用「${baIcon.name}」，true 顯示告警；${summaryText(baPlans)}`
+                        : '圖示庫找不到「路由器」，不會建立此 View，站點 Tag 也不會列入其他分類'}
                     </Text>
                   </div>
                 </div>
@@ -506,7 +555,7 @@ export function AutoViewDialog({
           )}
           <details className="auto-view-plan-details">
             <summary>
-              {`檢視／調整 ${allPlans.length} 個裝置（已配對 ${totalSummary.matchedDeviceCount}，警告 ${totalSummary.warningDeviceCount}）`}
+              {`檢視／調整 ${editablePlans.length} 個裝置（已配對 ${editableSummary.matchedDeviceCount}，警告 ${editableSummary.warningDeviceCount}）`}
             </summary>
             <div className="auto-view-plan-list">
               {viewPlans.map((view) => (

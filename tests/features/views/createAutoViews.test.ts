@@ -251,3 +251,97 @@ describe('saveAutoViewMapping via createAutoViews', () => {
     expect(((result.config.extra as Record<string, unknown>)?.fuxaSetting as Record<string, unknown>).version).toBe(9)
   })
 })
+
+const routerIcon = {
+  id: 'icon-router',
+  name: '路由器',
+  type: 'pair' as const,
+  normal: { id: 'router-n', mimeType: 'image/png' as const, dataUrl: 'data:image/png;base64,AA==' },
+  alarm: { id: 'router-a', mimeType: 'image/png' as const, dataUrl: 'data:image/png;base64,BB==' },
+}
+
+function makeBaConfig(): FuxaConfig {
+  const config = makeConfig()
+  const d1 = (config.devices as Record<string, { tags: Record<string, unknown> }>).d1!
+  d1.tags.ba1 = {
+    id: 'ba1', name: '站點1', type: 'Bool', memaddress: '000000', address: 3001,
+  }
+  d1.tags.ba2 = {
+    id: 'ba2', name: '站點2-斷綫', type: 'Bool', memaddress: '000000', address: 3002,
+  }
+  config.extra = {
+    fuxaSetting: {
+      version: 2,
+      baDisconnect: {
+        deviceId: 'd1',
+        stations: [
+          { name: '站點1', address: 3001, tagId: 'ba1' },
+          { name: '站點2-斷綫', address: 3002, tagId: 'ba2' },
+        ],
+      },
+    },
+  }
+  return config
+}
+
+describe('createAutoViews with BA disconnect stations', () => {
+  it('appends a BA view with one router pair per station and keeps BA tags out of other groups', () => {
+    const config = makeBaConfig()
+    const result = createAutoViews(config, {
+      groups: [{ name: '消防系統', keywords: ['消防'] }],
+      tags: [...buildTagIndex(config).values()],
+      iconLibrary: [routerIcon],
+    }, createRuntime())
+
+    const viewNames = result.config.hmi.views.map((view) => (
+      typeof view === 'object' && view !== null ? (view as Record<string, unknown>).name : ''
+    ))
+    expect(viewNames).toEqual(['消防系統', UNCLASSIFIED_VIEW_NAME, 'BA模組狀態'])
+    expect(result.baTagCount).toBe(2)
+    expect(result.baViewCreated).toBe(true)
+    expect(result.pairComponentCount).toBe(2)
+
+    const baModel = result.models.get(result.viewIds[2]!)
+    expect(baModel?.components.map((component) => ({
+      tagId: component.tagId,
+      template: component.template,
+      label: component.label,
+    }))).toEqual([
+      { tagId: 'ba1', template: 'icon-pair', label: '站點1-斷綫' },
+      { tagId: 'ba2', template: 'icon-pair', label: '站點2-斷綫' },
+    ])
+
+    const unclassifiedIds = result.models.get(result.viewIds[1]!)?.components
+      .map((component) => component.tagId)
+    expect(unclassifiedIds).not.toContain('ba1')
+    expect(unclassifiedIds).not.toContain('ba2')
+
+    const settings = (result.config.extra as Record<string, unknown>).fuxaSetting as Record<string, unknown>
+    expect(settings.baDisconnect).toEqual({
+      deviceId: 'd1',
+      stations: [
+        { name: '站點1', address: 3001, tagId: 'ba1' },
+        { name: '站點2-斷綫', address: 3002, tagId: 'ba2' },
+      ],
+    })
+  })
+
+  it('skips the BA view when no router icon is available but still excludes the tags', () => {
+    const config = makeBaConfig()
+    const result = createAutoViews(config, {
+      groups: [{ name: '消防系統', keywords: ['消防'] }],
+      tags: [...buildTagIndex(config).values()],
+    }, createRuntime())
+
+    expect(result.baTagCount).toBe(2)
+    expect(result.baViewCreated).toBe(false)
+    const viewNames = result.config.hmi.views.map((view) => (
+      typeof view === 'object' && view !== null ? (view as Record<string, unknown>).name : ''
+    ))
+    expect(viewNames).toEqual(['消防系統', UNCLASSIFIED_VIEW_NAME])
+    const unclassifiedIds = result.models.get(result.viewIds[1]!)?.components
+      .map((component) => component.tagId)
+    expect(unclassifiedIds).not.toContain('ba1')
+    expect(unclassifiedIds).not.toContain('ba2')
+  })
+})
