@@ -3,7 +3,7 @@ import type { FuxaConfig } from '../../domain/config/types'
 import { isRecord } from '../../domain/config/validateFuxaConfig'
 import type { IconLibraryEntry, IconPair } from '../../domain/icons/iconLibrary'
 import { saveIconLibrary } from '../../domain/icons/iconLibrary'
-import { isCoilTag, type IndexedTag } from '../../domain/tags/index'
+import { isAutoFilledTag, isCoilTag, type IndexedTag } from '../../domain/tags/index'
 import {
   BA_DISCONNECT_VIEW_NAME,
   buildBaDisconnectPlans,
@@ -14,6 +14,7 @@ import {
   AUTO_VIEW_EMPTY_VIEW_NAME,
   classifyTagsForViews,
   filterAutoViewTags,
+  isAutoViewSystemTag,
   saveAutoViewMapping,
   UNCLASSIFIED_VIEW_NAME,
   validateAutoViewMapping,
@@ -61,6 +62,8 @@ export interface CreateAutoViewsResult {
   unclassifiedTagCount: number
   /** 因「排除自動補位 Tag」而未加入的數量。 */
   skippedTagCount: number
+  /** 因屬系統 Tag（連線狀態／語音橋接）而未加入的數量。 */
+  systemTagCount: number
   multiStateComponentCount: number
   pairComponentCount: number
   singleIconComponentCount: number
@@ -98,8 +101,13 @@ export function createAutoViews(
   const baStations = options.baStations ?? resolveBaDisconnectStationTags(config, options.tags)
   const baIcon = options.baIcon ?? findBaDisconnectIcon(iconLibrary)
   const baTagIds = new Set(baStations.map((tag) => tag.id))
-  const eligibleTags = filterAutoViewTags(options.tags, options.includeAutoFilled === true)
-  const tags = eligibleTags.filter((tag) => !baTagIds.has(tag.id))
+  const includeAutoFilled = options.includeAutoFilled === true
+  const nonBaTags = options.tags.filter((tag) => !baTagIds.has(tag.id))
+  const tags = filterAutoViewTags(nonBaTags, includeAutoFilled)
+  const systemTagCount = nonBaTags.filter(isAutoViewSystemTag).length
+  const skippedTagCount = includeAutoFilled
+    ? 0
+    : nonBaTags.filter((tag) => !isAutoViewSystemTag(tag) && isAutoFilledTag(tag)).length
   const classification = classifyTagsForViews(tags, options.groups)
   const next = structuredClone(config)
 
@@ -232,7 +240,8 @@ export function createAutoViews(
     viewIds,
     addedTagCount,
     unclassifiedTagCount: classification.unclassified.length,
-    skippedTagCount: options.tags.length - eligibleTags.length,
+    skippedTagCount,
+    systemTagCount,
     multiStateComponentCount: summary.multiComponentCount,
     pairComponentCount: summary.pairComponentCount,
     singleIconComponentCount: summary.singleIconComponentCount,

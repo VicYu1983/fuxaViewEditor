@@ -664,6 +664,9 @@ function EditorWorkspace() {
       const skippedMessage = result.skippedTagCount > 0
         ? `，並排除 ${result.skippedTagCount} 筆自動補位 Tag`
         : ''
+      const systemMessage = result.systemTagCount > 0
+        ? `，並略過 ${result.systemTagCount} 個系統 Tag`
+        : ''
       const warningMessage = result.iconWarningCount > 0
         ? `；${result.iconWarningCount} 個裝置有配對警告，已退回開關／矩形`
         : ''
@@ -673,7 +676,7 @@ function EditorWorkspace() {
           ? `；BA 站點找不到「路由器」圖示，未建立 ${BA_DISCONNECT_VIEW_NAME}`
           : ''
       messageApi.success(
-        `已清除舊 View，建立 ${result.viewIds.length} 個 View，加入 ${result.addedTagCount} 個 Tag 元件（多狀態 ${result.multiStateComponentCount}、正常／告警 ${result.pairComponentCount}、一般圖示 ${result.singleIconComponentCount}）${skippedMessage}${warningMessage}${baMessage}。`,
+        `已清除舊 View，建立 ${result.viewIds.length} 個 View，加入 ${result.addedTagCount} 個 Tag 元件（多狀態 ${result.multiStateComponentCount}、正常／告警 ${result.pairComponentCount}、一般圖示 ${result.singleIconComponentCount}）${skippedMessage}${systemMessage}${warningMessage}${baMessage}。`,
       )
     } catch (error) {
       messageApi.error(`一鍵配置失敗：${getErrorMessage(error)}`)

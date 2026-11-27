@@ -115,6 +115,20 @@ describe('AutoViewDialog', () => {
     expect(screen.getByRole('button', { name: '清除並建立 3 個 View' })).toBeTruthy()
   })
 
+  it('excludes connection status and voice bridge tags from the preview', () => {
+    const systemTags = [
+      makeTag('status', 'PLC Connection Status'),
+      makeTag('voiceOn', 'voiceOn'),
+      makeTag('voiceMessage', 'voiceMessage'),
+      makeTag('voiceRepeat', 'voiceRepeat'),
+    ]
+    renderDialog({ tags: [...tags, ...systemTags] })
+
+    expect(screen.getByText(/已排除 4 個系統 Tag/)).toBeTruthy()
+    expect(screen.queryByText('voiceOn')).toBeNull()
+    expect(screen.getByRole('button', { name: '清除並建立 3 個 View' })).toBeTruthy()
+  })
+
   it('updates the preview when keywords are edited', () => {
     renderDialog()
 

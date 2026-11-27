@@ -152,6 +152,22 @@ describe('filterAutoViewTags', () => {
     expect(filterAutoViewTags(tags, false).map((tag) => tag.id)).toEqual(['t1'])
     expect(filterAutoViewTags(tags, true).map((tag) => tag.id)).toEqual(['t1', 't2'])
   })
+
+  it('always excludes connection status and voice bridge tags', () => {
+    const statusBySysType = makeTag('status1', '創立特翻譯 Connection Status')
+    statusBySysType.record.sysType = 1
+    const tags = [
+      makeTag('t1', '消防泵'),
+      statusBySysType,
+      makeTag('status2', 'OldDev Connection Status'),
+      makeTag('voiceOn', 'voiceOn'),
+      makeTag('voiceMessage', 'voiceMessage'),
+      makeTag('voiceRepeat', 'voiceRepeat'),
+    ]
+
+    expect(filterAutoViewTags(tags, false).map((tag) => tag.id)).toEqual(['t1'])
+    expect(filterAutoViewTags(tags, true).map((tag) => tag.id)).toEqual(['t1'])
+  })
 })
 
 describe('classifyTagsForViews', () => {
@@ -188,6 +204,9 @@ describe('classifyTagsForViews', () => {
       makeTag('t5', 'R2F電梯機房溫度'),
       makeTag('t6', 'B4F廢水泵1運轉'),
       makeTag('t7', 'R3F水箱蓋(NC)'),
+      makeTag('t8', 'B1F殘障廁所押扣'),
+      makeTag('t9', '電瓶低電壓'),
+      makeTag('t10', '油箱低油位'),
     ]
 
     const result = classifyTagsForViews(tags, DEFAULT_AUTO_VIEW_MAPPING)
@@ -200,7 +219,8 @@ describe('classifyTagsForViews', () => {
       給排水系統: ['t6', 't7'],
       風機系統: ['t2'],
       電梯系統: ['t5'],
-      門禁求救: ['t3'],
+      門禁求救: ['t3', 't8'],
+      發電機系統: ['t9', 't10'],
     })
     expect(result.unclassified).toEqual([])
   })

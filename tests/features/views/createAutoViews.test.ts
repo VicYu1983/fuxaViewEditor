@@ -202,6 +202,40 @@ describe('createAutoViews', () => {
       { name: '消防系統', keywords: ['不存在'] },
     ])
   })
+
+  it('skips connection status and voice bridge tags in every view', () => {
+    const config = makeConfig()
+    const d1 = (config.devices as Record<string, { tags: Record<string, unknown> }>).d1!
+    d1.tags.status = {
+      id: 'status',
+      name: 'PLC Connection Status',
+      type: 'number',
+      memaddress: 'd1',
+      sysType: 1,
+    }
+    d1.tags.status2 = { id: 'status2', name: 'OldDev Connection Status', type: 'number' }
+    d1.tags.voiceOn = { id: 'voiceOn', name: 'voiceOn', type: 'boolean' }
+    d1.tags.voiceMessage = { id: 'voiceMessage', name: 'voiceMessage', type: 'string' }
+    d1.tags.voiceRepeat = { id: 'voiceRepeat', name: 'voiceRepeat', type: 'number' }
+
+    const result = createAutoViews(config, {
+      groups: [{ name: '消防系統', keywords: ['消防'] }],
+      tags: [...buildTagIndex(config).values()],
+      includeAutoFilled: true,
+    }, createRuntime())
+
+    expect(result.systemTagCount).toBe(5)
+    expect(result.addedTagCount).toBe(4)
+    expect(result.unclassifiedTagCount).toBe(3)
+
+    const allTagIds = [...result.models.values()]
+      .flatMap((model) => model.components.map((component) => component.tagId))
+    expect(allTagIds).not.toContain('status')
+    expect(allTagIds).not.toContain('status2')
+    expect(allTagIds).not.toContain('voiceOn')
+    expect(allTagIds).not.toContain('voiceMessage')
+    expect(allTagIds).not.toContain('voiceRepeat')
+  })
 })
 
 function readMapping(config: FuxaConfig) {

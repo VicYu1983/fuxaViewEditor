@@ -48,7 +48,7 @@ export const DEFAULT_AUTO_VIEW_MAPPING: readonly AutoViewGroup[] = Object.freeze
   },
   {
     name: '發電機系統',
-    keywords: ['發電機', '发电机'],
+    keywords: ['發電機', '发电机', '電瓶', '油箱'],
   },
   {
     name: '電梯系統',
@@ -56,7 +56,7 @@ export const DEFAULT_AUTO_VIEW_MAPPING: readonly AutoViewGroup[] = Object.freeze
   },
   {
     name: '門禁求救',
-    keywords: ['壓扣', '安全門', '磁簧', '門禁', '紅外線', '红外线', '入侵', '求救'],
+    keywords: ['壓扣', '押扣', '安全門', '磁簧', '門禁', '紅外線', '红外线', '入侵', '求救'],
   },
   {
     name: '通訊狀態',
@@ -162,12 +162,24 @@ export function saveAutoViewMapping(
   }
 }
 
-/** 未勾選「包含自動補位 Tag」時，排除工具自動補位的點位。 */
+const VOICE_BRIDGE_TAG_NAMES = new Set(['voiceon', 'voicemessage', 'voicerepeat'])
+
+/** 一鍵配置不處理的系統 Tag：裝置連線狀態與語音告警橋接 Tag。 */
+export function isAutoViewSystemTag(tag: IndexedTag): boolean {
+  const name = tag.name.trim().toLocaleLowerCase()
+  return Number(tag.record.sysType) === 1
+    || name.endsWith('connection status')
+    || VOICE_BRIDGE_TAG_NAMES.has(name)
+}
+
+/** 未勾選「包含自動補位 Tag」時，排除工具自動補位的點位；系統 Tag 一律排除。 */
 export function filterAutoViewTags(
   tags: readonly IndexedTag[],
   includeAutoFilled: boolean,
 ): IndexedTag[] {
-  return includeAutoFilled ? [...tags] : tags.filter((tag) => !isAutoFilledTag(tag))
+  return tags.filter((tag) => (
+    !isAutoViewSystemTag(tag) && (includeAutoFilled || !isAutoFilledTag(tag))
+  ))
 }
 
 /**

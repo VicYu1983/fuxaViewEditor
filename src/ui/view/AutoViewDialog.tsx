@@ -20,6 +20,7 @@ import {
 } from 'antd'
 import type { IconLibraryEntry, IconPair } from '../../domain/icons/iconLibrary'
 import type { IndexedTag } from '../../domain/tags/index'
+import { isAutoFilledTag } from '../../domain/tags/index'
 import {
   BA_DISCONNECT_VIEW_NAME,
   buildBaDisconnectPlans,
@@ -27,6 +28,7 @@ import {
 import {
   classifyTagsForViews,
   filterAutoViewTags,
+  isAutoViewSystemTag,
   UNCLASSIFIED_VIEW_NAME,
   validateAutoViewMapping,
   type AutoViewGroup,
@@ -173,6 +175,10 @@ export function AutoViewDialog({
     () => filterAutoViewTags(nonBaTags, includeAutoFilled),
     [nonBaTags, includeAutoFilled],
   )
+  const systemTagCount = useMemo(
+    () => nonBaTags.filter(isAutoViewSystemTag).length,
+    [nonBaTags],
+  )
   const classification = useMemo(
     () => classifyTagsForViews(eligibleTags, groups),
     [eligibleTags, groups],
@@ -243,7 +249,13 @@ export function AutoViewDialog({
   )
 
   const baViewIncluded = baStations.length > 0 && baIcon !== undefined
-  const excludedTagCount = nonBaTags.length - eligibleTags.length
+  const excludedTagCount = includeAutoFilled
+    ? 0
+    : nonBaTags.filter((tag) => !isAutoViewSystemTag(tag) && isAutoFilledTag(tag)).length
+  const excludedParts = [
+    excludedTagCount > 0 ? `${excludedTagCount} 筆自動補位 Tag` : '',
+    systemTagCount > 0 ? `${systemTagCount} 個系統 Tag` : '',
+  ].filter(Boolean)
   const willCreateCount = classification.groups.filter((group) => group.tags.length > 0).length
     + (classification.unclassified.length > 0 ? 1 : 0)
     + (baViewIncluded ? 1 : 0)
@@ -453,7 +465,7 @@ export function AutoViewDialog({
             <Text type="secondary">
               可分類 Tag {eligibleTags.length} 筆
               {baStations.length > 0 ? `；BA 站點 ${baStations.length} 筆（自動附加 ${BA_DISCONNECT_VIEW_NAME}）` : ''}
-              {excludedTagCount > 0 ? `（已排除 ${excludedTagCount} 筆自動補位 Tag）` : ''}
+              {excludedParts.length > 0 ? `（已排除 ${excludedParts.join('、')}）` : ''}
               ；將建立 {effectiveViewCount} 個 View。
               多狀態 {totalSummary.multiComponentCount}、正常／告警 {totalSummary.pairComponentCount}
               、Switch {totalSummary.switchComponentCount}、矩形 {totalSummary.rectComponentCount}
