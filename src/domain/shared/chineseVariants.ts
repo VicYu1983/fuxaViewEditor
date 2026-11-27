@@ -1,0 +1,45 @@
+/** 一鍵配置關鍵字用到的繁體字對應；比對前把繁簡寫法統一成簡體。 */
+const TRADITIONAL_TO_SIMPLIFIED: Readonly<Record<string, string>> = Object.freeze({
+  偵: '侦',
+  動: '动',
+  昇: '升',
+  啟: '启',
+  報: '报',
+  壓: '压',
+  導: '导',
+  廢: '废',
+  採: '采',
+  機: '机',
+  汙: '污',
+  洩: '泄',
+  滿: '满',
+  滅: '灭',
+  煙: '烟',
+  燈: '灯',
+  異: '异',
+  發: '发',
+  紅: '红',
+  線: '线',
+  訊: '讯',
+  調: '调',
+  轉: '转',
+  達: '达',
+  運: '运',
+  過: '过',
+  閉: '闭',
+  開: '开',
+  關: '关',
+  離: '离',
+  電: '电',
+  馬: '马',
+  載: '载',
+  進: '进',
+  門: '门',
+  灑: '洒',
+  風: '风',
+})
+
+/** 將字串中的繁體字轉為對應簡體，其餘字元（含英文、數字）原樣保留。 */
+export function toSimplifiedChinese(value: string): string {
+  return Array.from(value, (char) => TRADITIONAL_TO_SIMPLIFIED[char] ?? char).join('')
+}

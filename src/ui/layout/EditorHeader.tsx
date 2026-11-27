@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { RedoOutlined, UndoOutlined } from '@ant-design/icons'
 import { Button, Input, Layout, Space, Tooltip, Typography } from 'antd'
 
@@ -14,6 +15,7 @@ export interface EditorHeaderProps {
   fuxaSyncStatus: 'disconnected' | 'ready' | 'pending'
   hasConfig: boolean
   isDirty: boolean
+  onLoadConfigFile: (file: File) => void
   onExportConfig: () => void
   onSyncToFuxa: () => void
   onOpenProjectManager: () => void
@@ -33,6 +35,7 @@ export function EditorHeader({
   fuxaSyncStatus,
   hasConfig,
   isDirty,
+  onLoadConfigFile,
   onExportConfig,
   onSyncToFuxa,
   onOpenProjectManager,
@@ -41,6 +44,8 @@ export function EditorHeader({
   onOpenFloorPlanLibrary,
   onOpenViewSettings,
 }: EditorHeaderProps) {
+  const configFileInputRef = useRef<HTMLInputElement>(null)
+
   return (
     <Header className="editor-header">
       <div className="brand">
@@ -76,6 +81,21 @@ export function EditorHeader({
             onClick={onRedo}
           />
         </Tooltip>
+        <Button onClick={() => configFileInputRef.current?.click()}>
+          讀取 JSON
+        </Button>
+        <input
+          ref={configFileInputRef}
+          type="file"
+          accept="application/json,.json"
+          aria-label="讀取 JSON 檔案"
+          hidden
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0]
+            event.currentTarget.value = ''
+            if (file) onLoadConfigFile(file)
+          }}
+        />
         <Button disabled={!hasConfig} onClick={onExportConfig}>
           {isDirty ? '匯出修改' : '另存新 JSON'}
         </Button>

@@ -1,3 +1,4 @@
+import { toSimplifiedChinese } from '../shared/chineseVariants'
 import { isAutoFilledTag, type IndexedTag } from '../tags/index'
 
 export const UNCLASSIFIED_VIEW_NAME = '未分類'
@@ -9,16 +10,15 @@ export interface AutoViewGroup {
 }
 
 /**
- * 專案尚未保存分類表時使用的基礎版本。
- * 依列表順序決定優先順序；較特定或較重要的系統請放在前面
+ * 專案固定的分類表。依列表順序決定優先順序；較特定或較重要的系統請放在前面
  * （例如「消防泵」同時含「消防」與「泵」，會歸入消防系統）。
+ * 關鍵字一律以繁體顯示；比對時會同時接受繁體與簡體 Tag 名稱。
  */
 export const DEFAULT_AUTO_VIEW_MAPPING: readonly AutoViewGroup[] = Object.freeze([
   {
     name: '消防系統',
     keywords: [
       '消防',
-      'co2',
       'CO2',
       '一氧化碳',
       '排煙',
@@ -31,7 +31,7 @@ export const DEFAULT_AUTO_VIEW_MAPPING: readonly AutoViewGroup[] = Object.freeze
   },
   {
     name: '給排水系統',
-    keywords: ['加壓','撒水','灑水','採水', '泵', '污水', '汙水', '廢水', '水池', '水箱', '水位', '漏水'],
+    keywords: ['加壓', '撒水', '灑水', '採水', '泵', '污水', '汙水', '廢水', '水池', '水箱', '水位', '漏水'],
   },
   {
     name: '風機系統',
@@ -39,23 +39,23 @@ export const DEFAULT_AUTO_VIEW_MAPPING: readonly AutoViewGroup[] = Object.freeze
   },
   {
     name: '發電機系統',
-    keywords: ['發電機', '发电机', '電瓶', '油箱'],
+    keywords: ['發電機', '電瓶', '油箱'],
   },
   {
     name: '電梯系統',
-    keywords: ['電梯', '电梯', '昇降', '升降'],
+    keywords: ['電梯', '昇降', '升降'],
   },
   {
     name: '門禁求救',
-    keywords: ['壓扣', '押扣', '安全門', '磁簧', '門禁', '紅外線', '红外线', '入侵', '求救'],
+    keywords: ['壓扣', '押扣', '安全門', '磁簧', '門禁', '紅外線', '入侵', '求救'],
   },
   {
     name: '通訊狀態',
-    keywords: ['通訊', '通讯', '離線', '离线'],
+    keywords: ['通訊', '離線'],
   },
   {
     name: '照明系統',
-    keywords: ['照明', '燈', '灯'],
+    keywords: ['照明', '燈'],
   },
 ])
 
@@ -105,6 +105,7 @@ export function filterAutoViewTags(
 
 /**
  * 依分類表順序比對 Tag 名稱；名稱包含任一關鍵字即命中。
+ * 比對前將兩邊都轉為簡體，因此繁體與簡體名稱皆可命中。
  * 多組同時命中時歸入第一組，並記錄在 ambiguous 供預覽提示。
  */
 export function classifyTagsForViews(
@@ -116,7 +117,9 @@ export function classifyTagsForViews(
     return {
       name: group.name.trim(),
       keywords,
-      matchers: keywords.map((keyword) => keyword.toLocaleLowerCase()),
+      matchers: keywords.map((keyword) => (
+        toSimplifiedChinese(keyword).toLocaleLowerCase()
+      )),
       tags: [] as IndexedTag[],
     }
   })
@@ -124,7 +127,7 @@ export function classifyTagsForViews(
   const ambiguous: AutoViewAmbiguousTag[] = []
 
   for (const tag of tags) {
-    const name = tag.name.trim().toLocaleLowerCase()
+    const name = toSimplifiedChinese(tag.name.trim()).toLocaleLowerCase()
     const matches = name
       ? normalizedGroups.flatMap((group, index) => (
         group.matchers.some((keyword) => name.includes(keyword)) ? [index] : []

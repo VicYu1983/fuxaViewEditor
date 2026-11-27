@@ -53,6 +53,8 @@ export interface AutoViewDevicePlan {
   overrideValue: string
   /** 實際採用的圖示 ID；未採用時為空字串。 */
   iconId: string
+  /** 圖示組需要的狀態 Tag 未齊全，已改用開關／矩形。 */
+  stateTagsMissing?: boolean
   components: AutoViewPlannedComponent[]
   warnings: string[]
 }
@@ -242,6 +244,7 @@ export function buildAutoViewComponentPlans({
 
     const components: AutoViewPlannedComponent[] = []
     const warnings: string[] = []
+    let stateTagsMissing = false
     if (overrideValue !== AUTO_VIEW_ICON_AUTO
         && overrideValue !== AUTO_VIEW_ICON_NONE
         && !selectedIcon) {
@@ -272,6 +275,7 @@ export function buildAutoViewComponentPlans({
           components.push(multiComponent(group.base, multiIcon, bindings))
           planned = true
         } else {
+          stateTagsMissing = true
           warnings.push(`缺少狀態 Tag：${missing.join('、')}，改用開關／矩形。`)
         }
       } else if (!selectedIcon && entry.state !== undefined) {
@@ -290,6 +294,7 @@ export function buildAutoViewComponentPlans({
           components.push(fallbackComponent(entry.tag, coilSwitchEnabled))
         }
       } else {
+        stateTagsMissing = true
         warnings.push(`缺少狀態 Tag：${missing.join('、')}，改用開關／矩形。`)
         for (const entry of stateEntries) {
           components.push(fallbackComponent(entry.tag, coilSwitchEnabled))
@@ -328,10 +333,16 @@ export function buildAutoViewComponentPlans({
       ...(autoMatch?.icon.name ? { autoIconName: autoMatch.icon.name } : {}),
       overrideValue,
       iconId: selectedIcon?.id ?? '',
+      ...(stateTagsMissing ? { stateTagsMissing: true } : {}),
       components,
       warnings,
     } satisfies AutoViewDevicePlan
   })
+}
+
+/** 圖示存在且必要狀態 Tag 齊全，才會歸入「已配對」。 */
+export function isAutoViewPlanMatched(plan: AutoViewDevicePlan): boolean {
+  return plan.iconId !== '' && plan.stateTagsMissing !== true
 }
 
 export function summarizeAutoViewPlans(
@@ -339,7 +350,7 @@ export function summarizeAutoViewPlans(
 ): AutoViewPlanSummary {
   const summary: AutoViewPlanSummary = {
     deviceCount: plans.length,
-    matchedDeviceCount: plans.filter((plan) => plan.iconId).length,
+    matchedDeviceCount: plans.filter(isAutoViewPlanMatched).length,
     warningDeviceCount: plans.filter((plan) => plan.warnings.length > 0).length,
     multiComponentCount: 0,
     pairComponentCount: 0,

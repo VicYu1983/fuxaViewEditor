@@ -22,6 +22,7 @@ import { normalizeProjectName, projectFileName } from './domain/config/serializa
 import { getErrorMessage } from './domain/shared/getErrorMessage'
 import { isRecord } from './domain/shared/isRecord'
 import { parseUpdatedConfig } from './app/lib/parseUpdatedConfig'
+import { parseFuxaConfig } from './domain/config/parseFuxaConfig'
 import { measureSvgBounds } from './app/lib/measureSvgBounds'
 import { createBrowserSvgDeps } from './app/lib/browserSvgDeps'
 import {
@@ -468,6 +469,26 @@ function EditorWorkspace() {
       messageApi.success(prepared.dirty ? '已匯出修改後的配置 JSON。' : '已另存配置 JSON。')
     } catch (error) {
       messageApi.error(`匯出失敗：${getErrorMessage(error)}`)
+    }
+  }
+
+  async function handleLoadConfigFile(file: File) {
+    if (isDirty && !window.confirm(
+      '目前有未匯出的修改，讀取 JSON 會捨棄這些修改。確定要繼續嗎？',
+    )) return
+
+    try {
+      const parsed = parseFuxaConfig(await file.text())
+      await replaceWorkspace(parsed)
+      const configuredName = parsed.rawConfig.name
+      setProjectName(
+        typeof configuredName === 'string' && configuredName.trim()
+          ? normalizeProjectName(configuredName)
+          : normalizeProjectName(file.name) || '新專案',
+      )
+      messageApi.success(`已讀取 ${file.name}。`)
+    } catch (error) {
+      messageApi.error(`讀取 JSON 失敗：${getErrorMessage(error)}`)
     }
   }
 
@@ -2131,6 +2152,7 @@ function EditorWorkspace() {
           fuxaSyncStatus={fuxaSync.status}
           hasConfig={Boolean(config)}
           isDirty={isDirty}
+          onLoadConfigFile={handleLoadConfigFile}
           onExportConfig={handleExportConfig}
           onSyncToFuxa={fuxaSync.sync}
           onOpenProjectManager={openDeviceManager}

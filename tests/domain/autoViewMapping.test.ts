@@ -105,6 +105,36 @@ describe('classifyTagsForViews', () => {
     expect(result.unclassified).toEqual([])
   })
 
+  it('classifies simplified tag names with the default mapping', () => {
+    const tags = [
+      makeTag('t1', 'B1F发电机油箱低油位'),
+      makeTag('t2', 'R2F电梯机房温度'),
+      makeTag('t3', 'R3F安全门磁簧'),
+      makeTag('t4', 'B1F通讯中断'),
+      makeTag('t5', 'B1F照明灯'),
+      makeTag('t6', 'B4F排风机启动'),
+      makeTag('t7', 'B1F消防泵运转'),
+      makeTag('t8', 'B1F废水泵启动'),
+    ]
+
+    const result = classifyTagsForViews(tags, DEFAULT_AUTO_VIEW_MAPPING)
+    const tagsByGroup = Object.fromEntries(
+      result.groups.map((group) => [group.name, group.tags.map((tag) => tag.id)]),
+    )
+
+    expect(tagsByGroup).toMatchObject({
+      消防系統: ['t7'],
+      給排水系統: ['t8'],
+      風機系統: ['t6'],
+      發電機系統: ['t1'],
+      電梯系統: ['t2'],
+      門禁求救: ['t3'],
+      通訊狀態: ['t4'],
+      照明系統: ['t5'],
+    })
+    expect(result.unclassified).toEqual([])
+  })
+
   it('sends tags without a name to unclassified', () => {
     const result = classifyTagsForViews(
       [makeTag('t1', '   ')],

@@ -67,6 +67,8 @@ describe('buildAutoViewComponentPlans', () => {
     expect(components[0]?.kind).toBe('multi')
     expect(components[0]?.multiBindings?.map((binding) => binding.tagId).sort())
       .toEqual(['t1', 't2'])
+    expect(plans[0]?.stateTagsMissing).toBeUndefined()
+    expect(summarizeAutoViewPlans(plans).matchedDeviceCount).toBe(1)
   })
 
   it('falls back to a rectangle for every tag when a multi-state set lacks a state tag', () => {
@@ -77,6 +79,8 @@ describe('buildAutoViewComponentPlans', () => {
     expect(components[0]?.kind).toBe('rect')
     expect(components[0]?.tagIds).toEqual(['t1'])
     expect(plans[0]?.warnings.length).toBeGreaterThan(0)
+    expect(plans[0]?.stateTagsMissing).toBe(true)
+    expect(summarizeAutoViewPlans(plans).matchedDeviceCount).toBe(0)
   })
 
   it('creates a pair component and inverts it for (NC) tags', () => {

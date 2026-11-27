@@ -28,6 +28,30 @@ describe('parseTagState', () => {
     })
   })
 
+  it('matches simplified state keywords and still slices the original base name', () => {
+    expect(parseTagState('B1F泵浦运转', DEFAULT_AUTO_STATE_MAPPING)).toMatchObject({
+      base: 'B1F泵浦',
+      state: '運轉',
+    })
+    expect(parseTagState('B1F泵浦启动(NC)', DEFAULT_AUTO_STATE_MAPPING)).toMatchObject({
+      base: 'B1F泵浦',
+      state: '運轉',
+      normallyClosed: true,
+    })
+    expect(parseTagState('B1F泵浦满水', DEFAULT_AUTO_STATE_MAPPING)).toMatchObject({
+      base: 'B1F泵浦',
+      state: '水位過高',
+    })
+    expect(parseTagState('B1F泵浦过载', DEFAULT_AUTO_STATE_MAPPING)).toMatchObject({
+      base: 'B1F泵浦',
+      state: '異常',
+    })
+    expect(parseTagState('B1F泵浦关闭', DEFAULT_AUTO_STATE_MAPPING)).toMatchObject({
+      base: 'B1F泵浦',
+      state: '停止',
+    })
+  })
+
   it('returns the whole name when no state keyword matches', () => {
     expect(parseTagState('一般點位', DEFAULT_AUTO_STATE_MAPPING)).toEqual({
       base: '一般點位',

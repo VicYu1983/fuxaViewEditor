@@ -1,3 +1,5 @@
+import { toSimplifiedChinese } from '../shared/chineseVariants'
+
 export interface AutoViewStateGroup {
   state: string
   keywords: string[]
@@ -62,14 +64,14 @@ function buildStateMatchers(groups: readonly AutoViewStateGroup[]): StateMatcher
     return [{
       state,
       normalizedKeywords: keywords
-        .map((keyword) => keyword.toLocaleLowerCase())
+        .map((keyword) => toSimplifiedChinese(keyword).toLocaleLowerCase())
         .sort((left, right) => right.length - left.length),
     }]
   })
 }
 
 /**
- * 由名稱結尾取出狀態；狀態比對不分大小寫。
+ * 由名稱結尾取出狀態；狀態比對不分大小寫，且繁簡寫法皆可命中。
  * `(NC)` 或結尾的 `NC` 會標記為 normallyClosed，不視為狀態。
  */
 export function parseTagState(
@@ -78,7 +80,7 @@ export function parseTagState(
 ): TagStateMatch {
   const withoutNc = name.replace(NORMALLY_CLOSED_PATTERN, '').trim()
   const normallyClosed = withoutNc.length !== name.trim().length
-  const lower = withoutNc.toLocaleLowerCase()
+  const lower = toSimplifiedChinese(withoutNc).toLocaleLowerCase()
   const matchers = buildStateMatchers(groups)
 
   let matchedState: string | undefined

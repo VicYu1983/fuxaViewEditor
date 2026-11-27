@@ -56,7 +56,7 @@ describe('AutoViewDialog', () => {
     expect(screen.getByText('分類對應表')).toBeTruthy()
     expect(screen.getByText(/分類表固定寫在工具中/)).toBeTruthy()
     expect(screen.getByText('1. 消防系統')).toBeTruthy()
-    expect(screen.getByText(/消防、co2/)).toBeTruthy()
+    expect(screen.getByText(/消防、CO2/)).toBeTruthy()
     expect(screen.getAllByText('未分類').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: '清除並建立 3 個 View' })).toBeTruthy()
   })
@@ -125,6 +125,67 @@ describe('AutoViewDialog', () => {
     expect(screen.getByText(/押扣/)).toBeTruthy()
     expect(screen.getByText(/電瓶/)).toBeTruthy()
     expect(screen.getByText(/油箱/)).toBeTruthy()
+  })
+
+  it('shows both keyword tables in traditional Chinese only', () => {
+    renderDialog()
+
+    expect(screen.getByText(/發電機、電瓶、油箱/)).toBeTruthy()
+    expect(screen.getByText(/電梯、昇降、升降/)).toBeTruthy()
+    expect(screen.getByText(/紅外線/)).toBeTruthy()
+    expect(screen.getByText(/通訊、離線/)).toBeTruthy()
+    expect(screen.getByText(/照明、燈/)).toBeTruthy()
+
+    for (const simplified of ['发电机', '电梯', '红外线', '通讯', '离线', '灯']) {
+      expect(screen.queryByText(new RegExp(simplified))).toBeNull()
+    }
+  })
+
+  it('separates matched and unmatched devices with tabs', () => {
+    renderDialog()
+
+    expect(screen.getByRole('tab', { name: '已配對 0' })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: '找不到對應 3' })).toBeTruthy()
+    expect(screen.queryByLabelText('B1F泵浦 圖示組')).toBeNull()
+
+    fireEvent.click(screen.getByRole('tab', { name: '找不到對應 3' }))
+
+    expect(screen.getByLabelText('B1F消防泵 圖示組')).toBeTruthy()
+    expect(screen.getByLabelText('B1F泵浦 圖示組')).toBeTruthy()
+    expect(screen.getByLabelText('一般點位 圖示組')).toBeTruthy()
+  })
+
+  it('puts devices with missing state tags into the unmatched tab', () => {
+    const generatorIcon = {
+      id: 'set-generator',
+      name: '發電機',
+      type: 'multi-state' as const,
+      normal: { id: 'gen-normal', mimeType: 'image/png' as const, dataUrl: 'data:image/png;base64,AA==' },
+      states: [
+        {
+          key: 'run',
+          name: '運轉',
+          asset: { id: 'gen-run', mimeType: 'image/png' as const, dataUrl: 'data:image/png;base64,BB==' },
+        },
+        {
+          key: 'fault',
+          name: '異常',
+          asset: { id: 'gen-fault', mimeType: 'image/png' as const, dataUrl: 'data:image/png;base64,CC==' },
+        },
+      ],
+    }
+    renderDialog({
+      tags: [makeTag('g1', 'B1F發電機運轉')],
+      iconLibrary: [generatorIcon],
+    })
+
+    expect(screen.getByRole('tab', { name: '已配對 0' })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: '找不到對應 1' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('tab', { name: '找不到對應 1' }))
+
+    expect(screen.getByLabelText('B1F發電機 圖示組')).toBeTruthy()
+    expect(screen.getByText(/缺少狀態 Tag：異常/)).toBeTruthy()
   })
 
   it('lists the static state keywords read-only', () => {
