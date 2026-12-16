@@ -207,11 +207,20 @@ export function reconcileManagedComponents(
   tagExists: (tagId: string) => boolean,
 ): ReconciledComponents {
   if (!stored) {
+    const components: ManagedComponentRecord[] = []
+    const pruned: string[] = []
+    for (const record of derived) {
+      if (!referencedTagIds(record).every(tagExists)) {
+        pruned.push(record.label || record.shapeId)
+        continue
+      }
+      components.push(record)
+    }
     return {
-      components: [...derived],
+      components,
       original: [...derived],
-      needsRebuild: false,
-      pruned: [],
+      needsRebuild: pruned.length > 0,
+      pruned,
     }
   }
 
