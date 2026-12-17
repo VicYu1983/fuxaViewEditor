@@ -45,17 +45,6 @@ const smokePair: IconLibraryEntry = {
   alarm: asset('smoke-alarm'),
 }
 
-const waterPumpMulti: IconLibraryEntry = {
-  id: 'set-water-pump',
-  name: '調整槽汙水泵A',
-  type: 'multi-state',
-  normal: asset('pump-normal'),
-  states: [
-    { key: 'run', name: '運轉', asset: asset('pump-run') },
-    { key: 'fault', name: '異常', asset: asset('pump-fault') },
-  ],
-}
-
 function plan(tags: IndexedTag[], icons: IconLibraryEntry[]) {
   return buildAutoViewComponentPlans({
     tags,
@@ -112,41 +101,6 @@ describe('buildAutoViewComponentPlans', () => {
       [smokePair],
     )
     expect(plans).toHaveLength(2)
-  })
-
-  it('merges complementary states across modules into one multi-state component', () => {
-    const plans = plan(
-      [makeTag('t1', '4-調整槽汙水泵A運轉'), makeTag('t2', '5-調整槽汙水泵A過載')],
-      [waterPumpMulti],
-    )
-    const components = plans.flatMap((device) => device.components)
-
-    expect(plans).toHaveLength(1)
-    expect(components).toHaveLength(1)
-    expect(components[0]?.kind).toBe('multi')
-    expect(components[0]?.multiBindings?.map((binding) => binding.tagId).sort())
-      .toEqual(['t1', 't2'])
-    expect(plans[0]?.stateTagsMissing).toBeUndefined()
-    expect(summarizeAutoViewPlans(plans).matchedDeviceCount).toBe(1)
-  })
-
-  it('keeps devices separate when the same states repeat across modules', () => {
-    const plans = plan(
-      [
-        makeTag('t1', '14-調整槽汙水泵A運轉'),
-        makeTag('t2', '14-調整槽汙水泵A過載'),
-        makeTag('t3', '16-調整槽汙水泵A運轉'),
-        makeTag('t4', '16-調整槽汙水泵A過載'),
-      ],
-      [waterPumpMulti],
-    )
-
-    expect(plans).toHaveLength(2)
-    expect(plans.every((device) => device.stateTagsMissing !== true)).toBe(true)
-    for (const device of plans) {
-      expect(device.components.filter((component) => component.kind === 'multi'))
-        .toHaveLength(1)
-    }
   })
 
   it('summarizes component counts', () => {

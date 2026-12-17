@@ -130,46 +130,6 @@ describe('reconcileManagedComponents', () => {
     expect(result.pruned).toEqual([])
   })
 
-  it('prunes SVG-derived components whose Tag no longer exists in legacy files', () => {
-    const derived = [
-      record(),
-      record({ key: 'loaded-2', seq: 2, tagId: 'gone', label: 'Old', shapeId: 'shape-2', labelId: 'label-2' }),
-    ]
-    const result = reconcileManagedComponents(undefined, derived, (tagId) => tagId !== 'gone')
-
-    expect(result.components.map((item) => item.shapeId)).toEqual(['shape-1'])
-    expect(result.pruned).toEqual(['Old'])
-    expect(result.original.map((item) => item.shapeId)).toEqual(['shape-1', 'shape-2'])
-    expect(result.needsRebuild).toBe(true)
-  })
-
-  it('keeps legacy components with no Tag binding and prunes any missing multi-state binding', () => {
-    const withoutTag = record({ tagId: '' })
-    const multi = record({
-      key: 'loaded-3',
-      seq: 3,
-      tagId: 'ok',
-      label: 'Multi',
-      shapeId: 'shape-3',
-      labelId: 'label-3',
-      template: 'icon-multi',
-      multiIconSetId: 'set',
-      normalIconId: 'n',
-      multiStateBindings: [
-        { stateKey: 'a', iconId: 'i', tagId: 'ok', shapeId: 's1' },
-        { stateKey: 'b', iconId: 'i', tagId: 'gone', shapeId: 's2' },
-      ],
-    })
-    const result = reconcileManagedComponents(
-      undefined,
-      [withoutTag, multi],
-      (tagId) => tagId === 'ok',
-    )
-
-    expect(result.components.map((item) => item.shapeId)).toEqual(['shape-1'])
-    expect(result.pruned).toEqual(['Multi'])
-  })
-
   it('does not require a rebuild when the SVG matches the stored definition', () => {
     const derived = record({ iconId: undefined, invertIconState: undefined })
     const stored = { components: [normalizeStoredComponent(derived)!], invalidCount: 0 }
