@@ -30,6 +30,15 @@ const VARIANT_CHARACTERS: Readonly<Record<string, string>> = Object.freeze({
 
 const IGNORED_CHARACTERS = /[\s_\-/／·,，.。:：、（）()[\]【】]/g
 
+// 站號（模組編號）前綴，例如「4-調整槽汙水泵A運轉」的「4-」。
+// 同一設備可能跨模組、在不同的模組使用不同站號；比對時一律先移除站號，
+// 讓「4-調整槽汙水泵A」與「7-調整槽汙水泵A」這類相同設備仍能配對。
+const STATION_NUMBER_PREFIX = /^\d+\s*[-_/／]\s*/
+
+export function stripStationNumber(value: string): string {
+  return value.replace(STATION_NUMBER_PREFIX, '')
+}
+
 export function normalizeAutoViewText(value: string): string {
   return Array.from(value, (character) => VARIANT_CHARACTERS[character] ?? character)
     .join('')
@@ -57,7 +66,7 @@ function iconNameCandidates(
   const candidates: IconNameCandidate[] = []
   const seen = new Set<string>()
   const add = (name: string) => {
-    const normalized = normalizeAutoViewText(name)
+    const normalized = normalizeAutoViewText(stripStationNumber(name))
     if (!normalized || seen.has(normalized)) return
     seen.add(normalized)
     candidates.push({ normalized, source: name })
@@ -75,8 +84,8 @@ function matchIconByName(
 ): AutoViewIconMatch | undefined {
   const fullName = parseTagState(tagName, stateMapping)
   const tagCandidates = [
-    normalizeAutoViewText(tagName),
-    normalizeAutoViewText(fullName.base),
+    normalizeAutoViewText(stripStationNumber(tagName)),
+    normalizeAutoViewText(stripStationNumber(fullName.base)),
   ].filter(Boolean)
 
   let best: AutoViewIconMatch | undefined
@@ -111,8 +120,8 @@ function fallbackMatch(
   stateMapping: readonly AutoViewStateGroup[],
 ): AutoViewIconMatch | undefined {
   const parsed = parseTagState(tagName, stateMapping)
-  const normalized = normalizeAutoViewText(parsed.base || tagName)
-  const full = normalizeAutoViewText(tagName)
+  const normalized = normalizeAutoViewText(stripStationNumber(parsed.base || tagName))
+  const full = normalizeAutoViewText(stripStationNumber(tagName))
 
   if (/水箱|水池|水塔/.test(normalized)
       && /水位|液位|滿水|缺水/.test(full)) {

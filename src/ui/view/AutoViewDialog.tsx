@@ -413,7 +413,7 @@ export function AutoViewDialog({
           <Text strong>圖示與狀態配對</Text>
           <div>
             <Text type="secondary">
-              依 Tag 名稱自動配對圖示組；名稱越長優先，並套用異體字、水位與通用泵浦後備規則。可在下方逐一改選。
+              依 Tag 名稱自動配對圖示組；名稱越長優先，比對時會忽略開頭的站號（如「4-」），並套用異體字、水位與通用泵浦後備規則。可在下方逐一改選。
             </Text>
           </div>
           {iconLibraryLoading && (
