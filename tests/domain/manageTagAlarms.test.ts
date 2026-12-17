@@ -1,9 +1,5 @@
 ﻿import { describe, expect, it } from 'vitest'
 import type { FuxaConfig } from '../../src/domain/config/types'
-import type {
-  TagAlarmDraft,
-  TagAlarmMessageLevel,
-} from '../../src/domain/alarms/manageTagAlarms'
 import {
   applyTagAlarms,
   setTagAlarmClosed,
@@ -28,7 +24,6 @@ describe('applyTagAlarms', () => {
         tagName: '水箱水位',
         text: '水位異常',
         level: 'highhigh',
-        messageLevel: 'error',
         invertState: false,
         viewId: 'view-water',
       },
@@ -37,7 +32,6 @@ describe('applyTagAlarms', () => {
         tagName: '水箱溫度',
         text: '水位異常',
         level: 'highhigh',
-        messageLevel: 'error',
         invertState: false,
         viewId: 'view-water',
       },
@@ -92,7 +86,6 @@ describe('applyTagAlarms', () => {
       tagName: '水箱水位',
       text: '低水位',
       level: 'low',
-      messageLevel: 'error',
       invertState: false,
       viewId: 'view-water',
     }])
@@ -111,7 +104,7 @@ describe('applyTagAlarms', () => {
           {
             type: 'toastMessage',
             actparam: '低水位',
-            actoptions: { type: 'error' },
+            actoptions: { type: 'success' },
           },
         ],
       },
@@ -127,7 +120,6 @@ describe('applyTagAlarms', () => {
       tagName: '水箱水位',
       text: '水位異常',
       level: 'highhigh' as const,
-      messageLevel: 'warning' as const,
       invertState: false,
       viewId: 'view-water',
     }
@@ -136,10 +128,6 @@ describe('applyTagAlarms', () => {
       .toThrow('告警文字不可空白')
     expect(() => applyTagAlarms(source, [{ ...base, viewId: '' }]))
       .toThrow('尚未指定告警動作目標頁面')
-    expect(() => applyTagAlarms(source, [{
-      ...base,
-      messageLevel: 'critical' as TagAlarmDraft['messageLevel'],
-    }])).toThrow('訊息層級無效')
     expect(() => applyTagAlarms(source, [base, base]))
       .toThrow('重複選取')
     source.alarms = {}
@@ -152,7 +140,6 @@ describe('applyTagAlarms', () => {
       tagName: '水箱水位',
       text: '水位異常',
       level: 'highhigh',
-      messageLevel: 'error',
       invertState: true,
       viewId: 'view-water',
     }])
@@ -176,7 +163,6 @@ describe('applyTagAlarms', () => {
       tagName: '水箱水位',
       text: '水位異常',
       level: 'highhigh',
-      messageLevel: 'error',
       invertState: false,
       viewId: 'view-water',
     }])
@@ -311,7 +297,6 @@ describe('updateExistingTagAlarmTexts', () => {
     const result = updateExistingTagAlarmTexts(
       source,
       new Map([['tag-1', '水箱水位']]),
-      'warning',
     )
     const alarms = result.config.alarms as Record<string, unknown>[]
 
@@ -350,7 +335,6 @@ describe('updateExistingTagAlarmTexts', () => {
     const result = updateExistingTagAlarmTexts(
       source,
       new Map([['tag-1', '水箱水位']]),
-      'error',
     )
     const alarms = result.config.alarms as Record<string, unknown>[]
 
@@ -367,7 +351,7 @@ describe('updateExistingTagAlarmTexts', () => {
             max: 0,
             type: 'toastMessage',
             actparam: '水箱水位',
-            actoptions: { type: 'error' },
+            actoptions: { type: 'warning' },
             checkdelay: 1,
             timedelay: 0,
           },
@@ -400,7 +384,6 @@ describe('updateExistingTagAlarmTexts', () => {
     const result = updateExistingTagAlarmTexts(
       source,
       new Map([['tag-1', '水箱水位']]),
-      'error',
     )
     updateVoiceBridge(result.config)
 
@@ -446,7 +429,6 @@ describe('updateExistingTagAlarmTexts', () => {
     const result = updateExistingTagAlarmTexts(
       source,
       new Map([['tag-1', '水箱水位']]),
-      'warning',
     )
 
     expect(result).toMatchObject({ updated: 0, toastMessagesAdded: 0 })
@@ -457,16 +439,7 @@ describe('updateExistingTagAlarmTexts', () => {
     const source = createConfig()
     source.alarms = {}
 
-    expect(() => updateExistingTagAlarmTexts(source, new Map(), 'error'))
+    expect(() => updateExistingTagAlarmTexts(source, new Map()))
       .toThrow('FUXA alarms 欄位格式無效')
-  })
-
-  it('rejects an invalid message level', () => {
-    expect(() => updateExistingTagAlarmTexts(
-      createConfig(),
-      new Map(),
-      'critical' as TagAlarmMessageLevel,
-    ))
-      .toThrow('告警訊息層級無效')
   })
 })

@@ -18,7 +18,6 @@ import {
   updateExistingTagAlarmTexts,
   updateTagAlarmInversion,
   type TagAlarmLevel,
-  type TagAlarmMessageLevel,
 } from '../../domain/alarms/manageTagAlarms'
 import {
   needsVoiceBridgeUpdate,
@@ -41,13 +40,6 @@ const TAG_ALARM_LEVEL_OPTIONS: { value: TagAlarmLevel; label: string }[] = [
   { value: 'high', label: '高 (High)' },
   { value: 'low', label: '低 (Low)' },
   { value: 'info', label: '資訊 (Info)' },
-]
-
-const TAG_ALARM_MESSAGE_LEVEL_OPTIONS: { value: TagAlarmMessageLevel; label: string }[] = [
-  { value: 'error', label: '錯誤' },
-  { value: 'warning', label: '警告' },
-  { value: 'success', label: '成功' },
-  { value: 'info', label: '資訊' },
 ]
 
 const TAG_ALARM_LEVEL_LABELS: Record<TagAlarmLevel, string> = {
@@ -91,7 +83,6 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
     const [tagAlarmSearch, setTagAlarmSearch] = useState('')
     const [tagAlarmText, setTagAlarmText] = useState(DEFAULT_ALARM_TEXT)
     const [tagAlarmLevel, setTagAlarmLevel] = useState<TagAlarmLevel>('highhigh')
-    const [tagAlarmMessageLevel, setTagAlarmMessageLevel] = useState<TagAlarmMessageLevel>('error')
     const [tagAlarmTargetViewIds, setTagAlarmTargetViewIds] = useState<Record<string, string>>({})
 
     const tagViewOptions = useMemo(
@@ -249,7 +240,6 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
             tagName: tag.name,
             text: tagAlarmText,
             level: tagAlarmLevel,
-            messageLevel: tagAlarmMessageLevel,
             invertState: alarmInversionByTag.get(tag.id)
               ?? tagAlarmInversionDrafts[tag.id]
               ?? false,
@@ -273,7 +263,6 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
         const result = updateExistingTagAlarmTexts(
           config.rawConfig,
           new Map(tags.map((tag) => [tag.id, tag.name])),
-          tagAlarmMessageLevel,
         )
         const voiceBridgeNeedsUpdate = needsVoiceBridgeUpdate(result.config)
         if (!result.updated && !result.toastMessagesAdded && !voiceBridgeNeedsUpdate) {
@@ -450,15 +439,6 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
             value={tagAlarmLevel}
             options={TAG_ALARM_LEVEL_OPTIONS}
             onChange={setTagAlarmLevel}
-          />
-        </label>
-        <label>
-          Message 層級（套用至所有選取 Tag）
-          <Select
-            aria-label="Message 層級"
-            value={tagAlarmMessageLevel}
-            options={TAG_ALARM_MESSAGE_LEVEL_OPTIONS}
-            onChange={setTagAlarmMessageLevel}
           />
         </label>
         <section className="device-tag-manager" aria-label="語音播放次數設定">

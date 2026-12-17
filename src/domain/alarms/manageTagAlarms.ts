@@ -4,8 +4,12 @@ import { isRecord } from '../config/validateFuxaConfig'
 export type TagAlarmLevel = 'highhigh' | 'high' | 'low' | 'info'
 export type TagAlarmMessageLevel = 'info' | 'success' | 'warning' | 'error'
 
-function isTagAlarmMessageLevel(value: unknown): value is TagAlarmMessageLevel {
-  return value === 'info' || value === 'success' || value === 'warning' || value === 'error'
+// 顯示訊息的類型由告警等級決定
+const ALARM_LEVEL_MESSAGE_TYPES: Record<TagAlarmLevel, TagAlarmMessageLevel> = {
+  highhigh: 'error',
+  high: 'warning',
+  low: 'success',
+  info: 'info',
 }
 
 export interface TagAlarmDraft {
@@ -13,7 +17,6 @@ export interface TagAlarmDraft {
   tagName: string
   text: string
   level: TagAlarmLevel
-  messageLevel: TagAlarmMessageLevel
   invertState: boolean
   viewId: string
 }
@@ -112,14 +115,10 @@ export function setTagAlarmClosed(
 export function updateExistingTagAlarmTexts(
   source: FuxaConfig,
   tagNames: ReadonlyMap<string, string>,
-  messageLevel: TagAlarmMessageLevel,
 ): { config: FuxaConfig; updated: number; toastMessagesAdded: number } {
   const config = structuredClone(source)
   if (config.alarms !== undefined && !Array.isArray(config.alarms)) {
     throw new Error('FUXA alarms 欄位格式無效，無法更新告警文字。')
-  }
-  if (!isTagAlarmMessageLevel(messageLevel)) {
-    throw new Error('告警訊息層級無效，無法新增訊息動作。')
   }
   if (!Array.isArray(config.alarms)) return { config, updated: 0, toastMessagesAdded: 0 }
 
@@ -133,22 +132,22 @@ export function updateExistingTagAlarmTexts(
 
     let changed = false
     const text = tagName
-    let hasEnabledLevel = false
+    let actionLevel: TagAlarmLevel | undefined
     let actionMin = 1
     let actionMax = 1
-    for (const level of ['highhigh', 'high', 'low', 'info'] as const) {
+    for (const level of TAG_ALARM_LEVELS) {
       const setting = alarm[level]
       if (!isRecord(setting) || setting.enabled !== true) continue
-      if (!hasEnabledLevel) {
+      if (actionLevel === undefined) {
+        actionLevel = level
         actionMin = typeof setting.min === 'number' ? setting.min : 1
         actionMax = typeof setting.max === 'number' ? setting.max : 1
       }
-      hasEnabledLevel = true
       if (setting.text === text) continue
       setting.text = text
       changed = true
     }
-    if (hasEnabledLevel) {
+    if (actionLevel !== undefined) {
       const previousActions = isRecord(alarm.actions) ? alarm.actions : {}
       const previousValues = Array.isArray(previousActions.values) ? previousActions.values : []
       let hasToastMessage = false
@@ -170,7 +169,7 @@ export function updateExistingTagAlarmTexts(
               max: actionMax,
               type: 'toastMessage',
               actparam: text,
-              actoptions: { type: messageLevel },
+              actoptions: { type: ALARM_LEVEL_MESSAGE_TYPES[actionLevel] },
               checkdelay: 1,
               timedelay: 0,
             },
@@ -261,9 +260,6 @@ export function applyTagAlarms(
     if (!Object.hasOwn(ALARM_LEVEL_DEFAULTS, draft.level)) {
       throw new Error(`Tag「${tagName}」的告警等級無效。`)
     }
-    if (!isTagAlarmMessageLevel(draft.messageLevel)) {
-      throw new Error(`Tag「${tagName}」的訊息層級無效。`)
-    }
     if (seenTagIds.has(tagId)) throw new Error(`Tag「${tagName}」重複選取。`)
     seenTagIds.add(tagId)
 
@@ -305,7 +301,7 @@ export function applyTagAlarms(
             max: draft.invertState ? 0 : 1,
             type: 'toastMessage',
             actparam: text,
-            actoptions: { type: draft.messageLevel },
+            actoptions: { type: ALARM_LEVEL_MESSAGE_TYPES[draft.level] },
             checkdelay: 1,
             timedelay: 0,
           },
