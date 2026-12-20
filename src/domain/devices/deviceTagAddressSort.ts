@@ -33,9 +33,13 @@ export function deviceTagsNeedAddressSorting(config: FuxaConfig): boolean {
   return false
 }
 
-export function sortDeviceTagsByAddress(config: FuxaConfig): void {
-  for (const device of Object.values(config.devices)) {
-    if (!isRecord(device) || !isRecord(device.tags)) continue
-    device.tags = Object.fromEntries(sortTagEntriesByAddress(Object.entries(device.tags)))
-  }
+export function sortDeviceTagsByAddress(config: FuxaConfig): FuxaConfig {
+  const devices = Object.fromEntries(Object.entries(config.devices).map(([deviceId, device]) => {
+    if (!isRecord(device) || !isRecord(device.tags)) return [deviceId, device]
+    return [deviceId, {
+      ...device,
+      tags: Object.fromEntries(sortTagEntriesByAddress(Object.entries(device.tags))),
+    }]
+  }))
+  return { ...config, devices }
 }

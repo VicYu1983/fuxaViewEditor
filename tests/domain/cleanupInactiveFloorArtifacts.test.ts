@@ -23,15 +23,17 @@ describe('cleanupInactiveFloorArtifacts', () => {
       floorFrameShapeIds: { 'floor:1F': 'shape-1', 'floor:2F': 'shape-2' },
     }
 
-    cleanupInactiveFloorArtifacts(model, [section('1F')])
+    const result = cleanupInactiveFloorArtifacts(model, [section('1F')])
 
-    expect(model).toEqual({
+    expect(result).toEqual({
       floorTitles: { 'floor:1F': 'title-1' },
       floorTitleIds: { 'floor:1F': ['title-1'] },
       floorFrames: { 'floor:1F': 'frame-1' },
       floorFrameIds: { 'floor:1F': ['frame-1'] },
       floorFrameShapeIds: { 'floor:1F': 'shape-1' },
     })
+    expect(model.floorTitles).toEqual({ 'floor:1F': 'title-1', 'floor:2F': 'title-2' })
+    expect(model.floorFrameShapeIds).toEqual({ 'floor:1F': 'shape-1', 'floor:2F': 'shape-2' })
   })
 
   it('clears all floor artifact maps when there are no layout sections', () => {
@@ -43,14 +45,13 @@ describe('cleanupInactiveFloorArtifacts', () => {
       floorFrameShapeIds: { 'floor:1F': 'shape' },
     }
 
-    cleanupInactiveFloorArtifacts(model, [])
-
-    expect(model).toEqual({
+    expect(cleanupInactiveFloorArtifacts(model, [])).toEqual({
       floorTitles: {},
       floorTitleIds: {},
       floorFrames: {},
       floorFrameIds: {},
       floorFrameShapeIds: {},
     })
+    expect(model.floorTitles).toEqual({ 'floor:1F': 'title' })
   })
 })

@@ -84,6 +84,18 @@ describe('Modbus TCP domain', () => {
       .toThrow('地址數量')
   })
 
+  it('leaves the device untouched when an update fails validation', () => {
+    const device = createModbusTcpDevice({
+      name: '14F',
+      addressCount: 2,
+    }, new Set(), fixedRandom(7))
+
+    expect(() => updateModbusTcpDevice(device, { name: '   ', addressCount: 5 }))
+      .toThrow('設備名稱不可空白')
+    expect(device.name).toBe('14F')
+    expect(device.property?.addressCount).toBe(2)
+  })
+
   it('plans and fills only missing addresses in the anchor memory area', () => {
     const device = {
       property: { addressCount: 4 },

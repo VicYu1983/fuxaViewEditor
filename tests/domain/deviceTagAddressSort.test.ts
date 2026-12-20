@@ -40,15 +40,15 @@ describe('device Tag address sorting', () => {
       },
       hmi: { views: [] },
     }
-    const output = structuredClone(config)
 
     expect(deviceTagsNeedAddressSorting(config)).toBe(true)
 
-    sortDeviceTagsByAddress(output)
+    const result = sortDeviceTagsByAddress(config)
 
-    const tags = (output.devices.device1 as { tags: Record<string, unknown> }).tags
+    const tags = (result.devices.device1 as { tags: Record<string, unknown> }).tags
     expect(Object.keys(tags)).toEqual(['earlier', 'later'])
-    expect(deviceTagsNeedAddressSorting(output)).toBe(false)
+    expect(deviceTagsNeedAddressSorting(result)).toBe(false)
+    expect(result).not.toBe(config)
     expect(Object.keys((config.devices.device1 as { tags: object }).tags)).toEqual([
       'later',
       'earlier',

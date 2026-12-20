@@ -3,32 +3,30 @@ import type { FloorLayoutSection } from '../layout/floorLayout'
 import { floorKey } from './floorArtifactKeys'
 
 export interface FloorArtifactModel {
-  floorTitles: Record<string, unknown>
-  floorTitleIds: Record<string, unknown>
-  floorFrames: Record<string, unknown>
-  floorFrameIds: Record<string, unknown>
-  floorFrameShapeIds: Record<string, unknown>
+  floorTitles: Record<string, string>
+  floorTitleIds: Record<string, string[]>
+  floorFrames: Record<string, string>
+  floorFrameIds: Record<string, string[]>
+  floorFrameShapeIds: Record<string, string>
+}
+
+function keepActive<T>(
+  record: Record<string, T>,
+  activeKeys: ReadonlySet<string>,
+): Record<string, T> {
+  return Object.fromEntries(Object.entries(record).filter(([key]) => activeKeys.has(key)))
 }
 
 export function cleanupInactiveFloorArtifacts(
   model: FloorArtifactModel,
   sections: readonly FloorLayoutSection[],
-): void {
+): FloorArtifactModel {
   const activeKeys = new Set(sections.map((section) => floorKey(section.floor)))
-  const keys = new Set([
-    ...Object.keys(model.floorTitles),
-    ...Object.keys(model.floorTitleIds),
-    ...Object.keys(model.floorFrames),
-    ...Object.keys(model.floorFrameIds),
-    ...Object.keys(model.floorFrameShapeIds),
-  ])
-
-  for (const key of keys) {
-    if (activeKeys.has(key)) continue
-    delete model.floorTitles[key]
-    delete model.floorTitleIds[key]
-    delete model.floorFrames[key]
-    delete model.floorFrameIds[key]
-    delete model.floorFrameShapeIds[key]
+  return {
+    floorTitles: keepActive(model.floorTitles, activeKeys),
+    floorTitleIds: keepActive(model.floorTitleIds, activeKeys),
+    floorFrames: keepActive(model.floorFrames, activeKeys),
+    floorFrameIds: keepActive(model.floorFrameIds, activeKeys),
+    floorFrameShapeIds: keepActive(model.floorFrameShapeIds, activeKeys),
   }
 }

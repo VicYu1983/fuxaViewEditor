@@ -271,7 +271,12 @@ function applyModelToViewInPlace(
     }
   }
 
-  cleanupInactiveFloorArtifacts(model, layout.sections)
+  const cleanedArtifacts = cleanupInactiveFloorArtifacts(model, layout.sections)
+  model.floorTitles = cleanedArtifacts.floorTitles
+  model.floorTitleIds = cleanedArtifacts.floorTitleIds
+  model.floorFrames = cleanedArtifacts.floorFrames
+  model.floorFrameIds = cleanedArtifacts.floorFrameIds
+  model.floorFrameShapeIds = cleanedArtifacts.floorFrameShapeIds
   view.svgcontent = options.serialize(doc)
 }
 

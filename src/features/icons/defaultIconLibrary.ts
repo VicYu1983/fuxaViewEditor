@@ -38,16 +38,18 @@ export async function loadDefaultIconLibrary(
 }
 
 /**
- * 專案圖示庫為空時寫入預設圖示並回傳 true；已有資料時不動並回傳 false。
+ * 專案圖示庫為空時回傳寫入預設圖示的新 config（changed: true）；
+ * 已有資料時不動並回傳原 config（changed: false）。
  * 既有資料若無效，由 getIconLibrary 拋錯，避免覆蓋損壞的內容。
  */
 export function seedDefaultIconLibraryIfEmpty(
   config: FuxaConfig,
   icons: readonly IconLibraryEntry[],
-): boolean {
-  if (getIconLibrary(config).length > 0) return false
-  saveIconLibrary(config, icons)
-  return true
+): { config: FuxaConfig; changed: boolean } {
+  if (getIconLibrary(config).length > 0) return { config, changed: false }
+  const nextConfig = structuredClone(config)
+  saveIconLibrary(nextConfig, icons)
+  return { config: nextConfig, changed: true }
 }
 
 /**

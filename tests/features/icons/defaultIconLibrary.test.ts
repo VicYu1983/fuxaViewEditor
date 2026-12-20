@@ -32,19 +32,24 @@ function createConfig(): FuxaConfig {
 }
 
 describe('seedDefaultIconLibraryIfEmpty', () => {
-  it('writes default icons when the project library is empty', () => {
+  it('writes default icons to a new config when the project library is empty', () => {
     const config = createConfig()
 
-    expect(seedDefaultIconLibraryIfEmpty(config, [iconPair])).toBe(true)
-    expect(getIconLibrary(config).map((icon) => icon.name)).toEqual(['門'])
+    const result = seedDefaultIconLibraryIfEmpty(config, [iconPair])
+
+    expect(result.changed).toBe(true)
+    expect(getIconLibrary(result.config).map((icon) => icon.name)).toEqual(['門'])
+    expect(getIconLibrary(config)).toEqual([])
   })
 
   it('leaves an existing icon library untouched', () => {
-    const config = createConfig()
-    seedDefaultIconLibraryIfEmpty(config, [iconPair])
-    const before = JSON.stringify(config.extra)
+    const seeded = seedDefaultIconLibraryIfEmpty(createConfig(), [iconPair]).config
+    const before = JSON.stringify(seeded.extra)
 
-    expect(seedDefaultIconLibraryIfEmpty(config, [otherSingleIcon])).toBe(false)
-    expect(JSON.stringify(config.extra)).toBe(before)
+    const result = seedDefaultIconLibraryIfEmpty(seeded, [otherSingleIcon])
+
+    expect(result.changed).toBe(false)
+    expect(result.config).toBe(seeded)
+    expect(JSON.stringify(seeded.extra)).toBe(before)
   })
 })

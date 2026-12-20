@@ -88,16 +88,15 @@ export function updateModbusTcpDevice(
   params: ModbusTcpDeviceParams,
 ): ModbusTcpDevice {
   if (!isRecord(device)) throw new Error('無效的設備資料。')
+  const nextName = params.name !== undefined ? String(params.name).trim() : undefined
+  if (nextName === '') throw new Error('設備名稱不可空白。')
+  const nextAddressCount = params.addressCount !== undefined
+    ? normalizeModbusTcpAddressCount(params.addressCount)
+    : undefined
   if (!isRecord(device.property)) device.property = {}
   const property = device.property
-  if (params.addressCount !== undefined) {
-    property.addressCount = normalizeModbusTcpAddressCount(params.addressCount)
-  }
-  if (params.name !== undefined) {
-    const name = String(params.name).trim()
-    if (!name) throw new Error('設備名稱不可空白。')
-    device.name = name
-  }
+  if (nextAddressCount !== undefined) property.addressCount = nextAddressCount
+  if (nextName !== undefined) device.name = nextName
   if (params.enabled !== undefined) device.enabled = Boolean(params.enabled)
   if (params.polling !== undefined) device.polling = Number(params.polling) || 200
   if (params.address !== undefined) property.address = String(params.address).trim()

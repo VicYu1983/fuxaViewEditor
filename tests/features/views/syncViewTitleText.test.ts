@@ -47,31 +47,36 @@ const runtime = {
 }
 
 describe('syncViewTitleText', () => {
-  it('updates the view_title element text and writes back the serialized SVG', () => {
+  it('updates the view_title element text and returns a new serialized view', () => {
+    const original = '<svg><text id="title_1">old</text><rect id="other"/></svg>'
     const view = {
       items: { title_1: { name: 'view_title' }, other: { name: 'shape' } },
-      svgcontent: '<svg><text id="title_1">old</text><rect id="other"/></svg>',
+      svgcontent: original,
     }
 
-    syncViewTitleText(view, 'NewName', runtime)
+    const result = syncViewTitleText(view, 'NewName', runtime)
 
-    expect(view.svgcontent).toBe('title_1:NewName|other:old')
-  })
-
-  it('leaves the view unchanged when there is no view_title item', () => {
-    const original = '<svg><rect id="other"/></svg>'
-    const view = { items: { other: { name: 'shape' } }, svgcontent: original }
-
-    syncViewTitleText(view, 'NewName', runtime)
-
+    expect(result.svgcontent).toBe('title_1:NewName|other:old')
+    expect(result).not.toBe(view)
     expect(view.svgcontent).toBe(original)
   })
 
-  it('leaves the view unchanged when svgcontent is not a string', () => {
+  it('returns the same view when there is no view_title item', () => {
+    const original = '<svg><rect id="other"/></svg>'
+    const view = { items: { other: { name: 'shape' } }, svgcontent: original }
+
+    const result = syncViewTitleText(view, 'NewName', runtime)
+
+    expect(result).toBe(view)
+    expect(result.svgcontent).toBe(original)
+  })
+
+  it('returns the same view when svgcontent is not a string', () => {
     const view = { items: { title_1: { name: 'view_title' } }, svgcontent: undefined }
 
-    syncViewTitleText(view, 'NewName', runtime)
+    const result = syncViewTitleText(view, 'NewName', runtime)
 
-    expect(view.svgcontent).toBeUndefined()
+    expect(result).toBe(view)
+    expect(result.svgcontent).toBeUndefined()
   })
 })

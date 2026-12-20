@@ -6,17 +6,17 @@ export interface ViewTitleRuntime {
   serialize: (doc: XMLDocument) => string
 }
 
-export function syncViewTitleText(
-  view: { items?: unknown; svgcontent?: unknown },
+export function syncViewTitleText<T extends { items?: unknown; svgcontent?: unknown }>(
+  view: T,
   name: string,
   runtime: ViewTitleRuntime,
-): void {
+): T {
   const titleEntry = Object.entries(isRecord(view.items) ? view.items : {})
     .find(([, item]) => isRecord(item) && item.name === 'view_title')
-  if (!titleEntry || typeof view.svgcontent !== 'string') return
+  if (!titleEntry || typeof view.svgcontent !== 'string') return view
   const doc = parseSvg(view.svgcontent, runtime.Parser)
   const titleNode = findSvgElementById(doc, titleEntry[0])
-  if (!titleNode) return
+  if (!titleNode) return view
   titleNode.textContent = name
-  view.svgcontent = runtime.serialize(doc)
+  return { ...view, svgcontent: runtime.serialize(doc) }
 }

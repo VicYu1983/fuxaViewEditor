@@ -326,29 +326,37 @@ function EditorWorkspace() {
 
   async function replaceWorkspace(parsed: ParsedFuxaConfig) {
     const sequence = ++workspaceLoadSequence.current
-    const currentIcons = getIconLibrary(parsed.rawConfig)
+    let workspace = parsed
     let seeded = false
-    if (currentIcons.length === 0) {
+    if (getIconLibrary(workspace.rawConfig).length === 0) {
       // 新案場沒有圖示庫時，以 default-icon-library.json 補齊；補齊後標記為已修改，才匯出得出去。
       try {
         const icons = await loadDefaultIconLibrary()
         if (sequence !== workspaceLoadSequence.current) return
-        seeded = seedDefaultIconLibraryIfEmpty(parsed.rawConfig, icons)
-        if (seeded) messageApi.success(`圖示庫為空，已載入預設圖示 ${icons.length} 個。`)
+        const seedResult = seedDefaultIconLibraryIfEmpty(workspace.rawConfig, icons)
+        seeded = seedResult.changed
+        if (seeded) {
+          workspace = {
+            ...workspace,
+            rawConfig: seedResult.config,
+            devices: seedResult.config.devices,
+          }
+          messageApi.success(`圖示庫為空，已載入預設圖示 ${icons.length} 個。`)
+        }
       } catch (error) {
         if (sequence !== workspaceLoadSequence.current) return
         messageApi.warning(`預設圖示庫載入失敗：${getErrorMessage(error)}`)
       }
     }
     if (sequence !== workspaceLoadSequence.current) return
-    const customStylesSeeded = seedDefaultCustomStylesIfEmpty(parsed.rawConfig)
-    const editorModels = buildViewEditorModels(parsed.rawConfig, DOMParser, measureSvgBounds)
-    resetEditor(editorModels.models, parsed, seeded || customStylesSeeded)
+    const customStylesSeeded = seedDefaultCustomStylesIfEmpty(workspace.rawConfig)
+    const editorModels = buildViewEditorModels(workspace.rawConfig, DOMParser, measureSvgBounds)
+    resetEditor(editorModels.models, workspace, seeded || customStylesSeeded)
     setModelErrors(editorModels.errors)
     setUnsupported(editorModels.unsupported)
     setModelWarnings(editorModels.warnings)
     setTagAddSession((session) => session + 1)
-    const firstView = parsed.views[0]
+    const firstView = workspace.views[0]
     setSelectedViewId(firstView ? firstView.id || firstView.key : '')
   }
 
@@ -608,7 +616,11 @@ function EditorWorkspace() {
           setViewDialogMode(null)
           return
         }
-        syncViewTitleText(result.view, validation.name, createBrowserSvgDeps())
+        const syncedView = syncViewTitleText(result.view, validation.name, createBrowserSvgDeps())
+        if (syncedView !== result.view) {
+          const viewIndex = nextRaw.hmi.views.findIndex((view) => view === result.view)
+          if (viewIndex >= 0) nextRaw.hmi.views[viewIndex] = syncedView
+        }
         removeRenamedViewNavigationItems(nextRaw, viewDialogTargetId, previousName)
         syncNavigationItems(nextRaw)
       }

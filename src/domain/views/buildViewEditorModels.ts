@@ -80,10 +80,10 @@ function existingTagComponents(
   view: Record<string, unknown>,
   parsed: ReturnType<typeof readManaged>,
   measureBounds: MeasureSvgBounds,
-  unsupported: string[],
-): ExistingTagComponent[] {
+): { components: ExistingTagComponent[]; unsupported: string[] } {
   const components: ExistingTagComponent[] = []
-  if (!parsed.doc) return components
+  const unsupported: string[] = []
+  if (!parsed.doc) return { components, unsupported }
 
   for (const candidate of parsed.movableTags) {
     try {
@@ -150,7 +150,7 @@ function existingTagComponents(
     usedLabels.add(candidate.id)
     component.companions?.push(candidate)
   }
-  return components
+  return { components, unsupported }
 }
 
 export function buildViewEditorModels(
@@ -213,11 +213,14 @@ export function buildViewEditorModels(
     const viewWarnings = componentWarnings(reconciled.pruned, stored?.invalidCount ?? 0)
     if (viewWarnings.length) warnings.set(view.id, viewWarnings)
 
-    const unsupportedItems = parsed.unmanaged.map((item) => `${item.name}：${item.reason}`)
-    const existingComponents = existingTagComponents(view, parsed, measureBounds, unsupportedItems)
+    const existing = existingTagComponents(view, parsed, measureBounds)
+    const unsupportedItems = [
+      ...parsed.unmanaged.map((item) => `${item.name}：${item.reason}`),
+      ...existing.unsupported,
+    ]
     const components: ExportViewModel['components'] = [
       ...reconciled.components,
-      ...existingComponents,
+      ...existing.components,
     ]
     const titles = { ...(parsed.floorTitles ?? {}) }
     const titleIds = structuredClone(parsed.floorTitleIds ?? {})
@@ -226,7 +229,7 @@ export function buildViewEditorModels(
     const model: ExportViewModel = {
       viewId: view.id,
       components,
-      originalComponents: structuredClone([...reconciled.original, ...existingComponents]),
+      originalComponents: structuredClone([...reconciled.original, ...existing.components]),
       componentsNeedRebuild: reconciled.needsRebuild,
       floorGroupsNeedRebuild: (parsed.unregisteredFloorItemIds?.length ?? 0) > 0,
       grid: getViewGridSettings(config, view.id),
