@@ -147,6 +147,97 @@ function validateExistingTag(
 
 }
 
+function validateMultiStateComponent(
+  items: Record<string, unknown>,
+  doc: XMLDocument,
+  normalNode: Element,
+  tags: Map<string, FloorTag> | Record<string, FloorTag>,
+  component: GeneratedComponent,
+  iconLibrary?: readonly IconLibraryEntry[],
+): void {
+  const bindings = component.multiStateBindings ?? []
+  if (!component.multiIconSetId || !component.normalIconId || bindings.length < 1) {
+    throw new Error(`元件「${component.label || component.shapeId}」的多狀態圖示組設定不完整。`)
+  }
+  if (normalNode.localName !== 'image'
+      || normalNode.getAttribute('data-fuxa-icon-set-id') !== component.multiIconSetId
+      || normalNode.getAttribute('data-fuxa-state-key') !== 'normal'
+      || normalNode.getAttribute('data-fuxa-icon-id') !== component.normalIconId) {
+    throw new Error(`元件 ${component.shapeId} 的正常圖示未連結至正確的多狀態圖示組。`)
+  }
+  const iconSet = iconLibrary?.find((icon) =>
+    icon.type === 'multi-state' && icon.id === component.multiIconSetId)
+  if (iconLibrary && (!iconSet || iconSet.type !== 'multi-state'
+      || iconSet.normal.id !== component.normalIconId
+      || iconSet.states.length !== bindings.length
+      || iconSet.states.some((state, index) =>
+        state.key !== bindings[index]?.stateKey || state.asset.id !== bindings[index]?.iconId))) {
+    throw new Error(`元件「${component.label || component.shapeId}」引用的多狀態圖示組已變更或不存在。`)
+  }
+  const expectedStackIds = [
+    component.shapeId,
+    ...bindings.slice().reverse().map((binding) => binding.shapeId),
+  ]
+  const componentNamePrefix = `tc_${component.seq}`
+  const actualStackIds = Array.from(doc.getElementsByTagName('*'))
+    .filter((node) => node.parentNode === normalNode.parentNode
+      && node.getAttribute('data-fuxa-icon-set-id') === component.multiIconSetId
+      && (node.getAttribute('data-name') === componentNamePrefix
+        || node.getAttribute('data-name')?.startsWith(`${componentNamePrefix}_state_`)))
+    .map((node) => node.getAttribute('id') || '')
+  if (JSON.stringify(actualStackIds) !== JSON.stringify(expectedStackIds)) {
+    throw new Error(`元件「${component.label || component.shapeId}」的狀態圖層順序與優先順序不一致。`)
+  }
+  const normalItem = items[component.shapeId]
+  const normalProperty = tagProperty(normalItem)
+  if (normalProperty.variableId !== undefined
+      || !Array.isArray(normalProperty.actions)
+      || normalProperty.actions.length !== 0) {
+    throw new Error(`元件「${component.label || component.shapeId}」的預設／正常圖示不應有 Tag 顯示條件。`)
+  }
+  const bounds = ['x', 'y', 'width', 'height']
+  const parent = normalNode.parentNode
+  const seenTags = new Set<string>()
+  for (const [priority, binding] of bindings.entries()) {
+    if (!binding.tagId || !tagExists(tags, binding.tagId)) {
+      throw new Error(
+        `元件「${component.label || component.shapeId}」的狀態「${binding.stateKey}」尚未綁定有效 Tag。`,
+      )
+    }
+    if (seenTags.has(binding.tagId)) {
+      throw new Error(`元件「${component.label || component.shapeId}」不能在多個狀態重複使用同一 Tag。`)
+    }
+    seenTags.add(binding.tagId)
+    const tag = tagFor(tags, binding.tagId)
+    if (!tag || !isBooleanTag(tag)) {
+      throw new Error(
+        `元件「${component.label || component.shapeId}」的狀態「${binding.stateKey}」需要 Boolean Tag。`,
+      )
+    }
+    const node = findSvgElementById(doc, binding.shapeId)
+    const item = items[binding.shapeId]
+    if (!node || node.localName !== 'image'
+        || node.parentNode !== parent
+        || node.getAttribute('data-fuxa-icon-set-id') !== component.multiIconSetId
+        || node.getAttribute('data-fuxa-state-key') !== binding.stateKey
+        || node.getAttribute('data-fuxa-icon-id') !== binding.iconId
+        || node.getAttribute('data-fuxa-state-priority') !== String(priority)
+        || bounds.some((attribute) =>
+          node.getAttribute(attribute) !== normalNode.getAttribute(attribute))
+        || !isRecord(item)
+        || item.type !== 'svg-ext-shapes-select'
+        || tagProperty(item).variableId !== undefined
+        || !hasVisibilityRule(tagProperty(item).actions, binding.tagId, 1)) {
+      throw new Error(
+        `元件「${component.label || component.shapeId}」的狀態「${binding.stateKey}」圖示或可見條件未正確輸出。`,
+      )
+    }
+  }
+  if (component.tagId !== bindings[0]?.tagId) {
+    throw new Error(`元件「${component.label || component.shapeId}」的主要 Tag 與最高優先狀態不一致。`)
+  }
+}
+
 function validateManagedComponent(
   view: GeneratedView,
   items: Record<string, unknown>,
@@ -248,98 +339,6 @@ function validateManagedComponent(
       throw new Error(`元件 ${component.shapeId} 的顏色狀態未正確寫入。`)
     }
   }
-
-  function validateMultiStateComponent(
-    items: Record<string, unknown>,
-    doc: XMLDocument,
-    normalNode: Element,
-    tags: Map<string, FloorTag> | Record<string, FloorTag>,
-    component: GeneratedComponent,
-    iconLibrary?: readonly IconLibraryEntry[],
-  ): void {
-    const bindings = component.multiStateBindings ?? []
-    if (!component.multiIconSetId || !component.normalIconId || bindings.length < 1) {
-      throw new Error(`元件「${component.label || component.shapeId}」的多狀態圖示組設定不完整。`)
-    }
-    if (normalNode.localName !== 'image'
-        || normalNode.getAttribute('data-fuxa-icon-set-id') !== component.multiIconSetId
-        || normalNode.getAttribute('data-fuxa-state-key') !== 'normal'
-        || normalNode.getAttribute('data-fuxa-icon-id') !== component.normalIconId) {
-      throw new Error(`元件 ${component.shapeId} 的正常圖示未連結至正確的多狀態圖示組。`)
-    }
-    const iconSet = iconLibrary?.find((icon) =>
-      icon.type === 'multi-state' && icon.id === component.multiIconSetId)
-    if (iconLibrary && (!iconSet || iconSet.type !== 'multi-state'
-        || iconSet.normal.id !== component.normalIconId
-        || iconSet.states.length !== bindings.length
-        || iconSet.states.some((state, index) =>
-          state.key !== bindings[index]?.stateKey || state.asset.id !== bindings[index]?.iconId))) {
-      throw new Error(`元件「${component.label || component.shapeId}」引用的多狀態圖示組已變更或不存在。`)
-    }
-    const expectedStackIds = [
-      component.shapeId,
-      ...bindings.slice().reverse().map((binding) => binding.shapeId),
-    ]
-    const componentNamePrefix = `tc_${component.seq}`
-    const actualStackIds = Array.from(doc.getElementsByTagName('*'))
-      .filter((node) => node.parentNode === normalNode.parentNode
-        && node.getAttribute('data-fuxa-icon-set-id') === component.multiIconSetId
-        && (node.getAttribute('data-name') === componentNamePrefix
-          || node.getAttribute('data-name')?.startsWith(`${componentNamePrefix}_state_`)))
-      .map((node) => node.getAttribute('id') || '')
-    if (JSON.stringify(actualStackIds) !== JSON.stringify(expectedStackIds)) {
-      throw new Error(`元件「${component.label || component.shapeId}」的狀態圖層順序與優先順序不一致。`)
-    }
-    const normalItem = items[component.shapeId]
-    const normalProperty = tagProperty(normalItem)
-    if (normalProperty.variableId !== undefined
-        || !Array.isArray(normalProperty.actions)
-        || normalProperty.actions.length !== 0) {
-      throw new Error(`元件「${component.label || component.shapeId}」的預設／正常圖示不應有 Tag 顯示條件。`)
-    }
-    const bounds = ['x', 'y', 'width', 'height']
-    const parent = normalNode.parentNode
-    const seenTags = new Set<string>()
-    for (const [priority, binding] of bindings.entries()) {
-      if (!binding.tagId || !tagExists(tags, binding.tagId)) {
-        throw new Error(
-          `元件「${component.label || component.shapeId}」的狀態「${binding.stateKey}」尚未綁定有效 Tag。`,
-        )
-      }
-      if (seenTags.has(binding.tagId)) {
-        throw new Error(`元件「${component.label || component.shapeId}」不能在多個狀態重複使用同一 Tag。`)
-      }
-      seenTags.add(binding.tagId)
-      const tag = tagFor(tags, binding.tagId)
-      if (!tag || !isBooleanTag(tag)) {
-        throw new Error(
-          `元件「${component.label || component.shapeId}」的狀態「${binding.stateKey}」需要 Boolean Tag。`,
-        )
-      }
-      const node = findSvgElementById(doc, binding.shapeId)
-      const item = items[binding.shapeId]
-      if (!node || node.localName !== 'image'
-          || node.parentNode !== parent
-          || node.getAttribute('data-fuxa-icon-set-id') !== component.multiIconSetId
-          || node.getAttribute('data-fuxa-state-key') !== binding.stateKey
-          || node.getAttribute('data-fuxa-icon-id') !== binding.iconId
-          || node.getAttribute('data-fuxa-state-priority') !== String(priority)
-          || bounds.some((attribute) =>
-            node.getAttribute(attribute) !== normalNode.getAttribute(attribute))
-          || !isRecord(item)
-          || item.type !== 'svg-ext-shapes-select'
-          || tagProperty(item).variableId !== undefined
-          || !hasVisibilityRule(tagProperty(item).actions, binding.tagId, 1)) {
-        throw new Error(
-          `元件「${component.label || component.shapeId}」的狀態「${binding.stateKey}」圖示或可見條件未正確輸出。`,
-        )
-      }
-    }
-    if (component.tagId !== bindings[0]?.tagId) {
-      throw new Error(`元件「${component.label || component.shapeId}」的主要 Tag 與最高優先狀態不一致。`)
-    }
-  }
-
 }
 
 function validateFloorArtifacts(
@@ -395,7 +394,6 @@ function validateFloorArtifacts(
 }
 
 function validateDeletedComponents(
-  view: GeneratedView,
   items: Record<string, unknown>,
   doc: XMLDocument,
   model: GeneratedViewModel,
@@ -425,7 +423,6 @@ function validateDeletedComponents(
       throw new Error(`已刪除的元件 ${original.shapeId} 仍留在輸出配置中。`)
     }
   }
-  void view
 }
 
 export function validateGeneratedView(
@@ -458,7 +455,7 @@ export function validateGeneratedView(
     validateManagedComponent(view, items, doc, options.tags, component, expectedShape, options.iconLibrary)
   }
   validateFloorArtifacts(view, items, doc, model, layout.sections)
-  validateDeletedComponents(view, items, doc, model)
+  validateDeletedComponents(items, doc, model)
   return doc
 }
 

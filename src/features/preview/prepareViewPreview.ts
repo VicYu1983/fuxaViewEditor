@@ -33,6 +33,19 @@ function dimension(value: unknown, fallback: number): number {
     : fallback
 }
 
+function readCanvasSize(view: Record<string, unknown>): {
+  profile: Record<string, unknown>
+  width: number
+  height: number
+} {
+  const profile = isRecord(view.profile) ? view.profile : {}
+  return {
+    profile,
+    width: dimension(profile.width, 1024),
+    height: dimension(profile.height, 768),
+  }
+}
+
 export function layoutExceedsCanvas(
   layout: ReturnType<typeof layoutFloorComponents>,
   width: number,
@@ -77,9 +90,7 @@ export function prepareViewPreview(
   if (model) {
     const tags = buildTagIndex(config)
     const frame = getFloorGroupFrameSettings(config)
-    const profile = isRecord(view.profile) ? view.profile : {}
-    const width = dimension(profile.width, 1024)
-    const height = dimension(profile.height, 768)
+    const { profile, width, height } = readCanvasSize(view)
     const layout = layoutFloorViewComponents(
       model,
       tags,
@@ -116,9 +127,7 @@ export function prepareViewPreview(
   }
   sanitizePreview(doc)
 
-  const profile = isRecord(view.profile) ? view.profile : {}
-  const width = dimension(profile.width, 1024)
-  const height = dimension(profile.height, 768)
+  const { profile, width, height } = readCanvasSize(view)
   const root = doc.documentElement
   root.setAttribute('viewBox', `0 0 ${width} ${height}`)
   root.setAttribute('width', String(width))

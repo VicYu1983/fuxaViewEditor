@@ -91,31 +91,58 @@ export function selectedComponentGraphic(
   return component.template || 'rect'
 }
 
+type GraphicField =
+  | 'iconId'
+  | 'normalIconId'
+  | 'alarmIconId'
+  | 'invertIconState'
+  | 'alarmShapeId'
+  | 'multiIconSetId'
+  | 'multiStateBindings'
+
+const SHAPE_FIELDS: readonly GraphicField[] = [
+  'iconId',
+  'normalIconId',
+  'alarmIconId',
+  'invertIconState',
+  'alarmShapeId',
+  'multiIconSetId',
+  'multiStateBindings',
+]
+
+const SINGLE_ICON_FIELDS: readonly GraphicField[] = SHAPE_FIELDS.filter(
+  (field) => field !== 'iconId',
+)
+
+function withoutGraphicFields(
+  component: GeneratedComponent,
+  fields: readonly GraphicField[],
+): GeneratedComponent {
+  const next = { ...component }
+  for (const field of fields) delete next[field]
+  return next
+}
+
 export function updateComponentGraphic(
   component: GeneratedComponent,
   value: string,
   icons: readonly IconLibraryEntry[],
   createAlarmShapeId: () => string,
 ): GeneratedComponent {
-  const next = { ...component }
   if (value.startsWith('icon:')) {
     const iconId = value.slice('icon:'.length)
     const icon = icons.find((candidate) =>
       (candidate.type === undefined || candidate.type === 'single') && candidate.id === iconId)
     if (!icon) {
-      if (component.template === 'icon' && component.iconId === iconId) return next
+      if (component.template === 'icon' && component.iconId === iconId) return { ...component }
       throw new Error('找不到所選的一般圖示。')
     }
-    if (component.template === 'icon' && component.iconId === iconId) return next
-    next.template = 'icon'
-    next.iconId = iconId
-    delete next.normalIconId
-    delete next.alarmIconId
-    delete next.invertIconState
-    delete next.alarmShapeId
-    delete next.multiIconSetId
-    delete next.multiStateBindings
-    return next
+    if (component.template === 'icon' && component.iconId === iconId) return { ...component }
+    return {
+      ...withoutGraphicFields(component, SINGLE_ICON_FIELDS),
+      template: 'icon',
+      iconId,
+    }
   }
 
   if (value.startsWith('pair:')) {
@@ -129,15 +156,14 @@ export function updateComponentGraphic(
     if (!normalIconId || !alarmIconId) throw new Error('找不到所選的正常／告警圖示組。')
     if (component.template === 'icon-pair'
         && component.normalIconId === normalIconId
-        && component.alarmIconId === alarmIconId) return next
-    next.template = 'icon-pair'
-    next.normalIconId = normalIconId
-    next.alarmIconId = alarmIconId
-    next.alarmShapeId = component.alarmShapeId || createAlarmShapeId()
-    delete next.iconId
-    delete next.multiIconSetId
-    delete next.multiStateBindings
-    return next
+        && component.alarmIconId === alarmIconId) return { ...component }
+    return {
+      ...withoutGraphicFields(component, ['iconId', 'multiIconSetId', 'multiStateBindings']),
+      template: 'icon-pair',
+      normalIconId,
+      alarmIconId,
+      alarmShapeId: component.alarmShapeId || createAlarmShapeId(),
+    }
   }
 
   if (value.startsWith('multi:')) {
@@ -145,41 +171,43 @@ export function updateComponentGraphic(
     const iconSet = icons.find((candidate) =>
       candidate.type === 'multi-state' && candidate.id === iconSetId)
     if (!iconSet || iconSet.type !== 'multi-state') {
-      if (component.template === 'icon-multi' && component.multiIconSetId === iconSetId) return next
+      if (component.template === 'icon-multi' && component.multiIconSetId === iconSetId) {
+        return { ...component }
+      }
       throw new Error('找不到所選的多狀態圖示組。')
     }
-    if (component.template === 'icon-multi' && component.multiIconSetId === iconSetId) return next
+    if (component.template === 'icon-multi' && component.multiIconSetId === iconSetId) {
+      return { ...component }
+    }
     const bindings: MultiStateBinding[] = iconSet.states.map((state, index) => ({
       stateKey: state.key,
       iconId: state.asset.id,
       tagId: index === 0 ? component.tagId : '',
       shapeId: createAlarmShapeId(),
     }))
-    next.template = 'icon-multi'
-    next.multiIconSetId = iconSet.id
-    next.normalIconId = iconSet.normal.id
-    next.multiStateBindings = bindings
-    next.tagId = bindings[0]?.tagId ?? ''
-    next.shapeInnerIds = []
-    delete next.iconId
-    delete next.alarmIconId
-    delete next.invertIconState
-    delete next.alarmShapeId
-    return next
+    return {
+      ...withoutGraphicFields(component, [
+        'iconId',
+        'alarmIconId',
+        'invertIconState',
+        'alarmShapeId',
+      ]),
+      template: 'icon-multi',
+      multiIconSetId: iconSet.id,
+      normalIconId: iconSet.normal.id,
+      multiStateBindings: bindings,
+      tagId: bindings[0]?.tagId ?? '',
+      shapeInnerIds: [],
+    }
   }
 
-  if (value === 'switch' && component.template === 'switch') return next
+  if (value === 'switch' && component.template === 'switch') return { ...component }
   if (value !== 'rect' && value !== 'cylinder') {
     throw new Error('所選圖形無效。')
   }
-  if (component.template === value) return next
-  next.template = value
-  delete next.iconId
-  delete next.normalIconId
-  delete next.alarmIconId
-  delete next.invertIconState
-  delete next.alarmShapeId
-  delete next.multiIconSetId
-  delete next.multiStateBindings
-  return next
+  if (component.template === value) return { ...component }
+  return {
+    ...withoutGraphicFields(component, SHAPE_FIELDS),
+    template: value,
+  }
 }

@@ -1,14 +1,15 @@
 import type { IconLibraryEntry } from '../icons/iconLibrary'
 import { isBooleanTag, isCoilTag, type IndexedTag } from '../tags/index'
 import {
-  getAutoViewIconType,
   matchAutoViewIcon,
   normalizeAutoViewText,
+  type AutoViewIconMatch,
 } from './autoViewIconMatching'
 import {
   buildStateMatchers,
   parseTagState,
   type AutoViewStateGroup,
+  type StateMatcher,
 } from './autoViewStateMapping'
 
 export const AUTO_VIEW_ICON_AUTO = 'auto'
@@ -189,6 +190,165 @@ function buildMultiBindings(
   return { bindings, missing, usedTagIds }
 }
 
+interface DeviceGroup {
+  base: string
+  entries: DeviceEntry[]
+}
+
+interface PlannedDeviceComponents {
+  components: AutoViewPlannedComponent[]
+  warnings: string[]
+  stateTagsMissing: boolean
+}
+
+function groupTagEntries(
+  tags: readonly IndexedTag[],
+  stateMapping: readonly AutoViewStateGroup[],
+  stateMatchers: readonly StateMatcher[],
+): Map<string, DeviceGroup> {
+  return tags.reduce<Map<string, DeviceGroup>>((groups, tag) => {
+    const parsed = parseTagState(tag.name, stateMapping, stateMatchers)
+    const base = parsed.base || tag.name
+    const groupKey = normalizeAutoViewText(base) || tag.id
+    const group = groups.get(groupKey) ?? { base, entries: [] }
+    const entry: DeviceEntry = {
+      tag,
+      ...(parsed.state === undefined ? {} : { state: parsed.state }),
+      normallyClosed: parsed.normallyClosed,
+      base,
+    }
+    groups.set(groupKey, { base: group.base, entries: [...group.entries, entry] })
+    return groups
+  }, new Map())
+}
+
+function selectIcon(
+  overrideValue: string,
+  autoMatch: AutoViewIconMatch | undefined,
+  icons: readonly IconLibraryEntry[],
+): { selectedIcon?: IconLibraryEntry; missingOverride: boolean } {
+  const selectedIcon = overrideValue === AUTO_VIEW_ICON_AUTO
+    ? autoMatch?.icon
+    : overrideValue === AUTO_VIEW_ICON_NONE
+      ? undefined
+      : overrideValue.startsWith(AUTO_VIEW_ICON_ENTRY_PREFIX)
+        ? icons.find((icon) => (
+          icon.id === overrideValue.slice(AUTO_VIEW_ICON_ENTRY_PREFIX.length)
+        ))
+        : undefined
+  const missingOverride = overrideValue !== AUTO_VIEW_ICON_AUTO
+    && overrideValue !== AUTO_VIEW_ICON_NONE
+    && !selectedIcon
+  return { selectedIcon, missingOverride }
+}
+
+function planSingleEntry(
+  base: string,
+  entry: DeviceEntry,
+  selectedIcon: IconLibraryEntry | undefined,
+  coilSwitchEnabled: boolean,
+): PlannedDeviceComponents {
+  const fallback = fallbackComponent(entry.tag, coilSwitchEnabled)
+  if (!selectedIcon) {
+    return {
+      components: [fallback],
+      warnings: entry.state !== undefined
+        ? ['找不到對應的圖示組，改用開關／矩形。']
+        : [],
+      stateTagsMissing: false,
+    }
+  }
+  if (selectedIcon.type === 'pair') {
+    return {
+      components: [pairComponent(entry.tag, selectedIcon, shouldInvertPair(entry))],
+      warnings: [],
+      stateTagsMissing: false,
+    }
+  }
+  if (selectedIcon.type === 'multi-state') {
+    const { bindings, missing } = buildMultiBindings(selectedIcon, [entry])
+    if (missing.length === 0 && bindings.length === selectedIcon.states.length) {
+      return {
+        components: [multiComponent(base, selectedIcon, bindings)],
+        warnings: [],
+        stateTagsMissing: false,
+      }
+    }
+    return {
+      components: [fallback],
+      warnings: [`缺少狀態 Tag：${missing.join('、')}，改用開關／矩形。`],
+      stateTagsMissing: true,
+    }
+  }
+  return {
+    components: [singleIconComponent(entry.tag, selectedIcon, selectedIcon.id)],
+    warnings: [],
+    stateTagsMissing: false,
+  }
+}
+
+function planStateEntries(
+  base: string,
+  stateEntries: readonly DeviceEntry[],
+  plainEntries: readonly DeviceEntry[],
+  selectedIcon: IconLibraryEntry | undefined,
+  coilSwitchEnabled: boolean,
+): PlannedDeviceComponents {
+  const fallbacks = (entries: readonly DeviceEntry[]) =>
+    entries.map((entry) => fallbackComponent(entry.tag, coilSwitchEnabled))
+  if (selectedIcon?.type === 'multi-state') {
+    const multiIcon = selectedIcon
+    const { bindings, missing, usedTagIds } = buildMultiBindings(multiIcon, stateEntries)
+    if (missing.length === 0 && bindings.length === multiIcon.states.length) {
+      const unusedEntries = stateEntries.filter((entry) => !usedTagIds.has(entry.tag.id))
+      return {
+        components: [
+          multiComponent(base, multiIcon, bindings),
+          ...fallbacks(unusedEntries),
+          ...fallbacks(plainEntries),
+        ],
+        warnings: unusedEntries.map((entry) => (
+          `狀態「${entry.state}」不在圖示組「${multiIcon.name}」中，另建元件。`
+        )),
+        stateTagsMissing: false,
+      }
+    }
+    return {
+      components: [...fallbacks(stateEntries), ...fallbacks(plainEntries)],
+      warnings: [`缺少狀態 Tag：${missing.join('、')}，改用開關／矩形。`],
+      stateTagsMissing: true,
+    }
+  }
+  return {
+    components: [...fallbacks(stateEntries), ...fallbacks(plainEntries)],
+    warnings: [selectedIcon
+      ? `圖示組「${selectedIcon.name}」無法對應多個狀態 Tag，改用開關／矩形。`
+      : '找不到對應的圖示組，改用開關／矩形。'],
+    stateTagsMissing: false,
+  }
+}
+
+function planComponents(
+  group: DeviceGroup,
+  selectedIcon: IconLibraryEntry | undefined,
+  coilSwitchEnabled: boolean,
+): PlannedDeviceComponents {
+  if (group.entries.length === 1) {
+    const entry = group.entries[0]
+    if (entry) return planSingleEntry(group.base, entry, selectedIcon, coilSwitchEnabled)
+  }
+  const stateEntries = group.entries.filter((entry) => entry.state !== undefined)
+  const plainEntries = group.entries.filter((entry) => entry.state === undefined)
+  if (stateEntries.length > 0) {
+    return planStateEntries(group.base, stateEntries, plainEntries, selectedIcon, coilSwitchEnabled)
+  }
+  return {
+    components: group.entries.map((entry) => fallbackComponent(entry.tag, coilSwitchEnabled)),
+    warnings: ['多個 Tag 但沒有可辨識的狀態，未建立多狀態元件。'],
+    stateTagsMissing: false,
+  }
+}
+
 interface BuildPlansOptions {
   tags: readonly IndexedTag[]
   viewKey: string
@@ -206,22 +366,8 @@ export function buildAutoViewComponentPlans({
   coilSwitchEnabled,
   iconOverrides = {},
 }: BuildPlansOptions): AutoViewDevicePlan[] {
-  const groups = new Map<string, { base: string; entries: DeviceEntry[] }>()
   const stateMatchers = buildStateMatchers(stateMapping)
-
-  for (const tag of tags) {
-    const parsed = parseTagState(tag.name, stateMapping, stateMatchers)
-    const base = parsed.base || tag.name
-    const groupKey = normalizeAutoViewText(base) || tag.id
-    const group = groups.get(groupKey) ?? { base, entries: [] }
-    group.entries.push({
-      tag,
-      ...(parsed.state === undefined ? {} : { state: parsed.state }),
-      normallyClosed: parsed.normallyClosed,
-      base,
-    })
-    groups.set(groupKey, group)
-  }
+  const groups = groupTagEntries(tags, stateMapping, stateMatchers)
 
   return Array.from(groups.values(), (group) => {
     const key = autoViewDeviceKey(viewKey, group.base)
@@ -230,97 +376,11 @@ export function buildAutoViewComponentPlans({
         .map((entry) => matchAutoViewIcon(entry.tag.name, icons, stateMapping, stateMatchers))
         .find((match) => match !== undefined)
     const overrideValue = iconOverrides[key] ?? AUTO_VIEW_ICON_AUTO
-    const selectedIcon = overrideValue === AUTO_VIEW_ICON_AUTO
-      ? autoMatch?.icon
-      : overrideValue === AUTO_VIEW_ICON_NONE
-        ? undefined
-        : overrideValue.startsWith(AUTO_VIEW_ICON_ENTRY_PREFIX)
-          ? icons.find((icon) => (
-            icon.id === overrideValue.slice(AUTO_VIEW_ICON_ENTRY_PREFIX.length)
-          ))
-          : undefined
-
-    const components: AutoViewPlannedComponent[] = []
-    const warnings: string[] = []
-    let stateTagsMissing = false
-    if (overrideValue !== AUTO_VIEW_ICON_AUTO
-        && overrideValue !== AUTO_VIEW_ICON_NONE
-        && !selectedIcon) {
-      warnings.push('手動選擇的圖示組已不存在，改用自動判斷。')
-    }
-
-    const stateEntries = group.entries.filter((entry) => entry.state !== undefined)
-    const plainEntries = group.entries.filter((entry) => entry.state === undefined)
-    const iconType = selectedIcon ? getAutoViewIconType(selectedIcon) : undefined
-
-    if (group.entries.length === 1) {
-      const entry = group.entries[0]!
-      let planned = false
-      if (selectedIcon && iconType === 'pair') {
-        components.push(pairComponent(
-          entry.tag,
-          selectedIcon as IconLibraryEntry & { type: 'pair' },
-          shouldInvertPair(entry),
-        ))
-        planned = true
-      } else if (selectedIcon && iconType === 'single') {
-        components.push(singleIconComponent(entry.tag, selectedIcon, selectedIcon.id))
-        planned = true
-      } else if (selectedIcon && iconType === 'multi') {
-        const multiIcon = selectedIcon as IconLibraryEntry & { type: 'multi-state' }
-        const { bindings, missing } = buildMultiBindings(multiIcon, [entry])
-        if (missing.length === 0 && bindings.length === multiIcon.states.length) {
-          components.push(multiComponent(group.base, multiIcon, bindings))
-          planned = true
-        } else {
-          stateTagsMissing = true
-          warnings.push(`缺少狀態 Tag：${missing.join('、')}，改用開關／矩形。`)
-        }
-      } else if (!selectedIcon && entry.state !== undefined) {
-        warnings.push('找不到對應的圖示組，改用開關／矩形。')
-      }
-
-      if (!planned) components.push(fallbackComponent(entry.tag, coilSwitchEnabled))
-    } else if (stateEntries.length > 0 && iconType === 'multi') {
-      const multiIcon = selectedIcon as IconLibraryEntry & { type: 'multi-state' }
-      const { bindings, missing, usedTagIds } = buildMultiBindings(multiIcon, stateEntries)
-      if (missing.length === 0 && bindings.length === multiIcon.states.length) {
-        components.push(multiComponent(group.base, multiIcon, bindings))
-        for (const entry of stateEntries) {
-          if (usedTagIds.has(entry.tag.id)) continue
-          warnings.push(`狀態「${entry.state}」不在圖示組「${multiIcon.name}」中，另建元件。`)
-          components.push(fallbackComponent(entry.tag, coilSwitchEnabled))
-        }
-      } else {
-        stateTagsMissing = true
-        warnings.push(`缺少狀態 Tag：${missing.join('、')}，改用開關／矩形。`)
-        for (const entry of stateEntries) {
-          components.push(fallbackComponent(entry.tag, coilSwitchEnabled))
-        }
-      }
-      for (const entry of plainEntries) {
-        components.push(fallbackComponent(entry.tag, coilSwitchEnabled))
-      }
-    } else if (stateEntries.length > 0) {
-      if (selectedIcon) {
-        warnings.push(
-          `圖示組「${selectedIcon.name}」無法對應多個狀態 Tag，改用開關／矩形。`,
-        )
-      } else {
-        warnings.push('找不到對應的圖示組，改用開關／矩形。')
-      }
-      for (const entry of stateEntries) {
-        components.push(fallbackComponent(entry.tag, coilSwitchEnabled))
-      }
-      for (const entry of plainEntries) {
-        components.push(fallbackComponent(entry.tag, coilSwitchEnabled))
-      }
-    } else {
-      warnings.push('多個 Tag 但沒有可辨識的狀態，未建立多狀態元件。')
-      for (const entry of group.entries) {
-        components.push(fallbackComponent(entry.tag, coilSwitchEnabled))
-      }
-    }
+    const { selectedIcon, missingOverride } = selectIcon(overrideValue, autoMatch, icons)
+    const planned = planComponents(group, selectedIcon, coilSwitchEnabled)
+    const warnings = missingOverride
+      ? ['手動選擇的圖示組已不存在，改用自動判斷。', ...planned.warnings]
+      : planned.warnings
 
     return {
       key,
@@ -331,8 +391,8 @@ export function buildAutoViewComponentPlans({
       ...(autoMatch?.icon.name ? { autoIconName: autoMatch.icon.name } : {}),
       overrideValue,
       iconId: selectedIcon?.id ?? '',
-      ...(stateTagsMissing ? { stateTagsMissing: true } : {}),
-      components,
+      ...(planned.stateTagsMissing ? { stateTagsMissing: true } : {}),
+      components: planned.components,
       warnings,
     } satisfies AutoViewDevicePlan
   })

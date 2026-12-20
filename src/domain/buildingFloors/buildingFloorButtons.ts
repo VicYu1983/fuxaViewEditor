@@ -361,6 +361,19 @@ function removeButtons(
   }
 }
 
+function allocateUniqueButtonId(
+  allocateId: (prefix: string) => string,
+  isUsable: (id: string) => boolean,
+  previousId: string | undefined,
+): string {
+  if (previousId?.startsWith(BUTTON_ID_PREFIX) && isUsable(previousId)) return previousId
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const candidate = allocateId('HXB')
+    if (isUsable(candidate)) return candidate
+  }
+  return ''
+}
+
 function appendFloorButtons(
   view: BuildingFloorViewRecord,
   doc: XMLDocument,
@@ -382,14 +395,11 @@ function appendFloorButtons(
 
   const buttonIds: Record<string, string> = {}
   floors.forEach((floor, index) => {
-    const previousId = previousButtonIds[floor.id]
-    let buttonId = previousId?.startsWith(BUTTON_ID_PREFIX) && isUsable(previousId)
-      ? previousId
-      : ''
-    for (let attempt = 0; !buttonId && attempt < 5; attempt += 1) {
-      const candidate = allocateId('HXB')
-      if (isUsable(candidate)) buttonId = candidate
-    }
+    const buttonId = allocateUniqueButtonId(
+      allocateId,
+      isUsable,
+      previousButtonIds[floor.id],
+    )
     if (!buttonId) throw new Error(`無法為 View「${view.name}」的樓層按鈕產生唯一 ID。`)
     const ids = innerIds(buttonId)
     for (const id of [buttonId, ...Object.values(ids)]) takenIds.add(id)

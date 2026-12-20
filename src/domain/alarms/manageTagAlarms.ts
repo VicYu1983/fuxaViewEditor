@@ -104,6 +104,69 @@ export function setTagAlarmClosed(
   return { config, updated: true }
 }
 
+interface LevelTextUpdate {
+  changed: boolean
+  actionLevel?: TagAlarmLevel
+  actionMin: number
+  actionMax: number
+}
+
+function updateLevelTexts(alarm: Record<string, unknown>, text: string): LevelTextUpdate {
+  return TAG_ALARM_LEVELS.reduce<LevelTextUpdate>((state, level) => {
+    const setting = alarm[level]
+    if (!isRecord(setting) || setting.enabled !== true) return state
+    const next = state.actionLevel === undefined
+      ? {
+        ...state,
+        actionLevel: level,
+        actionMin: typeof setting.min === 'number' ? setting.min : 1,
+        actionMax: typeof setting.max === 'number' ? setting.max : 1,
+      }
+      : state
+    if (setting.text === text) return next
+    setting.text = text
+    return { ...next, changed: true }
+  }, { changed: false, actionMin: 1, actionMax: 1 })
+}
+
+function ensureToastMessageAction(
+  alarm: Record<string, unknown>,
+  text: string,
+  actionLevel: TagAlarmLevel,
+  actionMin: number,
+  actionMax: number,
+): { changed: boolean; added: boolean } {
+  const previousActions = isRecord(alarm.actions) ? alarm.actions : {}
+  const previousValues = Array.isArray(previousActions.values) ? previousActions.values : []
+  let changed = false
+  let hasToastMessage = false
+  for (const action of previousValues) {
+    if (!isRecord(action) || action.type !== 'toastMessage') continue
+    hasToastMessage = true
+    if (action.actparam === text) continue
+    action.actparam = text
+    changed = true
+  }
+  if (hasToastMessage) return { changed, added: false }
+  alarm.actions = {
+    ...previousActions,
+    enabled: true,
+    values: [
+      ...previousValues,
+      {
+        min: actionMin,
+        max: actionMax,
+        type: 'toastMessage',
+        actparam: text,
+        actoptions: { type: ALARM_LEVEL_MESSAGE_TYPES[actionLevel] },
+        checkdelay: 1,
+        timedelay: 0,
+      },
+    ],
+  }
+  return { changed: true, added: true }
+}
+
 export function updateExistingTagAlarmTexts(
   source: FuxaConfig,
   tagNames: ReadonlyMap<string, string>,
@@ -114,66 +177,31 @@ export function updateExistingTagAlarmTexts(
   }
   if (!Array.isArray(config.alarms)) return { config, updated: 0, toastMessagesAdded: 0 }
 
-  let updated = 0
-  let toastMessagesAdded = 0
-  for (const alarm of config.alarms) {
-    const alarmTag = alarmTagId(alarm)
-    if (!alarmTag) continue
-    const tagName = tagNames.get(alarmTag)?.trim()
-    if (!tagName || !isRecord(alarm)) continue
-
-    let changed = false
-    const text = tagName
-    let actionLevel: TagAlarmLevel | undefined
-    let actionMin = 1
-    let actionMax = 1
-    for (const level of TAG_ALARM_LEVELS) {
-      const setting = alarm[level]
-      if (!isRecord(setting) || setting.enabled !== true) continue
-      if (actionLevel === undefined) {
-        actionLevel = level
-        actionMin = typeof setting.min === 'number' ? setting.min : 1
-        actionMax = typeof setting.max === 'number' ? setting.max : 1
+  const outcomes = config.alarms
+    .map((alarm) => {
+      const alarmTag = alarmTagId(alarm)
+      if (!alarmTag) return undefined
+      const tagName = tagNames.get(alarmTag)?.trim()
+      if (!tagName || !isRecord(alarm)) return undefined
+      const levelUpdate = updateLevelTexts(alarm, tagName)
+      if (levelUpdate.actionLevel === undefined) {
+        return levelUpdate.changed ? { added: false } : undefined
       }
-      if (setting.text === text) continue
-      setting.text = text
-      changed = true
-    }
-    if (actionLevel !== undefined) {
-      const previousActions = isRecord(alarm.actions) ? alarm.actions : {}
-      const previousValues = Array.isArray(previousActions.values) ? previousActions.values : []
-      let hasToastMessage = false
-      for (const action of previousValues) {
-        if (!isRecord(action) || action.type !== 'toastMessage') continue
-        hasToastMessage = true
-        if (action.actparam === text) continue
-        action.actparam = text
-        changed = true
-      }
-      if (!hasToastMessage) {
-        alarm.actions = {
-          ...previousActions,
-          enabled: true,
-          values: [
-            ...previousValues,
-            {
-              min: actionMin,
-              max: actionMax,
-              type: 'toastMessage',
-              actparam: text,
-              actoptions: { type: ALARM_LEVEL_MESSAGE_TYPES[actionLevel] },
-              checkdelay: 1,
-              timedelay: 0,
-            },
-          ],
-        }
-        toastMessagesAdded += 1
-        changed = true
-      }
-    }
-    if (changed) updated += 1
+      const toast = ensureToastMessageAction(
+        alarm,
+        tagName,
+        levelUpdate.actionLevel,
+        levelUpdate.actionMin,
+        levelUpdate.actionMax,
+      )
+      return levelUpdate.changed || toast.changed ? { added: toast.added } : undefined
+    })
+    .filter((outcome): outcome is { added: boolean } => outcome !== undefined)
+  return {
+    config,
+    updated: outcomes.length,
+    toastMessagesAdded: outcomes.filter((outcome) => outcome.added).length,
   }
-  return { config, updated, toastMessagesAdded }
 }
 
 const ALARM_LEVEL_DEFAULTS: Record<TagAlarmLevel, Record<string, unknown>> = {
