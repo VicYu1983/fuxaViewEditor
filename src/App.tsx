@@ -207,6 +207,45 @@ function getSelectedView(
   return views.find((view) => (view.id || view.key) === selectedViewId) ?? views[0]
 }
 
+const EMPTY_DEVICE_FORM_VALUES: ModbusDeviceFormValues = {
+  name: '',
+  address: '127.0.0.1:502',
+  addressCount: 0,
+  slaveid: 1,
+  enabled: true,
+  polling: 200,
+}
+
+function resolveProjectName(rawName: unknown, fallback: string): string {
+  return typeof rawName === 'string' && rawName.trim()
+    ? normalizeProjectName(rawName)
+    : fallback
+}
+
+function applyMultiStateIconChange(
+  models: Map<string, ExportViewModel>,
+  modifiedViewIds: ReadonlySet<string>,
+  iconSetId: string,
+  mapComponent: (component: GeneratedComponent) => GeneratedComponent,
+): { nextModels: Map<string, ExportViewModel>; modifiedIds: Set<string> } {
+  const modifiedIds = new Set(modifiedViewIds)
+  const nextModels = new Map<string, ExportViewModel>()
+  for (const [viewId, model] of models) {
+    const hasSet = model.components.some((component) =>
+      component.managed !== false && component.multiIconSetId === iconSetId)
+    if (hasSet) modifiedIds.add(viewId)
+    nextModels.set(viewId, {
+      ...model,
+      components: model.components.map((component) => (
+        component.managed === false || component.multiIconSetId !== iconSetId
+          ? component
+          : mapComponent(component)
+      )),
+    })
+  }
+  return { nextModels, modifiedIds }
+}
+
 function EditorWorkspace() {
   const {
     editor,
@@ -266,10 +305,7 @@ function EditorWorkspace() {
     messageApi,
     loadProject: async (parsed) => {
       await replaceWorkspace(parsed)
-      const configuredName = parsed.rawConfig.name
-      setProjectName(typeof configuredName === 'string' && configuredName.trim()
-        ? normalizeProjectName(configuredName)
-        : '新專案')
+      setProjectName(resolveProjectName(parsed.rawConfig.name, '新專案'))
     },
     buildSyncProject: () => {
       const prepared = prepareCurrentExport()
@@ -320,6 +356,13 @@ function EditorWorkspace() {
     () => config ? getSelectedView(config.views, selectedViewId) : undefined,
     [config, selectedViewId],
   )
+  const viewNameById = useMemo(() => new Map(
+    (config?.views ?? []).map((view) => [view.id || view.key, view.name] as const),
+  ), [config])
+
+  function reportError(action: string, error: unknown) {
+    messageApi.error(`${action}：${getErrorMessage(error)}`)
+  }
   const selectedModel = selectedView ? models.get(selectedView.id) : undefined
   const tags = useMemo(
     () => config ? [...buildTagIndex(config.rawConfig).values()] : [],
@@ -490,12 +533,10 @@ function EditorWorkspace() {
     try {
       const parsed = parseFuxaConfig(await file.text())
       await replaceWorkspace(parsed)
-      const configuredName = parsed.rawConfig.name
-      setProjectName(
-        typeof configuredName === 'string' && configuredName.trim()
-          ? normalizeProjectName(configuredName)
-          : normalizeProjectName(file.name) || '新專案',
-      )
+      setProjectName(resolveProjectName(
+        parsed.rawConfig.name,
+        normalizeProjectName(file.name) || '新專案',
+      ))
       messageApi.success(`已讀取 ${file.name}。`)
     } catch (error) {
       messageApi.error(`讀取 JSON 失敗：${getErrorMessage(error)}`)
@@ -579,8 +620,7 @@ function EditorWorkspace() {
         ? `已新增空白 View「${validation.name}」。`
         : `已將 View 名稱修改為「${validation.name}」。`)
     } catch (error) {
-      const detail = getErrorMessage(error)
-      messageApi.error(`View 操作失敗：${detail}`)
+      reportError('View 操作失敗', error)
     }
   }
 
@@ -632,8 +672,7 @@ function EditorWorkspace() {
           setSelectedViewId(fallbackId)
           messageApi.success('已刪除 View，並處理其起始頁／導覽引用。')
         } catch (error) {
-          const detail = getErrorMessage(error)
-          messageApi.error(`刪除 View 失敗：${detail}`)
+          reportError('刪除 View 失敗', error)
         }
       },
     })
@@ -725,26 +764,24 @@ function EditorWorkspace() {
     editView(viewId, { ...model, components: nextComponents })
   }
 
-  function openComponentMoveDialog(viewId: string, componentKey: string) {
+  function resolveMoveTargetView(excludeViewId: string) {
     const targetView = config
-      ? findEditableTargetView(config.views, viewId, models)
+      ? findEditableTargetView(config.views, excludeViewId, models)
       : undefined
-    if (!targetView) {
-      messageApi.info('沒有其他可編輯的 View 可移動元件。')
-      return
-    }
+    if (!targetView) messageApi.info('沒有其他可編輯的 View 可移動元件。')
+    return targetView
+  }
+
+  function openComponentMoveDialog(viewId: string, componentKey: string) {
+    const targetView = resolveMoveTargetView(viewId)
+    if (!targetView) return
     setComponentMoveSource({ viewId, componentKey })
     setComponentMoveTargetId(targetView.id || targetView.key)
   }
 
   function openBatchMoveDialog(viewId: string) {
-    const targetView = config
-      ? findEditableTargetView(config.views, viewId, models)
-      : undefined
-    if (!targetView) {
-      messageApi.info('沒有其他可編輯的 View 可移動元件。')
-      return
-    }
+    const targetView = resolveMoveTargetView(viewId)
+    if (!targetView) return
     setBatchMoveSelection(new Set())
     setComponentMoveTargetId(targetView.id || targetView.key)
     setBatchMoveDialogOpen(true)
@@ -770,8 +807,7 @@ function EditorWorkspace() {
     }
     replaceDocument(config, plan.models, plan.modifiedViewIds)
     setSelectedViewId(targetViewId)
-    const targetName = config.views.find((view) =>
-      (view.id || view.key) === targetViewId)?.name || targetViewId
+    const targetName = viewNameById.get(targetViewId) || targetViewId
     messageApi.success(`已將 ${plan.movedCount} 個元件移動至 View「${targetName}」。`)
     return true
   }
@@ -990,8 +1026,7 @@ function EditorWorkspace() {
       )
       return getNextAvailableAddress(result.config.devices[deviceId], memaddress)
     } catch (error) {
-      const detail = getErrorMessage(error)
-      messageApi.error(`批次建立 Tag 失敗：${detail}`)
+      reportError('批次建立 Tag 失敗', error)
       return null
     }
   }
@@ -1054,8 +1089,7 @@ function EditorWorkspace() {
       setDeviceManagerOpen(false)
       messageApi.success(`已加入 ${selectedTags.length} 筆 Tag 元件。`)
     } catch (error) {
-      const detail = getErrorMessage(error)
-      messageApi.error(`批次加入 Tag 失敗：${detail}`)
+      reportError('批次加入 Tag 失敗', error)
     }
   }
 
@@ -1071,14 +1105,7 @@ function EditorWorkspace() {
     } else {
       setDeviceManagerMode('create')
       setManagedDeviceId('')
-      deviceManagerForm.setFieldsValue({
-        name: '',
-        address: '127.0.0.1:502',
-        addressCount: 0,
-        slaveid: 1,
-        enabled: true,
-        polling: 200,
-      })
+      deviceManagerForm.setFieldsValue({ ...EMPTY_DEVICE_FORM_VALUES })
     }
     setDeviceManagerOpen(true)
   }
@@ -1125,8 +1152,7 @@ function EditorWorkspace() {
       messageApi.success(`已更新 Tag「${values.name.trim()}」。`)
       return true
     } catch (error) {
-      const detail = getErrorMessage(error)
-      messageApi.error(`Tag 更新失敗：${detail}`)
+      reportError('Tag 更新失敗', error)
       return false
     }
   }
@@ -1149,8 +1175,7 @@ function EditorWorkspace() {
       messageApi.success(`已移動 ${moved} 個 Tag${renameNote}。`)
       return true
     } catch (error) {
-      const detail = getErrorMessage(error)
-      messageApi.error(`Tag 移動失敗：${detail}`)
+      reportError('Tag 移動失敗', error)
       return false
     }
   }
@@ -1161,8 +1186,7 @@ function EditorWorkspace() {
     const readonlyReferences = referencedModels.flatMap(({ viewId, components }) => {
       const count = components.filter((component) => component.managed === false).length
       if (!count) return []
-      const view = config.views.find((candidate) => candidate.id === viewId)
-      return [`${view?.name || viewId} (${count} 個唯讀元件)`]
+      return [`${viewNameById.get(viewId) || viewId} (${count} 個唯讀元件)`]
     })
     if (readonlyReferences.length) {
       messageApi.error(
@@ -1201,8 +1225,7 @@ function EditorWorkspace() {
             + (managedReferenceCount ? `並移除 ${managedReferenceCount} 個相關元件。` : ''),
           )
         } catch (error) {
-          const detail = getErrorMessage(error)
-          messageApi.error(`Tag 刪除失敗：${detail}`)
+          reportError('Tag 刪除失敗', error)
         }
       },
     })
@@ -1215,8 +1238,7 @@ function EditorWorkspace() {
     const readonlyReferences = referencedModels.flatMap(({ viewId, components }) => {
       const count = components.filter((component) => component.managed === false).length
       if (!count) return []
-      const view = config.views.find((candidate) => candidate.id === viewId)
-      return [`${view?.name || viewId} (${count} 個唯讀元件)`]
+      return [`${viewNameById.get(viewId) || viewId} (${count} 個唯讀元件)`]
     })
     if (readonlyReferences.length) {
       messageApi.error(
@@ -1254,8 +1276,7 @@ function EditorWorkspace() {
             + (managedReferenceCount ? `並移除 ${managedReferenceCount} 個相關元件。` : ''),
           )
         } catch (error) {
-          const detail = getErrorMessage(error)
-          messageApi.error(`補位 Tag 移除失敗：${detail}`)
+          reportError('補位 Tag 移除失敗', error)
         }
       },
     })
@@ -1296,8 +1317,7 @@ function EditorWorkspace() {
         )
       }
     } catch (error) {
-      const detail = getErrorMessage(error)
-      messageApi.error(`設備儲存失敗：${detail}`)
+      reportError('設備儲存失敗', error)
     }
   }
 
@@ -1326,8 +1346,7 @@ function EditorWorkspace() {
         + (shifted.skippedInvalid ? ` ${shifted.skippedInvalid} 個無效 address 未變更。` : ''),
       )
     } catch (error) {
-      const detail = getErrorMessage(error)
-      messageApi.error(`位址調整已取消：${detail}`)
+      reportError('位址調整已取消', error)
     }
   }
 
@@ -1350,8 +1369,7 @@ function EditorWorkspace() {
       commitDocumentEdit(config, result.config)
       messageApi.success(`已建立 ${result.fill.created.length} 個補位 Tag。`)
     } catch (error) {
-      const detail = getErrorMessage(error)
-      messageApi.error(`Modbus 位址補位失敗：${detail}`)
+      reportError('Modbus 位址補位失敗', error)
     }
   }
 
@@ -1359,12 +1377,11 @@ function EditorWorkspace() {
     if (!config || !managedDevice || managedDeviceId === '0') return
     const linkedViews: string[] = []
     for (const [viewId, model] of models) {
-      const view = config.views.find((candidate) => candidate.id === viewId)
       const count = model.components.filter((component) => {
         const tag = tags.find((candidate) => candidate.id === component.tagId)
         return tag?.deviceId === managedDeviceId
       }).length
-      if (count) linkedViews.push(`View「${view?.name || viewId}」(${count} 個元件)`)
+      if (count) linkedViews.push(`View「${viewNameById.get(viewId) || viewId}」(${count} 個元件)`)
     }
     const warning = linkedViews.length
       ? `\n\n以下 View 使用此設備的 Tag，刪除後會留下無效 Tag 參照：\n${linkedViews.join('\n')}`
@@ -1391,8 +1408,7 @@ function EditorWorkspace() {
       }
       messageApi.success('已刪除設備及其系統連線 Tag。')
     } catch (error) {
-      const detail = getErrorMessage(error)
-      messageApi.error(`設備刪除失敗：${detail}`)
+      reportError('設備刪除失敗', error)
     }
   }
 
@@ -1407,8 +1423,7 @@ function EditorWorkspace() {
       commitDocumentEdit(config, result.config)
       messageApi.success(`已更新 ${result.changedCount} 個 Tag 的群組。`)
     } catch (error) {
-      const detail = getErrorMessage(error)
-      messageApi.error(`更新 Tag 群組失敗：${detail}`)
+      reportError('更新 Tag 群組失敗', error)
     }
   }
 
@@ -1423,8 +1438,7 @@ function EditorWorkspace() {
       commitDocumentEdit(config, result.config)
       messageApi.success(`已自動更新 ${result.changedCount} 個 Tag 的群組。`)
     } catch (error) {
-      const detail = getErrorMessage(error)
-      messageApi.error(`自動產生 Tag 群組失敗：${detail}`)
+      reportError('自動產生 Tag 群組失敗', error)
     }
   }
 
@@ -1687,31 +1701,23 @@ function EditorWorkspace() {
       if (!nextIcon || nextIcon.type !== 'multi-state') {
         throw new Error('找不到更新後的多狀態圖示組。')
       }
-      const modifiedIds = new Set(modifiedViewIds)
-      const nextModels = new Map<string, ExportViewModel>()
-      for (const [viewId, model] of models) {
-        const hasSet = model.components.some((component) =>
-          component.managed !== false && component.multiIconSetId === iconSetId)
-        if (hasSet) modifiedIds.add(viewId)
-        nextModels.set(viewId, {
-          ...model,
-          components: model.components.map((component) => {
-            if (component.managed === false || component.multiIconSetId !== iconSetId) {
-              return component
-            }
-            const bindings = component.multiStateBindings ?? []
-            const orderedBindings = nextIcon.states.flatMap((state) => {
-              const binding = bindings.find((candidate) => candidate.stateKey === state.key)
-              return binding ? [binding] : []
-            })
-            return {
-              ...component,
-              multiStateBindings: orderedBindings,
-              tagId: orderedBindings[0]?.tagId ?? '',
-            }
-          }),
-        })
-      }
+      const { nextModels, modifiedIds } = applyMultiStateIconChange(
+        models,
+        modifiedViewIds,
+        iconSetId,
+        (component) => {
+          const bindings = component.multiStateBindings ?? []
+          const orderedBindings = nextIcon.states.flatMap((state) => {
+            const binding = bindings.find((candidate) => candidate.stateKey === state.key)
+            return binding ? [binding] : []
+          })
+          return {
+            ...component,
+            multiStateBindings: orderedBindings,
+            tagId: orderedBindings[0]?.tagId ?? '',
+          }
+        },
+      )
       commitDocumentEdit(config, nextConfig, nextModels, modifiedIds)
     } catch (error) {
       messageApi.error(`調整狀態優先順序失敗：${getErrorMessage(error)}`)
@@ -1742,32 +1748,23 @@ function EditorWorkspace() {
       const newState = nextIcon.states[nextIcon.states.length - 1]
       if (!newState) throw new Error('新增的狀態資料不完整。')
       const usedIds = collectUsedIds(config.rawConfig, models, DOMParser, '無法新增狀態')
-      const modifiedIds = new Set(modifiedViewIds)
-      const nextModels = new Map<string, ExportViewModel>()
-      for (const [viewId, model] of models) {
-        const hasSet = model.components.some((component) =>
-          component.managed !== false && component.multiIconSetId === iconSetId)
-        if (hasSet) modifiedIds.add(viewId)
-        nextModels.set(viewId, {
-          ...model,
-          components: model.components.map((component) => (
-            component.managed === false || component.multiIconSetId !== iconSetId
-              ? component
-              : {
-                ...component,
-                multiStateBindings: [
-                  ...(component.multiStateBindings ?? []),
-                  {
-                    stateKey: newState.key,
-                    iconId: newState.asset.id,
-                    tagId: '',
-                    shapeId: generateId('SHE', usedIds, window.crypto),
-                  },
-                ],
-              }
-          )),
-        })
-      }
+      const { nextModels, modifiedIds } = applyMultiStateIconChange(
+        models,
+        modifiedViewIds,
+        iconSetId,
+        (component) => ({
+          ...component,
+          multiStateBindings: [
+            ...(component.multiStateBindings ?? []),
+            {
+              stateKey: newState.key,
+              iconId: newState.asset.id,
+              tagId: '',
+              shapeId: generateId('SHE', usedIds, window.crypto),
+            },
+          ],
+        }),
+      )
       commitDocumentEdit(config, nextConfig, nextModels, modifiedIds)
       setMultiStateAddDrafts((current) => ({ ...current, [iconSetId]: { name: '', file: null } }))
       messageApi.success('已新增狀態；請在使用此圖示組的元件中綁定 Boolean Tag。')
@@ -1785,7 +1782,7 @@ function EditorWorkspace() {
           if (component.managed === false
               || component.multiIconSetId !== iconSetId
               || !component.multiStateBindings?.some((binding) => binding.stateKey === stateKey)) continue
-          usages.push(`「${config.views.find((view) => view.id === viewId)?.name || viewId}」的 ${
+          usages.push(`「${viewNameById.get(viewId) || viewId}」的 ${
             component.label || `元件 #${component.seq}`
           }`)
         }

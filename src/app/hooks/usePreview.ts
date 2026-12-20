@@ -11,6 +11,19 @@ interface PreviewSnapshot {
   viewId: string
 }
 
+function buildSnapshot(
+  config: ParsedFuxaConfig,
+  selectedView: FuxaViewSummary,
+  models: Map<string, ExportViewModel>,
+): PreviewSnapshot {
+  return {
+    result: createPreviewState(config, selectedView, models, createBrowserSvgDeps()),
+    config,
+    models,
+    viewId: selectedView.id,
+  }
+}
+
 export interface UsePreviewOptions {
   config: ParsedFuxaConfig | null
   models: Map<string, ExportViewModel>
@@ -41,25 +54,17 @@ export function usePreview({ config, models, selectedView }: UsePreviewOptions):
 
   useEffect(() => {
     if (!realtime || !config || !selectedView) return
+    const nextConfig = config
+    const nextView = selectedView
     const timeout = window.setTimeout(() => {
-      setSnapshot({
-        result: createPreviewState(config, selectedView, models, createBrowserSvgDeps()),
-        config,
-        models,
-        viewId: selectedView.id,
-      })
+      setSnapshot(buildSnapshot(nextConfig, nextView, models))
     }, 180)
     return () => window.clearTimeout(timeout)
   }, [config, models, realtime, selectedView])
 
   function refresh() {
     if (!config || !selectedView) return
-    setSnapshot({
-      result: createPreviewState(config, selectedView, models, createBrowserSvgDeps()),
-      config,
-      models,
-      viewId: selectedView.id,
-    })
+    setSnapshot(buildSnapshot(config, selectedView, models))
   }
 
   return { preview, realtime, setRealtime, stale, refresh }
