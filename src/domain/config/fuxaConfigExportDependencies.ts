@@ -38,6 +38,7 @@ export interface FuxaConfigExportRuntime {
   Parser: SvgParserConstructor
   serialize: (doc: XMLDocument) => string
   crypto: RandomValuesProvider
+  now?: () => number
   iconLibrary?: unknown
   floorGroupFrame?: FloorGroupFrameSettings
 }
@@ -158,6 +159,8 @@ export function createFuxaConfigExportDependencies(
   }
 
   return {
+    randomValues: runtime.crypto,
+    now: runtime.now,
     buildingFloorsNeedSync(output) {
       return buildingFloorButtonsNeedSync(output, runtime.Parser)
     },

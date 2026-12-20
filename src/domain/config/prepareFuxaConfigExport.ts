@@ -23,6 +23,7 @@ import {
   sortDeviceTagsByAddress,
 } from '../devices/deviceTagAddressSort'
 import { generateId } from '../ids'
+import type { RandomValuesProvider } from '../ids'
 import { isRecord } from '../shared/isRecord'
 import {
   getVoiceRepeatSettings,
@@ -108,6 +109,8 @@ export interface PrepareFuxaConfigExportDependencies {
     models: readonly ExportViewModel[],
   ) => void
   alignFloorFrames?: (config: FuxaConfig) => void
+  randomValues?: RandomValuesProvider
+  now?: () => number
 }
 
 export interface PreparedFuxaConfigExport {
@@ -232,16 +235,27 @@ function expectedVoiceScriptCode(tags: VoiceBridgeTags): string {
   return buildVoiceScriptCode(tags.triggerId, tags.messageId, tags.repeatId)
 }
 
-function generateVoiceScriptId(scripts: readonly unknown[]): string {
-  // eslint-disable-next-line no-restricted-properties -- TODO(P2): 改由 PrepareFuxaConfigExportDependencies 注入 randomValues
+function resolveVoiceRandomValues(
+  randomValues: RandomValuesProvider | undefined,
+  label: '語音方法' | '語音 Tag',
+): RandomValuesProvider {
+  if (randomValues) return randomValues
+  // eslint-disable-next-line no-restricted-properties -- 未注入 randomValues 時的預設來源
   if (!globalThis.crypto?.getRandomValues) {
-    throw new Error('目前環境無法產生語音方法 ID，請使用支援 Web Crypto 的瀏覽器。')
+    throw new Error(`目前環境無法產生${label} ID，請使用支援 Web Crypto 的瀏覽器。`)
   }
+  // eslint-disable-next-line no-restricted-properties -- 未注入 randomValues 時的預設來源
+  return globalThis.crypto
+}
+
+function generateVoiceScriptId(
+  scripts: readonly unknown[],
+  randomValues?: RandomValuesProvider,
+): string {
   const usedIds = new Set(scripts.flatMap((script) => (
     isRecord(script) && typeof script.id === 'string' ? [script.id] : []
   )))
-  // eslint-disable-next-line no-restricted-properties -- TODO(P2): 改由 PrepareFuxaConfigExportDependencies 注入 randomValues
-  return generateId('s', usedIds, globalThis.crypto)
+  return generateId('s', usedIds, resolveVoiceRandomValues(randomValues, '語音方法'))
 }
 
 export function needsVoiceBridgeUpdate(config: FuxaConfig): boolean {
@@ -283,6 +297,7 @@ function createVoiceBridgeTag(
   name: string,
   type: 'boolean' | 'string' | 'number',
   init: string | null,
+  now: () => number,
 ): Record<string, unknown> {
   return {
     id,
@@ -291,12 +306,15 @@ function createVoiceBridgeTag(
     daq: { enabled: false, interval: 60, changed: false, restored: false },
     init,
     description: null,
-    // eslint-disable-next-line no-restricted-globals -- TODO(P2): 改由 PrepareFuxaConfigExportDependencies 注入 now
-    timestamp: Date.now(),
+    timestamp: now(),
   }
 }
 
-function ensureVoiceBridgeTags(config: FuxaConfig): VoiceBridgeTags {
+function ensureVoiceBridgeTags(
+  config: FuxaConfig,
+  randomValues: RandomValuesProvider | undefined,
+  now: () => number,
+): VoiceBridgeTags {
   const server = getFuxaServerDevice(config)
   const tags = isRecord(server.tags) ? server.tags : {}
   server.tags = tags
@@ -327,13 +345,8 @@ function ensureVoiceBridgeTags(config: FuxaConfig): VoiceBridgeTags {
       if (typeof value.id !== 'string' || !value.id) value.id = key
       return value.id as string
     }
-    // eslint-disable-next-line no-restricted-properties -- TODO(P2): 改由 PrepareFuxaConfigExportDependencies 注入 randomValues
-    if (!globalThis.crypto?.getRandomValues) {
-      throw new Error('目前環境無法產生語音 Tag ID，請使用支援 Web Crypto 的瀏覽器。')
-    }
-    // eslint-disable-next-line no-restricted-properties -- TODO(P2): 改由 PrepareFuxaConfigExportDependencies 注入 randomValues
-    const id = generateId('t', allIds, globalThis.crypto)
-    tags[id] = createVoiceBridgeTag(id, name, type, init)
+    const id = generateId('t', allIds, resolveVoiceRandomValues(randomValues, '語音 Tag'))
+    tags[id] = createVoiceBridgeTag(id, name, type, init, now)
     return id
   }
 
@@ -344,7 +357,11 @@ function ensureVoiceBridgeTags(config: FuxaConfig): VoiceBridgeTags {
   }
 }
 
-function updateVoiceScripts(config: FuxaConfig, tags: VoiceBridgeTags): void {
+function updateVoiceScripts(
+  config: FuxaConfig,
+  tags: VoiceBridgeTags,
+  randomValues?: RandomValuesProvider,
+): void {
   const scripts = Array.isArray(config.scripts) ? config.scripts : []
   const voiceScripts = scripts.filter((script) => isRecord(script) && script.name === 'voice')
   if (voiceScripts.length) {
@@ -354,7 +371,7 @@ function updateVoiceScripts(config: FuxaConfig, tags: VoiceBridgeTags): void {
     for (const script of voiceScripts) {
       if (!isRecord(script)) continue
       if (typeof script.id !== 'string' || !script.id) {
-        script.id = generateVoiceScriptId(scripts)
+        script.id = generateVoiceScriptId(scripts, randomValues)
       }
       script.sync = false
       script.parameters = []
@@ -366,7 +383,7 @@ function updateVoiceScripts(config: FuxaConfig, tags: VoiceBridgeTags): void {
     return
   }
 
-  const id = generateVoiceScriptId(scripts)
+  const id = generateVoiceScriptId(scripts, randomValues)
   config.scripts = [
     ...scripts,
     {
@@ -405,9 +422,14 @@ function updateVoiceAlarmActions(config: FuxaConfig, tags: VoiceBridgeTags): voi
   }
 }
 
-export function updateVoiceBridge(config: FuxaConfig): void {
-  const tags = ensureVoiceBridgeTags(config)
-  updateVoiceScripts(config, tags)
+export function updateVoiceBridge(
+  config: FuxaConfig,
+  options: { randomValues?: RandomValuesProvider; now?: () => number } = {},
+): void {
+  // eslint-disable-next-line no-restricted-globals -- 預設時間來源，呼叫端可注入 now 覆寫
+  const now = options.now ?? Date.now
+  const tags = ensureVoiceBridgeTags(config, options.randomValues, now)
+  updateVoiceScripts(config, tags, options.randomValues)
   updateVoiceAlarmActions(config, tags)
 }
 
@@ -503,7 +525,10 @@ export function prepareFuxaConfigExport(
 
   const output = structuredClone(input.config)
   setTransparentViewBackgrounds(output)
-  updateVoiceBridge(output)
+  updateVoiceBridge(output, {
+    randomValues: dependencies.randomValues,
+    now: dependencies.now,
+  })
   syncNavigationItems(output)
   sortDeviceTagsByAddress(output)
   if (input.projectName !== undefined) output.name = input.projectName

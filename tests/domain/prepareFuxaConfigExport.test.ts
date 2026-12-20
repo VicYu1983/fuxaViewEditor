@@ -574,4 +574,34 @@ describe('prepareFuxaConfigExport', () => {
     expect(() => dependencies.applyView?.(targetView, targetModel, [targetModel]))
       .toThrow('無法檢查 View「Main」的 SVG ID，無法安全匯出修改：View 的 svgcontent 無法解析。')
   })
+
+  it('produces identical export text for identical input when randomValues and now are injected', () => {
+    const source = config()
+    const server = source.devices['0'] as Record<string, unknown>
+    server.tags = {}
+    delete source.scripts
+    const fixedNow = 1700000000000
+    const makeRandomValues = () => {
+      let seed = 0
+      return {
+        getRandomValues(bytes: Uint8Array<ArrayBuffer>) {
+          for (let index = 0; index < bytes.length; index += 1) {
+            seed = (seed + 1) % 256
+            bytes[index] = seed
+          }
+          return bytes
+        },
+      }
+    }
+    const runExport = () => prepareFuxaConfigExport(
+      input({ config: source, dirty: true }),
+      { validate: vi.fn(), now: () => fixedNow, randomValues: makeRandomValues() },
+    ).text
+
+    const first = runExport()
+    const second = runExport()
+
+    expect(first).toBe(second)
+    expect(first).toContain(String(fixedNow))
+  })
 })
