@@ -1,5 +1,5 @@
 import type { FuxaConfig } from '../../domain/config/types'
-import { isRecord } from '../../domain/config/validateFuxaConfig'
+import { isRecord } from '../../domain/shared/isRecord'
 
 export interface MovedDeviceTagRename {
   tagId: string

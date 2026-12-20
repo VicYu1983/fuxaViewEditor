@@ -1,6 +1,6 @@
 // Here, floor means a Tag group within one View, not a cross-View building floor.
 import type { FuxaConfig } from '../config/types'
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import { getErrorMessage } from '../shared/getErrorMessage'
 import { getCanvasWidth } from '../layout/floorLayout'
 import { findSvgElementById, parseSvg } from './parseSvg'

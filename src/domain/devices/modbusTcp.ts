@@ -1,4 +1,4 @@
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import type { FuxaTag } from '../config/types'
 import { generateId, type RandomValuesProvider } from '../ids'
 import { AUTO_FILLED_TAG_DESCRIPTION } from '../tags'

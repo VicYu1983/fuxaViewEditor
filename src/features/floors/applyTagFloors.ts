@@ -1,6 +1,6 @@
 // Here, floor means a Tag group within one View, not a cross-View building floor.
 import type { FuxaConfig, FuxaTag } from '../../domain/config/types'
-import { isRecord } from '../../domain/config/validateFuxaConfig'
+import { isRecord } from '../../domain/shared/isRecord'
 import { normalizeFloor, setTagFloor } from '../../domain/tags/floor'
 import { buildTagIndex } from '../../domain/tags/index'
 

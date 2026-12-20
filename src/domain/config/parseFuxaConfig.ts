@@ -1,6 +1,7 @@
 import { detectSourceTextFormat } from './serialization'
 import type { FuxaViewSummary, ParsedFuxaConfig } from './types'
-import { isRecord, validateFuxaConfig } from './validateFuxaConfig'
+import { validateFuxaConfig } from './validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 
 export function parseFuxaConfig(text: string): ParsedFuxaConfig {
   let value: unknown

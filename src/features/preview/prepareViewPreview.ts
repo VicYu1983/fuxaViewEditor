@@ -10,7 +10,7 @@ import type { SvgParserConstructor } from '../../domain/svg/parseSvg'
 import { sanitizePreview } from '../../domain/svg/sanitizePreview'
 import { findSvgLayer } from '../../domain/svg/findSvgLayer'
 import { buildTagIndex } from '../../domain/tags/index'
-import { isRecord } from '../../domain/config/validateFuxaConfig'
+import { isRecord } from '../../domain/shared/isRecord'
 import { drawPreviewSwitchArtwork } from './drawPreviewSwitchArtwork'
 import { drawPreviewTagTargets } from './drawPreviewTagTargets'
 

@@ -1,5 +1,5 @@
 import type { FuxaConfig } from './types'
-import { isRecord } from './validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import { TOOL_SETTINGS_KEY, getToolSettings, readToolSettingsForWrite } from './toolSettings'
 
 export const VOICE_REPEAT_MIN = 1

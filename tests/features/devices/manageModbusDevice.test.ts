@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FuxaConfig } from '../../../src/domain/config/types'
-import { isRecord } from '../../../src/domain/config/validateFuxaConfig'
+import { isRecord } from '../../../src/domain/shared/isRecord'
 import {
   fillModbusDeviceAddressGaps,
   saveModbusDevice,

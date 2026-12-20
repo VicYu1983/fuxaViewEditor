@@ -1,6 +1,6 @@
 import { normalizeFloor } from './floor'
 import { generateId, type RandomValuesProvider } from '../ids'
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 
 export interface TagBatchOptions {
   defaultMemAddress?: string

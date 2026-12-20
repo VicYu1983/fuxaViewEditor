@@ -1,4 +1,4 @@
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import type { FuxaConfig, GridSettings, FloorGroupFrameSettings } from '../config/types'
 import type { FloorLayoutComponent, FloorLayoutResult, FloorTag } from './floorLayout'
 import { layoutFloorComponents } from './floorLayout'

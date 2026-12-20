@@ -1,4 +1,4 @@
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
 const FLOOR_LAYOUT_TRANSFORM = /^translate\(-?\d+(?:\.\d+)? -?\d+(?:\.\d+)?\)$/

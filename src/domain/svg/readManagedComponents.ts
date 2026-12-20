@@ -1,4 +1,4 @@
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import type { IconAsset, MultiStateIconSet } from '../icons/iconLibrary'
 
 const MANAGED_NAME = /^tc_(\d+)$/

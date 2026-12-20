@@ -1,5 +1,5 @@
 import type { FuxaConfig } from '../config/types'
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 
 export const DEFAULT_VIEW_BACKGROUND_COLOR = '#ffffff'
 export const TRANSPARENT_VIEW_BACKGROUND_COLOR = 'rgba(48,48,48,0)'

@@ -1,8 +1,6 @@
 import type { FuxaConfig } from './types'
 import { isRecord } from '../shared/isRecord'
 
-export { isRecord }
-
 export function isFuxaConfig(value: unknown): value is FuxaConfig {
   if (
     !isRecord(value)

@@ -4,7 +4,7 @@ import {
   type BaDisconnectStation,
 } from '../../domain/baDisconnect/settings'
 import type { FuxaConfig } from '../../domain/config/types'
-import { isRecord } from '../../domain/config/validateFuxaConfig'
+import { isRecord } from '../../domain/shared/isRecord'
 import type { RandomValuesProvider } from '../../domain/ids'
 import { batchCreateTags } from '../../domain/tags/batch'
 import type { TagBatchSpec } from '../../domain/tags/batch'

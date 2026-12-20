@@ -1,5 +1,5 @@
 import type { FuxaConfig, FuxaTag } from '../../domain/config/types'
-import { isRecord } from '../../domain/config/validateFuxaConfig'
+import { isRecord } from '../../domain/shared/isRecord'
 import { AUTO_FILLED_TAG_DESCRIPTION } from '../../domain/tags'
 import { setTagFloor } from '../../domain/tags/floor'
 

@@ -1,4 +1,4 @@
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import type { FloorGroupFrameSettings, GridSettings } from '../config/types'
 import type { FloorTag, FloorLayoutComponent } from '../layout/floorLayout'
 import { getCanvasWidth, layoutFloorComponents } from '../layout/floorLayout'

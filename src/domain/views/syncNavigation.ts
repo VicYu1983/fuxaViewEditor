@@ -1,5 +1,5 @@
 import type { FuxaConfig } from '../config/types'
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import { groupBuildingFloors, parseBuildingFloorName } from '../buildingFloors/buildingFloors'
 
 const DEFAULT_NAVIGATION_ICON = 'dashboard'

@@ -1,6 +1,6 @@
 import type { ExportViewModel } from '../../domain/config/prepareFuxaConfigExport'
 import type { FuxaConfig } from '../../domain/config/types'
-import { isRecord } from '../../domain/config/validateFuxaConfig'
+import { isRecord } from '../../domain/shared/isRecord'
 import type { IconLibraryEntry, IconPair } from '../../domain/icons/iconLibrary'
 import { saveIconLibrary } from '../../domain/icons/iconLibrary'
 import { buildTagGroupAssignments } from '../../domain/tags/groupMapping'

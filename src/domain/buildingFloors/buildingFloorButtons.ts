@@ -1,4 +1,4 @@
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import type { FuxaConfig } from '../config/types'
 import { groupBuildingFloors, parseBuildingFloorName } from './buildingFloors'
 import type { BuildingFloor } from './buildingFloors'

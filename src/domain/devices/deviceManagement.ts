@@ -1,5 +1,5 @@
 import type { FuxaTag } from '../config/types'
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import { generateId, type RandomValuesProvider } from '../ids'
 
 export function syncDeviceConnectionTag(

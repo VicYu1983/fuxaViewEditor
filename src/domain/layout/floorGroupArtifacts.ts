@@ -1,6 +1,6 @@
 // Here, floor means a Tag group within one View, not a cross-View building floor.
 import type { FuxaConfig } from '../config/types'
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import {
   TOOL_SETTINGS_KEY,
   getToolSettings,

@@ -23,7 +23,7 @@ import {
   sortDeviceTagsByAddress,
 } from '../devices/deviceTagAddressSort'
 import { generateId } from '../ids'
-import { isRecord } from './validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import {
   getVoiceRepeatSettings,
   normalizeVoiceRepeat,

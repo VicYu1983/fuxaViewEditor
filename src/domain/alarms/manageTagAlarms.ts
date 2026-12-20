@@ -1,5 +1,5 @@
 import type { FuxaConfig } from '../config/types'
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 
 export type TagAlarmLevel = 'highhigh' | 'high' | 'low' | 'info'
 export type TagAlarmMessageLevel = 'info' | 'success' | 'warning' | 'error'

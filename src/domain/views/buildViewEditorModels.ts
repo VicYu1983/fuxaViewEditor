@@ -10,7 +10,7 @@ import type { MultiStateIconSet } from '../icons/iconLibrary'
 import { readManaged } from '../svg/readManaged'
 import type { SvgParserConstructor } from '../svg/parseSvg'
 import type { ExportViewModel } from '../config/prepareFuxaConfigExport'
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import { buildTagIndex } from '../tags/index'
 import {
   getStoredViewComponents,

@@ -1,4 +1,4 @@
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import type { FuxaConfig, GridSettings, LabelPosition } from '../config/types'
 import {
   TOOL_SETTINGS_KEY,

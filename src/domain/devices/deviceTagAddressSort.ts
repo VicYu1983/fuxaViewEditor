@@ -1,5 +1,5 @@
 import type { FuxaConfig } from '../config/types'
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 
 type TagEntry<T> = readonly [string, T]
 

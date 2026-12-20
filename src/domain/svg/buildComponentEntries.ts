@@ -1,4 +1,4 @@
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import { buildVisibilityActions } from '../icons/iconLibrary'
 import type { SvgComponent } from './buildComponentNodes'
 import { labelBackgroundId } from './buildComponentNodes'

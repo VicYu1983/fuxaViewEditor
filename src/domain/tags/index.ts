@@ -1,5 +1,5 @@
 import type { FuxaConfig, FuxaTag } from '../config/types'
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import { getTagFloor } from './floor'
 
 export interface IndexedTag {

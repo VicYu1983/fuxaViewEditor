@@ -1,6 +1,6 @@
 // Here, floor means a Tag group within one View, not a cross-View building floor.
 import { normalizeFloor } from '../tags/floor'
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import { findSvgElementById } from './parseSvg'
 
 const FLOOR_ARTIFACT_NAMES = new Set([

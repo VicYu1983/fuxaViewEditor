@@ -1,4 +1,4 @@
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 
 export function hasViewShape(view: unknown): boolean {
   return isRecord(view)

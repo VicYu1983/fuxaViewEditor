@@ -1,5 +1,5 @@
 // Here, floor means a Tag group within one View, not a cross-View building floor.
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import { FLOOR_PLAN_ATTRIBUTE, FLOOR_PLAN_ID } from './buildFloorPlanNode'
 import { labelBackgroundId } from './buildComponentNodes'
 import { findSvgElementById } from './parseSvg'

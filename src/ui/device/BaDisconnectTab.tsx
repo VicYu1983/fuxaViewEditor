@@ -4,7 +4,7 @@ import type { TableColumnsType } from 'antd'
 import type { BaDisconnectStation } from '../../domain/baDisconnect/settings'
 import { readBaDisconnectSettings } from '../../domain/baDisconnect/settings'
 import type { ParsedFuxaConfig } from '../../domain/config/types'
-import { isRecord } from '../../domain/config/validateFuxaConfig'
+import { isRecord } from '../../domain/shared/isRecord'
 import { readModbusDevices } from '../../domain/devices/readModbusDevices'
 import { buildTagIndex } from '../../domain/tags/index'
 import {

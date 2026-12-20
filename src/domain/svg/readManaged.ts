@@ -1,4 +1,4 @@
-import { isRecord } from '../config/validateFuxaConfig'
+import { isRecord } from '../shared/isRecord'
 import { getErrorMessage } from '../shared/getErrorMessage'
 import { readFloorArtifacts } from './readFloorArtifacts'
 import type { SvgParserConstructor } from './parseSvg'
