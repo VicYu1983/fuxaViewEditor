@@ -90,6 +90,11 @@ export function DeviceTagManager({
     if (onUpdateTag(values, editingId)) setEditOpen(false)
   }
 
+  function deleteTag(tagId: string) {
+    onDeleteTag(tagId)
+    setSelectedIds((current) => current.filter((id) => id !== tagId))
+  }
+
   return (
     <>
       <section className="device-tag-manager" aria-label="所選設備的 Tag 清單">
@@ -148,7 +153,7 @@ export function DeviceTagManager({
                 <Button size="small" onClick={() => openEditDialog(tag.id)}>
                   修改
                 </Button>
-                <Button size="small" danger onClick={() => onDeleteTag(tag.id)}>
+                <Button size="small" danger onClick={() => deleteTag(tag.id)}>
                   刪除
                 </Button>
               </Space>

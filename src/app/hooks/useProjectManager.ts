@@ -355,14 +355,23 @@ export function useProjectManager({
         return
       }
       const deltaLabel = delta > 0 ? `+${delta}` : String(delta)
-      if (!window.confirm(
-        `確定將設備「${managedDevice.record.name || managedDeviceId}」的 ${shifted.count} 個 Tag address 全部 ${deltaLabel}？\n此操作跨所有 memaddress 區段；沒有 address 的 Tag 不變。`,
-      )) return
-      commitDocumentEdit(config, shifted.config)
-      messageApi.success(
-        `已調整 ${shifted.count} 個 Tag address。`
-        + (shifted.skippedInvalid ? ` ${shifted.skippedInvalid} 個無效 address 未變更。` : ''),
-      )
+      Modal.confirm({
+        title: `確定將設備「${managedDevice.record.name || managedDeviceId}」的 ${shifted.count} 個 Tag address 全部 ${deltaLabel}？`,
+        content: '此操作跨所有 memaddress 區段；沒有 address 的 Tag 不變。',
+        okText: '調整',
+        cancelText: '取消',
+        onOk() {
+          try {
+            commitDocumentEdit(config, shifted.config)
+            messageApi.success(
+              `已調整 ${shifted.count} 個 Tag address。`
+              + (shifted.skippedInvalid ? ` ${shifted.skippedInvalid} 個無效 address 未變更。` : ''),
+            )
+          } catch (error) {
+            reportError('位址調整已取消', error)
+          }
+        },
+      })
     } catch (error) {
       reportError('位址調整已取消', error)
     }
@@ -380,12 +389,21 @@ export function useProjectManager({
         messageApi.info('指定範圍內沒有缺漏位址。')
         return
       }
-      if (!window.confirm(
-        `將在 ${plan.memaddress} 位址區段建立 ${plan.missing.length} 個補位 Tag（${plan.startAddress}–${plan.endAddress}），確定繼續？`,
-      )) return
-      const result = fillModbusDeviceAddressGaps(config.rawConfig, managedDeviceId, window.crypto)
-      commitDocumentEdit(config, result.config)
-      messageApi.success(`已建立 ${result.fill.created.length} 個補位 Tag。`)
+      Modal.confirm({
+        title: '自動補位缺漏位址',
+        content: `將在 ${plan.memaddress} 位址區段建立 ${plan.missing.length} 個補位 Tag（${plan.startAddress}–${plan.endAddress}），確定繼續？`,
+        okText: '補位',
+        cancelText: '取消',
+        onOk() {
+          try {
+            const result = fillModbusDeviceAddressGaps(config.rawConfig, managedDeviceId, window.crypto)
+            commitDocumentEdit(config, result.config)
+            messageApi.success(`已建立 ${result.fill.created.length} 個補位 Tag。`)
+          } catch (error) {
+            reportError('Modbus 位址補位失敗', error)
+          }
+        },
+      })
     } catch (error) {
       reportError('Modbus 位址補位失敗', error)
     }
@@ -402,25 +420,31 @@ export function useProjectManager({
       if (count) linkedViews.push(`View「${viewNameById.get(viewId) || viewId}」(${count} 個元件)`)
     }
     const warning = linkedViews.length
-      ? `\n\n以下 View 使用此設備的 Tag，刪除後會留下無效 Tag 參照：\n${linkedViews.join('\n')}`
-      : ''
-    if (!window.confirm(
-      `確定刪除設備「${managedDevice.record.name || managedDeviceId}」及其所有 Tag 嗎？${warning}`,
-    )) return
-    try {
-      const nextConfig = deleteManagedDevice(config.rawConfig, managedDeviceId)
-      commitDocumentEdit(config, nextConfig)
-      const fallback = modbusDevices.find((candidate) => candidate.id !== managedDeviceId)
-      if (fallback) selectManagedDevice(fallback.id)
-      else {
-        setDeviceManagerMode('create')
-        setManagedDeviceId('')
-        setDeviceTagSession((value) => value + 1)
-      }
-      messageApi.success('已刪除設備及其系統連線 Tag。')
-    } catch (error) {
-      reportError('設備刪除失敗', error)
-    }
+      ? `以下 View 使用此設備的 Tag，刪除後會留下無效 Tag 參照：${linkedViews.join('、')}`
+      : undefined
+    Modal.confirm({
+      title: `確定刪除設備「${managedDevice.record.name || managedDeviceId}」及其所有 Tag 嗎？`,
+      content: warning,
+      okText: '刪除',
+      okButtonProps: { danger: true },
+      cancelText: '取消',
+      onOk() {
+        try {
+          const nextConfig = deleteManagedDevice(config.rawConfig, managedDeviceId)
+          commitDocumentEdit(config, nextConfig)
+          const fallback = modbusDevices.find((candidate) => candidate.id !== managedDeviceId)
+          if (fallback) selectManagedDevice(fallback.id)
+          else {
+            setDeviceManagerMode('create')
+            setManagedDeviceId('')
+            setDeviceTagSession((value) => value + 1)
+          }
+          messageApi.success('已刪除設備及其系統連線 Tag。')
+        } catch (error) {
+          reportError('設備刪除失敗', error)
+        }
+      },
+    })
   }
 
   function openBatchAddTab() {

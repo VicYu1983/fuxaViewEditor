@@ -38,6 +38,14 @@ export function IconLibraryDialog({
 }: IconLibraryDialogProps) {
   const importRef = useRef<HTMLInputElement>(null)
 
+  async function handleImportChange(event: ChangeEvent<HTMLInputElement>) {
+    try {
+      await onImport(event)
+    } catch {
+      // Import failures are reported by the parent through onImport.
+    }
+  }
+
   return (
     <Modal
       open={open}
@@ -67,7 +75,7 @@ export function IconLibraryDialog({
             accept="application/json,.json"
             aria-label="匯入圖示庫 JSON"
             hidden
-            onChange={(event) => void onImport(event)}
+            onChange={(event) => void handleImportChange(event)}
           />
           <Text type="secondary">匯入會合併圖示；若名稱或 ID 衝突，整批匯入將被拒絕。</Text>
         </Space>

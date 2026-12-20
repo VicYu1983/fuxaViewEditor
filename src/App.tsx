@@ -9,6 +9,7 @@ import {
   ConfigProvider,
   Empty,
   Layout,
+  Modal,
   Space,
   Tag,
   Typography,
@@ -435,11 +436,7 @@ function EditorWorkspace() {
     }
   }
 
-  async function handleLoadConfigFile(file: File) {
-    if (isDirty && !window.confirm(
-      '目前有未匯出的修改，讀取 JSON 會捨棄這些修改。確定要繼續嗎？',
-    )) return
-
+  async function loadConfigFile(file: File) {
     try {
       const parsed = parseFuxaConfig(await file.text())
       await replaceWorkspace(parsed)
@@ -451,6 +448,20 @@ function EditorWorkspace() {
     } catch (error) {
       messageApi.error(`讀取 JSON 失敗：${getErrorMessage(error)}`)
     }
+  }
+
+  function handleLoadConfigFile(file: File) {
+    if (!isDirty) {
+      void loadConfigFile(file)
+      return
+    }
+    Modal.confirm({
+      title: '讀取 JSON 會捨棄未匯出的修改',
+      content: '目前有未匯出的修改，讀取 JSON 會捨棄這些修改。確定要繼續嗎？',
+      okText: '讀取',
+      cancelText: '取消',
+      onOk: () => loadConfigFile(file),
+    })
   }
 
   function applyFloorChange(tagIds: readonly string[], value: string) {

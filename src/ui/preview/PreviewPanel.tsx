@@ -32,6 +32,12 @@ export function PreviewPanel({
   stale,
 }: PreviewPanelProps) {
   const [selectedTag, setSelectedTag] = useState<{ id: string; label: string } | null>(null)
+  const [previousPreview, setPreviousPreview] = useState(preview)
+
+  if (preview !== previousPreview) {
+    setPreviousPreview(preview)
+    setSelectedTag(null)
+  }
 
   function handlePreviewClick(event: MouseEvent<HTMLDivElement>) {
     const target = (event.target as Element).closest?.('[data-preview-tag-id]')

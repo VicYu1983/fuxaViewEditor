@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
+import { Modal } from 'antd'
 import type { MessageInstance } from 'antd/es/message/interface'
 import type { ExportViewModel } from '../../domain/config/prepareFuxaConfigExport'
 import type { ParsedFuxaConfig } from '../../domain/config/types'
@@ -169,10 +170,22 @@ export function useIconLibraryManager({
         messageApi.error(`此圖示仍被使用，無法刪除：${usages.join('、')}`)
         return
       }
-      if (!window.confirm('確定刪除此圖示？此操作可使用「復原」還原。')) return
-      const nextConfig = removeIconLibraryEntry(config.rawConfig, iconId, usages)
-      commitDocumentEdit(config, nextConfig)
-      messageApi.success('已刪除圖示。')
+      Modal.confirm({
+        title: '確定刪除此圖示？',
+        content: '此操作可使用「復原」還原。',
+        okText: '刪除',
+        okButtonProps: { danger: true },
+        cancelText: '取消',
+        onOk() {
+          try {
+            const nextConfig = removeIconLibraryEntry(config.rawConfig, iconId, usages)
+            commitDocumentEdit(config, nextConfig)
+            messageApi.success('已刪除圖示。')
+          } catch (error) {
+            messageApi.error(`刪除圖示失敗：${getErrorMessage(error)}`)
+          }
+        },
+      })
     } catch (error) {
       messageApi.error(`刪除圖示失敗：${getErrorMessage(error)}`)
     }

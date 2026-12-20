@@ -57,7 +57,7 @@ export function TagAlarmTargetSettings({
         <Alert
           type="info"
           showIcon
-          message="部分 Tag 出現在多個 View，請指定告警觸發時要前往的頁面。"
+          title="部分 Tag 出現在多個 View，請指定告警觸發時要前往的頁面。"
         />
       )}
     </Space>

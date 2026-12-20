@@ -24,6 +24,14 @@ export function MultiStateIconDialog({
   onRemoveState,
   onAddState,
 }: MultiStateIconDialogProps) {
+  async function handleAddState(iconId: string) {
+    try {
+      await onAddState(iconId)
+    } catch {
+      // Add failures are reported by the parent through onAddState.
+    }
+  }
+
   return (
     <Modal
       open={Boolean(icon)}
@@ -93,7 +101,7 @@ export function MultiStateIconDialog({
               </label>
               <Button
                 disabled={!addDrafts[icon.id]?.name.trim() || !addDrafts[icon.id]?.file}
-                onClick={() => void onAddState(icon.id)}
+                onClick={() => void handleAddState(icon.id)}
               >
                 新增狀態
               </Button>

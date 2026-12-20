@@ -59,7 +59,7 @@ export function BaDisconnectTab({ config, onCreate }: BaDisconnectTabProps) {
   }
 
   function removeRow(key: string) {
-    setRows((current) => current.filter((row) => row.key !== key || row.tagId))
+    setRows((current) => current.filter((row) => row.key !== key))
   }
 
   function createTags() {

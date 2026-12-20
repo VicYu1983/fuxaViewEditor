@@ -151,7 +151,7 @@ export function ComponentRow({
       )}
       <Space
         className="component-actions"
-        direction="vertical"
+        orientation="vertical"
         size={0}
       >
         <Button
@@ -186,11 +186,7 @@ export function ComponentRow({
           type="text"
           aria-label={`刪除 ${component.label || '元件'}`}
           title="刪除此元件"
-          onClick={() => {
-            if (window.confirm('刪除此元件？匯出時會從 View 的 SVG 和 items 一併移除。')) {
-              onRemoveComponent(viewId, component.key)
-            }
-          }}
+          onClick={() => onRemoveComponent(viewId, component.key)}
           icon={<DeleteOutlined />}
         />
       </Space>

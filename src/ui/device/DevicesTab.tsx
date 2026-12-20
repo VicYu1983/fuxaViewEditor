@@ -123,7 +123,7 @@ export const DevicesTab = forwardRef<DevicesTabHandle, DevicesTabProps>(function
         <Alert
           showIcon
           type={duplicateTagGroups.length ? 'warning' : 'success'}
-          message={duplicateTagGroups.length
+          title={duplicateTagGroups.length
             ? `全專案名稱檢查：發現 ${duplicateTagGroups.length} 組重複名稱，共 ${duplicateSummary.totalTagCount} 個 Tag`
             : '全專案名稱檢查：目前沒有重複的 Tag 名稱'}
           description={duplicateTagGroups.length ? (

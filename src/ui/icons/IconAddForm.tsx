@@ -40,14 +40,20 @@ export function IconAddForm({ canEdit, onAddIcon }: IconAddFormProps) {
   )
 
   async function handleAdd() {
-    const added = await onAddIcon({
-      name: iconName,
-      type: iconType,
-      singleFile: singleIconFile,
-      normalFile: normalIconFile,
-      alarmFile: alarmIconFile,
-      multiStateDrafts,
-    })
+    let added: boolean | undefined
+    try {
+      added = await onAddIcon({
+        name: iconName,
+        type: iconType,
+        singleFile: singleIconFile,
+        normalFile: normalIconFile,
+        alarmFile: alarmIconFile,
+        multiStateDrafts,
+      })
+    } catch {
+      // Add failures are reported by the parent through onAddIcon.
+      return
+    }
     if (!added) return
     setIconName('')
     setSingleIconFile(null)

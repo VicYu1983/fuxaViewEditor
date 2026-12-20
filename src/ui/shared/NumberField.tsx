@@ -11,7 +11,7 @@ export interface NumberFieldProps {
   max?: number
   step?: number
   precision?: number
-  addonAfter?: string
+  suffix?: string
   style?: CSSProperties
   onChange: (value: number) => void
 }
@@ -24,7 +24,7 @@ export function NumberField({
   max,
   step,
   precision,
-  addonAfter,
+  suffix,
   style,
   onChange,
 }: NumberFieldProps) {
@@ -37,7 +37,7 @@ export function NumberField({
         max={max}
         step={step}
         precision={precision}
-        addonAfter={addonAfter}
+        suffix={suffix}
         value={value}
         onChange={(next) => {
           if (next !== null) onChange(next)

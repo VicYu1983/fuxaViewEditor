@@ -28,7 +28,7 @@ export function AutoViewRules() {
         <Text strong>狀態關鍵字對應表</Text>
         <div>
           <Text type="secondary">
-            狀態表固定寫在工具中，無法在此修改。Tag 名稱結尾符合關鍵字時，會去掉關鍵字後依裝置名稱分組；多個狀態 Tag 搭配多狀態圖示組，單一 Tag 搭配正常／告警圖示組。`(NC)` 會自動反轉正常／告警狀態。
+            狀態表固定寫在工具中，無法在此修改。Tag 名稱結尾符合關鍵字時，會去掉關鍵字後依裝置名稱分組；多個狀態 Tag 搭配多狀態圖示組，單一 Tag 搭配正常／告警圖示組。(NC) 會自動反轉正常／告警狀態。
           </Text>
         </div>
         <Space orientation="vertical" size={4} style={{ width: '100%', marginTop: 8 }}>

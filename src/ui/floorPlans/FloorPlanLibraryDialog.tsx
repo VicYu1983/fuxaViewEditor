@@ -40,7 +40,11 @@ export function FloorPlanLibraryDialog({
     const file = event.currentTarget.files?.[0]
     event.currentTarget.value = ''
     if (!file || !targetFloorKey) return
-    await onSetPlan(targetFloorKey, file)
+    try {
+      await onSetPlan(targetFloorKey, file)
+    } catch {
+      // Plan upload failures are reported by the parent through onSetPlan.
+    }
   }
 
   return (

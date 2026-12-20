@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Modal } from 'antd'
 import type { MessageInstance } from 'antd/es/message/interface'
 import type { ExportViewModel } from '../../domain/config/prepareFuxaConfigExport'
 import type { GridSettings, FuxaViewSummary, ParsedFuxaConfig } from '../../domain/config/types'
@@ -63,13 +64,22 @@ export function useComponentManagement({
   const [batchMoveSelection, setBatchMoveSelection] = useState<Set<string>>(new Set())
 
   function handleRemoveComponent(viewId: string, key: string) {
-    const model = models.get(viewId)
-    if (!model) return
-    const component = model.components.find((item) => item.key === key)
-    if (!component || component.managed === false) return
-    editView(viewId, {
-      ...model,
-      components: model.components.filter((item) => item.key !== key),
+    Modal.confirm({
+      title: '刪除此元件？',
+      content: '匯出時會從 View 的 SVG 和 items 一併移除。',
+      okText: '刪除',
+      okButtonProps: { danger: true },
+      cancelText: '取消',
+      onOk() {
+        const model = models.get(viewId)
+        if (!model) return
+        const component = model.components.find((item) => item.key === key)
+        if (!component || component.managed === false) return
+        editView(viewId, {
+          ...model,
+          components: model.components.filter((item) => item.key !== key),
+        })
+      },
     })
   }
 

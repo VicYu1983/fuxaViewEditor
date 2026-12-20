@@ -29,7 +29,7 @@ interface GridNumberFieldConfig {
   min?: number
   max?: number
   step?: number
-  addonAfter?: string
+  suffix?: string
 }
 
 interface GridLabelPositionFieldConfig {
@@ -53,7 +53,7 @@ const GRID_FIELDS: readonly GridFieldConfig[] = [
     min: ICON_SCALE_MIN,
     max: ICON_SCALE_MAX,
     step: 5,
-    addonAfter: '%',
+    suffix: '%',
   },
   { kind: 'labelPosition', label: '標籤位置' },
   { kind: 'number', key: 'labelOffset', label: '標籤與圖示距離', min: 0 },
@@ -95,7 +95,7 @@ export function GridSettingsCard({ viewId, grid, onUpdateGrid }: GridSettingsCar
               min={field.min}
               max={field.max}
               step={field.step}
-              addonAfter={field.addonAfter}
+              suffix={field.suffix}
               value={grid[field.key]}
               onChange={(value) => onUpdateGrid(viewId, { [field.key]: value })}
             />
