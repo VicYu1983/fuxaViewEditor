@@ -4,7 +4,7 @@ import { Card, Typography } from 'antd'
 import type { FloorGroupFrameSettings, GridSettings } from '../../domain/config/types'
 import type { FloorLayoutComponent, FloorTag } from '../../domain/layout/floorLayout'
 import { getCanvasHeight, getCanvasWidth } from '../../domain/layout/floorLayout'
-import { layoutFloorViewComponents } from '../../domain/layout/floorPlanViews'
+import { layoutFloorViewComponents, roundToTenth } from '../../domain/layout/floorPlanViews'
 import type { FloorPlanTagOffsets } from '../../domain/layout/floorPlanViews'
 import type { FloorPlanImage } from '../../domain/floorPlans/floorPlanLibrary'
 
@@ -32,10 +32,6 @@ type DragState = {
   startY: number
   dx: number
   dy: number
-}
-
-function roundToTenth(value: number): number {
-  return Math.round(value * 10) / 10
 }
 
 export function FloorPlanLayoutPanel({

@@ -18,9 +18,12 @@ import {
   SwapOutlined,
   UpOutlined,
 } from '@ant-design/icons'
-import type { FloorLayoutComponent } from '../../domain/layout/floorLayout'
 import type { IconLibraryEntry } from '../../domain/icons/iconLibrary'
 import { isBooleanTag, type IndexedTag } from '../../domain/tags/index'
+import {
+  buildComponentTagOptions,
+  buildMultiStateTagOptions,
+} from '../../domain/tags/componentTagOptions'
 import type { GeneratedComponent } from '../../domain/svg/validateGeneratedView'
 import {
   getComponentGraphicChoices,
@@ -61,27 +64,6 @@ type ManagedComponentCardProps = {
   onMoveComponent: (viewId: string, key: string, direction: -1 | 1) => void
   onOpenComponentMove: (viewId: string, key: string) => void
   onRemoveComponent: (viewId: string, key: string) => void
-}
-
-function tagLabel(tag: IndexedTag): string {
-  return `${tag.deviceName} / ${tag.name} (${tag.type || '未設定型別'})`
-}
-
-function tagOptions(tags: IndexedTag[], component: FloorLayoutComponent) {
-  const options = tags.map((tag) => ({
-    value: tag.id,
-    label: tagLabel(tag),
-    disabled: (component.template === 'icon-pair' || component.template === 'icon-multi')
-      && !isBooleanTag(tag),
-  }))
-  if (component.tagId && !tags.some((tag) => tag.id === component.tagId)) {
-    options.unshift({
-      value: component.tagId,
-      label: `Tag 不存在（${component.tagId}）`,
-      disabled: true,
-    })
-  }
-  return options
 }
 
 export function ManagedComponentCard({
@@ -160,7 +142,7 @@ export function ManagedComponentCard({
                       optionFilterProp="label"
                       value={component.tagId || undefined}
                       placeholder="選擇 Tag"
-                      options={tagOptions(tags, component)}
+                      options={buildComponentTagOptions(tags, component)}
                       onChange={(tagId: string) => {
                         if (component.template === 'icon-multi') {
                           const primaryBinding = component.multiStateBindings?.[0]
@@ -235,28 +217,11 @@ export function ManagedComponentCard({
                         const stateDefinition = iconSet?.type === 'multi-state'
                           ? iconSet.states.find((state) => state.key === binding.stateKey)
                           : undefined
-                        const stateTagOptions = tags
-                          .filter((tag) => isBooleanTag(tag))
-                          .map((tag) => ({
-                            value: tag.id,
-                            label: tagLabel(tag),
-                            disabled: component.multiStateBindings?.some(
-                              (candidate) => candidate.stateKey !== binding.stateKey
-                                && candidate.tagId === tag.id,
-                            ) ?? false,
-                          }))
-                        if (binding.tagId && !stateTagOptions.some(
-                          (option) => option.value === binding.tagId,
-                        )) {
-                          const existingTag = tags.find((tag) => tag.id === binding.tagId)
-                          stateTagOptions.unshift({
-                            value: binding.tagId,
-                            label: existingTag
-                              ? `Tag 型別不符（${tagLabel(existingTag)}）`
-                              : `Tag 不存在（${binding.tagId}）`,
-                            disabled: true,
-                          })
-                        }
+                        const stateTagOptions = buildMultiStateTagOptions(
+                          tags,
+                          component.multiStateBindings ?? [],
+                          binding.stateKey,
+                        )
                         return (
                           <div className="multi-state-binding-row" key={binding.stateKey}>
                             {stateDefinition && (

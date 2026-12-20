@@ -71,3 +71,12 @@ export function readDeviceFormValues(record: Record<string, unknown>): ModbusDev
     polling: Number(record.polling) || 200,
   }
 }
+
+export function toDeviceMoveTargets(
+  devices: readonly ModbusDeviceEntry[],
+): Array<{ id: string; name: string }> {
+  return devices.map((device) => ({
+    id: device.id,
+    name: typeof device.record.name === 'string' ? device.record.name : device.id,
+  }))
+}

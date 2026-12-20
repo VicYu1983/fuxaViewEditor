@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import { Button, Empty, Image, Modal, Space, Typography } from 'antd'
 import type { BuildingFloor } from '../../domain/buildingFloors/buildingFloors'
 import type { FloorPlanLibrary } from '../../domain/floorPlans/floorPlanLibrary'
+import { approximateDataUrlBytes } from '../../domain/floorPlans/floorPlanLibrary'
 
 const { Text } = Typography
 
@@ -16,11 +17,6 @@ export interface FloorPlanLibraryDialogProps {
   /** Resolves true when the plan was saved; the file input is reset either way. */
   onSetPlan: (floorKey: string, file: File) => Promise<boolean>
   onRemovePlan: (floorKey: string) => void
-}
-
-function approximateBytes(dataUrl: string): number {
-  const base64Length = dataUrl.length - dataUrl.indexOf(',') - 1
-  return Math.floor(base64Length * 3 / 4)
 }
 
 export function FloorPlanLibraryDialog({
@@ -93,7 +89,7 @@ export function FloorPlanLibraryDialog({
                   {plan && (
                     <Text type="secondary">{plan.width} × {plan.height}</Text>
                   )}
-                  {plan && approximateBytes(plan.dataUrl) > LARGE_PLAN_BYTES && (
+                  {plan && approximateDataUrlBytes(plan.dataUrl) > LARGE_PLAN_BYTES && (
                     <Text type="warning">
                       平面圖超過 1 MB，會使 View 檔案明顯變大；建議先在外部減少色彩數。
                     </Text>

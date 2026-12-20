@@ -3,6 +3,7 @@ import {
   readDeviceFormValues,
   readManagedDeviceTags,
   readModbusDevices,
+  toDeviceMoveTargets,
 } from '../../src/domain/devices/readModbusDevices'
 
 describe('readModbusDevices', () => {
@@ -45,6 +46,19 @@ describe('readManagedDeviceTags', () => {
 
   it('returns an empty list when tags are missing', () => {
     expect(readManagedDeviceTags({})).toEqual([])
+  })
+})
+
+describe('toDeviceMoveTargets', () => {
+  it('maps devices to id and name with fallback to id', () => {
+    const [named, unnamed] = readModbusDevices({
+      d1: { type: 'ModbusTCP', name: 'PLC' },
+      d2: { type: 'ModbusTCP' },
+    })
+    expect(toDeviceMoveTargets([named!, unnamed!])).toEqual([
+      { id: 'd1', name: 'PLC' },
+      { id: 'd2', name: 'd2' },
+    ])
   })
 })
 

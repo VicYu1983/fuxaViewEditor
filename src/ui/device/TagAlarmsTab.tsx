@@ -7,6 +7,8 @@ import { getErrorMessage } from '../../domain/shared/getErrorMessage'
 import { buildTagViewOptions } from '../../domain/tags/tagViews'
 import { isBooleanTag, type IndexedTag } from '../../domain/tags/index'
 import { groupByFloor } from '../../domain/tags/floor'
+import { matchesTagQuery } from '../../domain/tags/search'
+import { selectionState, toggleIds } from '../../domain/tags/selection'
 import {
   readAlarmInversionByTag,
   readAlarmSettingsByTag,
@@ -20,10 +22,18 @@ import {
   type TagAlarmLevel,
 } from '../../domain/alarms/manageTagAlarms'
 import {
+  areAlarmTargetsMissing,
+  autoAlarmTargetViewId,
+  buildTagAlarmDrafts,
+  canSubmitTagAlarms,
+  selectAlarmTags,
+} from '../../domain/alarms/tagAlarmForm'
+import {
   needsVoiceBridgeUpdate,
   updateVoiceBridge,
 } from '../../domain/config/prepareFuxaConfigExport'
 import {
+  defaultVoiceRepeatSettings,
   getVoiceRepeatSettings,
   normalizeVoiceRepeat,
   saveVoiceRepeatSettings,
@@ -89,10 +99,7 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
       () => config ? buildTagViewOptions(config, models) : new Map<string, FuxaViewSummary[]>(),
       [config, models],
     )
-    const selectedAlarmTags = tagAlarmTagIds.flatMap((tagId) => {
-      const tag = tags.find((candidate) => candidate.id === tagId)
-      return tag ? [tag] : []
-    })
+    const selectedAlarmTags = selectAlarmTags(tags, tagAlarmTagIds)
     const selectableAlarmTags = useMemo(
       () => tags.filter((tag) => tagViewOptions.has(tag.id)),
       [tagViewOptions, tags],
@@ -102,12 +109,7 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
       [config],
     )
     const tagAlarmVoiceRepeats = useMemo(
-      () => (config ? getVoiceRepeatSettings(config.rawConfig) : {
-        highhigh: 1,
-        high: 1,
-        low: 1,
-        info: 1,
-      }),
+      () => (config ? getVoiceRepeatSettings(config.rawConfig) : defaultVoiceRepeatSettings()),
       [config],
     )
     const alarmInversionByTag = useMemo(
@@ -118,45 +120,44 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
       () => readClosedAlarmTagIds(config?.rawConfig.alarms),
       [config],
     )
-    const filteredAlarmTags = useMemo(() => {
-      const query = tagAlarmSearch.trim().toLocaleLowerCase()
-      return selectableAlarmTags.filter((tag) => (
-        `${tag.deviceName} ${tag.name} ${tag.type} ${tag.memaddress} ${tag.id} ${tag.floor}`
-          .toLocaleLowerCase()
-          .includes(query)
-      ))
-    }, [selectableAlarmTags, tagAlarmSearch])
+    const filteredAlarmTags = useMemo(() => selectableAlarmTags.filter((tag) => matchesTagQuery(
+      [tag.deviceName, tag.name, tag.type, tag.memaddress, tag.id, tag.floor],
+      tagAlarmSearch,
+    )), [selectableAlarmTags, tagAlarmSearch])
     const alarmTagGroups = useMemo(
       () => groupByFloor(filteredAlarmTags, (tag) => tag.floor),
       [filteredAlarmTags],
     )
-    const tagAlarmTargetsMissing = selectedAlarmTags.some((tag) => (
-      !tagViewOptions.get(tag.id)?.some((view) => view.id === tagAlarmTargetViewIds[tag.id])
-    )) || selectedAlarmTags.length !== tagAlarmTagIds.length
+    const visibleSelection = useMemo(() => selectionState(
+      filteredAlarmTags.map((tag) => tag.id),
+      new Set(tagAlarmTagIds),
+    ), [filteredAlarmTags, tagAlarmTagIds])
+    const tagAlarmTargetsMissing = areAlarmTargetsMissing(
+      selectedAlarmTags,
+      tagAlarmTagIds.length,
+      tagViewOptions,
+      tagAlarmTargetViewIds,
+    )
     const tagsWithoutViewCount = tags.filter((tag) => !tagViewOptions.has(tag.id)).length
-    const canSubmit = tagAlarmTagIds.length > 0
-      && Boolean(tagAlarmText.trim())
-      && !tagAlarmTargetsMissing
+    const canSubmit = canSubmitTagAlarms(
+      tagAlarmTagIds.length,
+      tagAlarmText,
+      tagAlarmTargetsMissing,
+    )
 
     useEffect(() => {
       onStatusChange({ selectedCount: tagAlarmTagIds.length, canSubmit })
     }, [canSubmit, onStatusChange, tagAlarmTagIds.length])
 
     function toggleVisibleAlarmTags(checked: boolean) {
-      setTagAlarmTagIds((current) => {
-        const next = new Set(current)
-        for (const tag of filteredAlarmTags) {
-          if (checked) next.add(tag.id)
-          else next.delete(tag.id)
-        }
-        return [...next]
-      })
+      const visibleIds = filteredAlarmTags.map((tag) => tag.id)
+      setTagAlarmTagIds((current) => [...toggleIds(new Set(current), visibleIds, checked)])
       if (checked) {
         setTagAlarmTargetViewIds((current) => {
           const next = { ...current }
           for (const tag of filteredAlarmTags) {
-            const options = tagViewOptions.get(tag.id) ?? []
-            if (options.length === 1) next[tag.id] = options[0]?.id ?? ''
+            const autoViewId = autoAlarmTargetViewId(tagViewOptions.get(tag.id))
+            if (autoViewId) next[tag.id] = autoViewId
           }
           return next
         })
@@ -235,16 +236,13 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
       try {
         const result = applyTagAlarms(
           config.rawConfig,
-          selectedAlarmTags.map((tag) => ({
-            tagId: tag.id,
-            tagName: tag.name,
+          buildTagAlarmDrafts(selectedAlarmTags, {
             text: tagAlarmText,
             level: tagAlarmLevel,
-            invertState: alarmInversionByTag.get(tag.id)
-              ?? tagAlarmInversionDrafts[tag.id]
-              ?? false,
-            viewId: tagAlarmTargetViewIds[tag.id] ?? '',
-          })),
+            inversionByTag: alarmInversionByTag,
+            inversionDrafts: tagAlarmInversionDrafts,
+            targetViewIds: tagAlarmTargetViewIds,
+          }),
         )
         onDocumentEdit(parseUpdatedConfig(result.config, config))
         onNotify(
@@ -319,11 +317,9 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
         </div>
         <div className="floor-bulk-toolbar">
           <Checkbox
-            checked={filteredAlarmTags.length > 0
-              && filteredAlarmTags.every((tag) => tagAlarmTagIds.includes(tag.id))}
-            indeterminate={filteredAlarmTags.some((tag) => tagAlarmTagIds.includes(tag.id))
-              && !filteredAlarmTags.every((tag) => tagAlarmTagIds.includes(tag.id))}
-            disabled={filteredAlarmTags.length === 0}
+            checked={visibleSelection.checked}
+            indeterminate={visibleSelection.indeterminate}
+            disabled={visibleSelection.disabled}
             onChange={(event) => toggleVisibleAlarmTags(event.target.checked)}
           >
             全選可見 Tag
@@ -343,14 +339,15 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
                     aria-label={`選取 ${tag.deviceName}／${tag.name}`}
                     checked={tagAlarmTagIds.includes(tag.id)}
                     onChange={(event) => {
-                      setTagAlarmTagIds((current) => event.target.checked
-                        ? [...current, tag.id]
-                        : current.filter((tagId) => tagId !== tag.id))
+                      setTagAlarmTagIds((current) => [...toggleIds(
+                        new Set(current),
+                        [tag.id],
+                        event.target.checked,
+                      )])
                       if (event.target.checked) {
-                        const options = tagViewOptions.get(tag.id) ?? []
                         setTagAlarmTargetViewIds((current) => ({
                           ...current,
-                          [tag.id]: options.length === 1 ? options[0]?.id ?? '' : '',
+                          [tag.id]: autoAlarmTargetViewId(tagViewOptions.get(tag.id)),
                         }))
                       }
                     }}

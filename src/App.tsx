@@ -154,6 +154,7 @@ import {
 import type { DeviceTagUpdate } from './features/devices/manageDeviceTags'
 import { moveModbusDeviceTags } from './features/devices/moveDeviceTags'
 import { groupComponentsByFloor } from './domain/layout/floorLayout'
+import { roundToTenth } from './domain/layout/floorPlanViews'
 import { getFloorGroupFrameSettings } from './domain/layout/floorGroupFrame'
 import { hasCurrentFloorFrameLayout } from './domain/layout/floorGroupFrame'
 import { parseSvg } from './domain/svg/parseSvg'
@@ -958,8 +959,8 @@ function EditorWorkspace() {
       floorPlanTagOffsets: {
         ...offsets,
         [tagId]: {
-          dx: Math.round((current.dx + dx) * 10) / 10,
-          dy: Math.round((current.dy + dy) * 10) / 10,
+          dx: roundToTenth(current.dx + dx),
+          dy: roundToTenth(current.dy + dy),
         },
       },
     })

@@ -5,6 +5,8 @@ import type { TagFloorAssignment } from '../../features/floors/applyTagFloors'
 import { buildTagGroupAssignments } from '../../domain/tags/groupMapping'
 import { groupByFloor, normalizeFloor } from '../../domain/tags/floor'
 import type { IndexedTag } from '../../domain/tags/index'
+import { matchesTagQuery } from '../../domain/tags/search'
+import { selectionState, toggleIds } from '../../domain/tags/selection'
 
 const { Text } = Typography
 
@@ -28,14 +30,10 @@ export function FloorsTab({
   const [selection, setSelection] = useState<Set<string>>(() => new Set())
   const [bulkFloor, setBulkFloor] = useState('')
 
-  const filteredTags = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase()
-    return tags.filter((tag) => (
-      `${tag.deviceName} ${tag.name} ${tag.floor} ${tag.type} ${tag.id} ${String(tag.record.address ?? '')}`
-        .toLocaleLowerCase()
-        .includes(query)
-    ))
-  }, [search, tags])
+  const filteredTags = useMemo(() => tags.filter((tag) => matchesTagQuery(
+    [tag.deviceName, tag.name, tag.floor, tag.type, tag.id, String(tag.record.address ?? '')],
+    search,
+  )), [search, tags])
   const tagGroups = useMemo(() => displayMode === 'group'
     ? groupByFloor(filteredTags, (tag) => tag.floor)
     : [{ floor: '', title: '', items: filteredTags }],
@@ -45,15 +43,14 @@ export function FloorsTab({
     [tags],
   )
 
+  const visibleSelection = useMemo(() => selectionState(
+    filteredTags.map((tag) => tag.id),
+    selection,
+  ), [filteredTags, selection])
+
   function toggleVisibleTags(checked: boolean) {
-    setSelection((current) => {
-      const next = new Set(current)
-      for (const tag of filteredTags) {
-        if (checked) next.add(tag.id)
-        else next.delete(tag.id)
-      }
-      return next
-    })
+    const visibleIds = filteredTags.map((tag) => tag.id)
+    setSelection((current) => toggleIds(current, visibleIds, checked))
   }
 
   function handleApplyBulkFloor() {
@@ -108,11 +105,9 @@ export function FloorsTab({
       </div>
       <div className="floor-bulk-toolbar">
         <Checkbox
-          checked={filteredTags.length > 0
-            && filteredTags.every((tag) => selection.has(tag.id))}
-          indeterminate={filteredTags.some((tag) => selection.has(tag.id))
-            && !filteredTags.every((tag) => selection.has(tag.id))}
-          disabled={filteredTags.length === 0}
+          checked={visibleSelection.checked}
+          indeterminate={visibleSelection.indeterminate}
+          disabled={visibleSelection.disabled}
           onChange={(event) => toggleVisibleTags(event.target.checked)}
         >
           全選可見 Tag
@@ -150,12 +145,11 @@ export function FloorsTab({
                   aria-label={`選取 ${tag.deviceName}／${tag.name}`}
                   checked={selection.has(tag.id)}
                   onChange={(event) => {
-                    setSelection((current) => {
-                      const next = new Set(current)
-                      if (event.target.checked) next.add(tag.id)
-                      else next.delete(tag.id)
-                      return next
-                    })
+                    setSelection((current) => toggleIds(
+                      current,
+                      [tag.id],
+                      event.target.checked,
+                    ))
                   }}
                 />
                 <span className="floor-tag-name" title={tag.name}>{tag.name}</span>

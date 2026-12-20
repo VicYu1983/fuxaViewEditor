@@ -5,6 +5,7 @@ import {
   MAX_MULTI_STATE_COUNT,
   type IconLibraryEntry,
 } from '../../domain/icons/iconLibrary'
+import { isIconDraftReady } from '../../domain/icons/iconDraft'
 
 const { Text } = Typography
 
@@ -239,15 +240,14 @@ export function IconLibraryDialog({
         )}
         <Button
           type="primary"
-          disabled={!canEdit || !iconName.trim()
-            || (iconType === 'single'
-              ? !singleIconFile
-              : iconType === 'pair'
-                ? !normalIconFile || !alarmIconFile
-                : !normalIconFile
-                  || multiStateDrafts.some((state) => !state.file || !state.name.trim())
-                  || new Set(multiStateDrafts.map((state) =>
-                    state.name.trim().toLocaleLowerCase())).size !== multiStateDrafts.length)}
+          disabled={!isIconDraftReady({
+            name: iconName,
+            type: iconType,
+            singleFile: singleIconFile,
+            normalFile: normalIconFile,
+            alarmFile: alarmIconFile,
+            multiStateDrafts,
+          }, canEdit)}
           onClick={() => void handleAdd()}
         >
           新增至圖示庫

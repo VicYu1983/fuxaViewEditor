@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FuxaConfig, FloorGroupFrameSettings, GridSettings } from '../../src/domain/config/types'
 import {
+  approximateDataUrlBytes,
   createFloorPlanDataUrl,
   createFloorPlanImage,
   floorPlanKeyForView,
@@ -82,6 +83,13 @@ describe('createFloorPlanDataUrl', () => {
 
     expect(createFloorPlanDataUrl(bytes)).toBe(dataUrl)
     expect(createFloorPlanImage(createFloorPlanDataUrl(bytes))).toMatchObject({ width: 640, height: 480 })
+  })
+})
+
+describe('approximateDataUrlBytes', () => {
+  it('estimates decoded base64 payload size', () => {
+    expect(approximateDataUrlBytes('data:image/png;base64,AAAA')).toBe(3)
+    expect(approximateDataUrlBytes('data:image/png;base64,')).toBe(0)
   })
 })
 

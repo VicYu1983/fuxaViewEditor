@@ -14,7 +14,6 @@ import {
 } from 'antd'
 import type { IconLibraryEntry, IconPair } from '../../domain/icons/iconLibrary'
 import type { IndexedTag } from '../../domain/tags/index'
-import { isAutoFilledTag } from '../../domain/tags/index'
 import {
   BA_DISCONNECT_VIEW_NAME,
   buildBaDisconnectPlans,
@@ -23,19 +22,24 @@ import {
   classifyTagsForViews,
   DEFAULT_AUTO_VIEW_MAPPING,
   filterAutoViewTags,
-  isAutoViewSystemTag,
   UNCLASSIFIED_VIEW_NAME,
 } from '../../domain/views/autoViewMapping'
 import {
   AUTO_VIEW_ICON_AUTO,
   AUTO_VIEW_ICON_ENTRY_PREFIX,
   AUTO_VIEW_ICON_NONE,
-  buildAutoViewComponentPlans,
   isAutoViewPlanMatched,
   summarizeAutoViewPlans,
   type AutoViewDevicePlan,
   type AutoViewIconOverrides,
 } from '../../domain/views/autoViewComponentPlans'
+import {
+  buildAutoViewPreviewGroups,
+  countAutoViewViewsToCreate,
+  countExcludedAutoFilledTags,
+  countNonBaSystemTags,
+  filterPreviewGroupsByMatch,
+} from '../../domain/views/autoViewDialog'
 import { getAutoViewIconTypeLabel } from '../../domain/views/autoViewIconMatching'
 import {
   DEFAULT_AUTO_STATE_MAPPING,
@@ -111,7 +115,7 @@ export function AutoViewDialog({
     [nonBaTags, includeAutoFilled],
   )
   const systemTagCount = useMemo(
-    () => nonBaTags.filter(isAutoViewSystemTag).length,
+    () => countNonBaSystemTags(nonBaTags),
     [nonBaTags],
   )
   const classification = useMemo(
@@ -119,34 +123,12 @@ export function AutoViewDialog({
     [eligibleTags],
   )
 
-  const viewPlans = useMemo(() => classification.groups
-    .filter((group) => group.tags.length > 0)
-    .map((group) => ({
-      viewKey: group.name,
-      name: group.name,
-      plans: buildAutoViewComponentPlans({
-        tags: group.tags,
-        viewKey: group.name,
-        stateMapping: DEFAULT_AUTO_STATE_MAPPING,
-        icons: iconLibrary,
-        coilSwitchEnabled,
-        iconOverrides,
-      }),
-    }))
-    .concat(classification.unclassified.length > 0
-      ? [{
-        viewKey: '__unclassified__',
-        name: UNCLASSIFIED_VIEW_NAME,
-        plans: buildAutoViewComponentPlans({
-          tags: classification.unclassified,
-          viewKey: '__unclassified__',
-          stateMapping: DEFAULT_AUTO_STATE_MAPPING,
-          icons: iconLibrary,
-          coilSwitchEnabled,
-          iconOverrides,
-        }),
-      }]
-      : []), [
+  const viewPlans = useMemo(() => buildAutoViewPreviewGroups(classification, {
+    stateMapping: DEFAULT_AUTO_STATE_MAPPING,
+    icons: iconLibrary,
+    coilSwitchEnabled,
+    iconOverrides,
+  }), [
     classification,
     iconLibrary,
     coilSwitchEnabled,
@@ -173,21 +155,11 @@ export function AutoViewDialog({
     [editablePlans],
   )
   const matchedViewPlans = useMemo(
-    () => viewPlans
-      .map((view) => ({
-        ...view,
-        plans: view.plans.filter(isAutoViewPlanMatched),
-      }))
-      .filter((view) => view.plans.length > 0),
+    () => filterPreviewGroupsByMatch(viewPlans, true),
     [viewPlans],
   )
   const unmatchedViewPlans = useMemo(
-    () => viewPlans
-      .map((view) => ({
-        ...view,
-        plans: view.plans.filter((plan) => !isAutoViewPlanMatched(plan)),
-      }))
-      .filter((view) => view.plans.length > 0),
+    () => filterPreviewGroupsByMatch(viewPlans, false),
     [viewPlans],
   )
   const matchedPlanCount = useMemo(
@@ -196,16 +168,12 @@ export function AutoViewDialog({
   )
 
   const baViewIncluded = baStations.length > 0 && baIcon !== undefined
-  const excludedTagCount = includeAutoFilled
-    ? 0
-    : nonBaTags.filter((tag) => !isAutoViewSystemTag(tag) && isAutoFilledTag(tag)).length
+  const excludedTagCount = countExcludedAutoFilledTags(nonBaTags, includeAutoFilled)
   const excludedParts = [
     excludedTagCount > 0 ? `${excludedTagCount} 筆自動補位 Tag` : '',
     systemTagCount > 0 ? `${systemTagCount} 個系統 Tag` : '',
   ].filter(Boolean)
-  const willCreateCount = classification.groups.filter((group) => group.tags.length > 0).length
-    + (classification.unclassified.length > 0 ? 1 : 0)
-    + (baViewIncluded ? 1 : 0)
+  const willCreateCount = countAutoViewViewsToCreate(classification, baViewIncluded)
   const effectiveViewCount = Math.max(1, willCreateCount)
 
   function updateIconOverride(plan: AutoViewDevicePlan, value: string) {

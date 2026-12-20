@@ -12,8 +12,11 @@ import {
   Typography,
 } from 'antd'
 import type { ManagedDeviceTag, ModbusDeviceEntry, ModbusDeviceFormValues } from '../../domain/devices/readModbusDevices'
+import { toDeviceMoveTargets } from '../../domain/devices/readModbusDevices'
 import type { ModbusAddressFillPlan } from '../../domain/devices/modbusTcp'
+import { isIntegerInRange } from '../../domain/shared/validation'
 import type { IndexedTag } from '../../domain/tags/index'
+import { summarizeDuplicateTagGroups } from '../../domain/tags/tagViews'
 import type { DeviceTagUpdate } from '../../features/devices/manageDeviceTags'
 import { DeviceTagManager } from './DeviceTagManager'
 
@@ -92,6 +95,7 @@ export const DevicesTab = forwardRef<DevicesTabHandle, DevicesTabProps>(function
 }: DevicesTabProps, ref) {
   const [deviceManagerForm] = Form.useForm<ModbusDeviceFormValues>()
   useImperativeHandle(ref, () => ({ submit: () => deviceManagerForm.submit() }))
+  const duplicateSummary = summarizeDuplicateTagGroups(duplicateTagGroups)
   return (
     <>
       <div className="device-manager-toolbar">
@@ -120,21 +124,15 @@ export const DevicesTab = forwardRef<DevicesTabHandle, DevicesTabProps>(function
           showIcon
           type={duplicateTagGroups.length ? 'warning' : 'success'}
           message={duplicateTagGroups.length
-            ? `全專案名稱檢查：發現 ${duplicateTagGroups.length} 組重複名稱，共 ${duplicateTagGroups.reduce((count, group) => count + group.length, 0)} 個 Tag`
+            ? `全專案名稱檢查：發現 ${duplicateTagGroups.length} 組重複名稱，共 ${duplicateSummary.totalTagCount} 個 Tag`
             : '全專案名稱檢查：目前沒有重複的 Tag 名稱'}
           description={duplicateTagGroups.length ? (
             <Space wrap>
-              {duplicateTagGroups.slice(0, 8).map((group) => {
-                const firstTag = group[0]
-                if (!firstTag) return null
-                return (
-                  <Tag key={firstTag.name.trim().toLocaleLowerCase()}>
-                    {firstTag.name}：{group.map((tag) => tag.deviceName).join('、')}
-                  </Tag>
-                )
-              })}
-              {duplicateTagGroups.length > 8
-                ? <Text type="secondary">另有 {duplicateTagGroups.length - 8} 組未顯示</Text>
+              {duplicateSummary.visibleGroups.map((group) => (
+                <Tag key={group.key}>{group.label}</Tag>
+              ))}
+              {duplicateSummary.hiddenGroupCount > 0
+                ? <Text type="secondary">另有 {duplicateSummary.hiddenGroupCount} 組未顯示</Text>
                 : null}
             </Space>
           ) : undefined}
@@ -194,10 +192,7 @@ export const DevicesTab = forwardRef<DevicesTabHandle, DevicesTabProps>(function
             : managedDeviceId}
           tags={managedDeviceTags}
           duplicateTagIds={duplicateTagIds}
-          moveTargets={moveTargets.map((device) => ({
-            id: device.id,
-            name: typeof device.record.name === 'string' ? device.record.name : device.id,
-          }))}
+          moveTargets={toDeviceMoveTargets(moveTargets)}
           existingTags={existingTags}
           onPrepareEdit={onPrepareTagEdit}
           onUpdateTag={onUpdateTag}
@@ -232,7 +227,7 @@ export const DevicesTab = forwardRef<DevicesTabHandle, DevicesTabProps>(function
             { required: true, message: '請輸入地址數量。' },
             {
               validator: async (_, value: unknown) => {
-                if (!Number.isSafeInteger(Number(value)) || Number(value) < 0 || Number(value) > 65536) {
+                if (!isIntegerInRange(value, 0, 65536)) {
                   throw new Error('地址數量必須是 0 到 65536 之間的整數。')
                 }
               },
@@ -248,7 +243,7 @@ export const DevicesTab = forwardRef<DevicesTabHandle, DevicesTabProps>(function
             { required: true, message: '請輸入站號。' },
             {
               validator: async (_, value: unknown) => {
-                if (!Number.isSafeInteger(Number(value)) || Number(value) < 1 || Number(value) > 247) {
+                if (!isIntegerInRange(value, 1, 247)) {
                   throw new Error('站號必須是 1 到 247 之間的整數。')
                 }
               },

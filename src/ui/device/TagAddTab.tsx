@@ -3,7 +3,9 @@ import { Checkbox, Empty, Input, Select, Space, Switch, Typography } from 'antd'
 import type { IconLibraryEntry } from '../../domain/icons/iconLibrary'
 import type { ExportViewModel } from '../../domain/config/prepareFuxaConfigExport'
 import { isBooleanTag, isCoilTag, type IndexedTag } from '../../domain/tags/index'
-import { getComponentGraphicChoices } from '../../features/icons/componentGraphics'
+import { collectUsedTagIds, filterAddableTags } from '../../domain/tags/batchAdd'
+import { selectionState, toggleIds } from '../../domain/tags/selection'
+import { getBatchComponentGraphicChoices } from '../../features/icons/componentGraphics'
 
 const { Text } = Typography
 
@@ -47,25 +49,16 @@ export const TagAddTab = forwardRef<TagAddTabHandle, TagAddTabProps>(
     const [graphic, setGraphic] = useState('rect')
     const [coilSwitchEnabled, setCoilSwitchEnabled] = useState(true)
 
-    const filteredTags = useMemo(() => {
-      const query = search.trim().toLocaleLowerCase()
-      const used = new Set<string>()
-      for (const model of models.values()) {
-        for (const component of model.components) {
-          if (component.tagId) used.add(component.tagId)
-          for (const binding of component.multiStateBindings ?? []) {
-            if (binding.tagId) used.add(binding.tagId)
-          }
-        }
-      }
-      return tags.filter((tag) => (
-        (!onlyUnused || !used.has(tag.id))
-        && `${tag.deviceName} ${tag.name} ${tag.type} ${tag.memaddress} ${tag.id} ${tag.floor}`
-          .toLocaleLowerCase()
-          .includes(query)
-      ))
-    }, [search, tags, onlyUnused, models])
-    const filteredSelectedCount = filteredTags.filter((tag) => selection.has(tag.id)).length
+    const usedTagIds = useMemo(() => collectUsedTagIds(models), [models])
+    const filteredTags = useMemo(() => filterAddableTags(tags, {
+      usedTagIds,
+      onlyUnused,
+      query: search,
+    }), [onlyUnused, search, tags, usedTagIds])
+    const visibleSelection = useMemo(() => selectionState(
+      filteredTags.map((tag) => tag.id),
+      selection,
+    ), [filteredTags, selection])
     const selectedTags = tags.filter((tag) => selection.has(tag.id))
     const selectedCoilTags = selectedTags.filter(isCoilTag)
     const selectedCoilSwitchTags = selectedCoilTags.filter(isBooleanTag)
@@ -80,14 +73,8 @@ export const TagAddTab = forwardRef<TagAddTabHandle, TagAddTabProps>(
     }), [onSubmit, selection, graphic, coilSwitchEnabled])
 
     function handleSelectAll(checked: boolean) {
-      setSelection((current) => {
-        const next = new Set(current)
-        for (const tag of filteredTags) {
-          if (checked) next.add(tag.id)
-          else next.delete(tag.id)
-        }
-        return next
-      })
+      const visibleIds = filteredTags.map((tag) => tag.id)
+      setSelection((current) => toggleIds(current, visibleIds, checked))
     }
 
     return (
@@ -98,17 +85,9 @@ export const TagAddTab = forwardRef<TagAddTabHandle, TagAddTabProps>(
         <Select
           aria-label="批次圖形"
           value={graphic}
-          options={getComponentGraphicChoices(
+          options={getBatchComponentGraphicChoices(
             iconLibrary,
-            {
-              key: 'batch',
-              seq: 0,
-              tagId: selectedTags[0]?.id ?? '',
-              label: '',
-              template: 'rect',
-              shapeId: '',
-              managed: true,
-            },
+            selectedTags[0]?.id ?? '',
             canUseBooleanGraphic,
           )}
           onChange={setGraphic}
@@ -157,9 +136,9 @@ export const TagAddTab = forwardRef<TagAddTabHandle, TagAddTabProps>(
         </Space>
         <div className="batch-tag-toolbar">
           <Checkbox
-            checked={filteredTags.length > 0 && filteredSelectedCount === filteredTags.length}
-            indeterminate={filteredSelectedCount > 0 && filteredSelectedCount < filteredTags.length}
-            disabled={filteredTags.length === 0}
+            checked={visibleSelection.checked}
+            indeterminate={visibleSelection.indeterminate}
+            disabled={visibleSelection.disabled}
             onChange={(event) => handleSelectAll(event.target.checked)}
           >
             全選目前搜尋結果
@@ -174,12 +153,11 @@ export const TagAddTab = forwardRef<TagAddTabHandle, TagAddTabProps>(
               key={tag.id}
               checked={selection.has(tag.id)}
               onChange={(event) => {
-                setSelection((current) => {
-                  const next = new Set(current)
-                  if (event.target.checked) next.add(tag.id)
-                  else next.delete(tag.id)
-                  return next
-                })
+                setSelection((current) => toggleIds(
+                  current,
+                  [tag.id],
+                  event.target.checked,
+                ))
               }}
             >
               <span className="batch-tag-option">

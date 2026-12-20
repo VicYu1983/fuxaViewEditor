@@ -8,6 +8,7 @@ import {
   type TagBatchSpec,
 } from '../../domain/tags/batch'
 import { isBooleanTag } from '../../domain/tags/index'
+import { validateTagBatch } from '../../domain/tags/validateTagBatch'
 
 const { Text } = Typography
 
@@ -77,50 +78,11 @@ export const TagCreateTab = forwardRef<TagCreateTabHandle, TagCreateTabProps>(
       ...spec,
       name: nameOverrides[index] ?? spec.name,
     })), [parsedSpecs, nameOverrides])
-    const device = config && isRecord(config.rawConfig.devices[deviceId])
-      ? config.rawConfig.devices[deviceId]
-      : undefined
-    const duplicateNameRows = useMemo(() => {
-      const duplicateRows = new Set<number>()
-      const names = new Set<string>()
-      if (config) {
-        for (const candidate of Object.values(config.rawConfig.devices)) {
-          if (!isRecord(candidate) || !isRecord(candidate.tags)) continue
-          for (const tag of Object.values(candidate.tags)) {
-            if (!isRecord(tag)) continue
-            const name = typeof tag.name === 'string' ? tag.name.trim().toLocaleLowerCase() : ''
-            if (name) names.add(name)
-          }
-        }
-      }
-      specs.forEach((spec, index) => {
-        const name = spec.name.trim().toLocaleLowerCase()
-        if (!name) return
-        if (names.has(name)) duplicateRows.add(index)
-        names.add(name)
-      })
-      return duplicateRows
-    }, [config, specs])
-    const invalidNameRows = useMemo(() => new Set(
-      specs.flatMap((spec, index) => (
-        !spec.name.trim() || spec.name.trim().length > 120 ? [index] : []
-      )),
-    ), [specs])
-    const duplicateAddressRows = useMemo(() => {
-      const duplicateRows = new Set<number>()
-      const existingTags = device && isRecord(device.tags)
-        ? Object.values(device.tags).filter(isRecord)
-        : []
-      const addresses = new Set(existingTags.map(
-        (tag) => `${String(tag.memaddress || '')}_${String(tag.address ?? '')}`,
-      ))
-      specs.forEach((spec, index) => {
-        const address = `${spec.memaddress}_${spec.address}`
-        if (addresses.has(address)) duplicateRows.add(index)
-        addresses.add(address)
-      })
-      return duplicateRows
-    }, [device, specs])
+    const validation = useMemo(
+      () => validateTagBatch(config?.rawConfig ?? null, deviceId, specs),
+      [config, deviceId, specs],
+    )
+    const { duplicateNameRows, invalidNameRows, duplicateAddressRows } = validation
     const hasDuplicateNames = duplicateNameRows.size > 0
     const hasInvalidNames = invalidNameRows.size > 0
     const canCreate = Boolean(deviceId) && specs.length > 0 && !hasDuplicateNames && !hasInvalidNames

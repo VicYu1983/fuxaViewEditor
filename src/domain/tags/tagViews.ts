@@ -15,6 +15,31 @@ export function buildDuplicateTagGroups(tags: readonly IndexedTag[]): IndexedTag
   return [...names.values()].filter((group) => group.length > 1)
 }
 
+export interface DuplicateTagGroupSummary {
+  totalTagCount: number
+  visibleGroups: Array<{ key: string; label: string }>
+  hiddenGroupCount: number
+}
+
+export function summarizeDuplicateTagGroups(
+  groups: readonly IndexedTag[][],
+  maxVisible = 8,
+): DuplicateTagGroupSummary {
+  const visibleGroups = groups.slice(0, maxVisible).flatMap((group) => {
+    const firstTag = group[0]
+    if (!firstTag) return []
+    return [{
+      key: firstTag.name.trim().toLocaleLowerCase(),
+      label: `${firstTag.name}：${group.map((tag) => tag.deviceName).join('、')}`,
+    }]
+  })
+  return {
+    totalTagCount: groups.reduce((count, group) => count + group.length, 0),
+    visibleGroups,
+    hiddenGroupCount: Math.max(0, groups.length - maxVisible),
+  }
+}
+
 export function buildTagViewOptions(
   config: Pick<ParsedFuxaConfig, 'rawConfig' | 'views'>,
   models: ReadonlyMap<string, ExportViewModel>,

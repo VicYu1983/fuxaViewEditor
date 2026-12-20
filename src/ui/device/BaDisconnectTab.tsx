@@ -2,15 +2,14 @@ import { useMemo, useRef, useState } from 'react'
 import { Alert, Button, Input, InputNumber, Space, Table, Tag, Typography } from 'antd'
 import type { TableColumnsType } from 'antd'
 import type { BaDisconnectStation } from '../../domain/baDisconnect/settings'
-import { readBaDisconnectSettings } from '../../domain/baDisconnect/settings'
 import type { ParsedFuxaConfig } from '../../domain/config/types'
-import { isRecord } from '../../domain/shared/isRecord'
 import { readModbusDevices } from '../../domain/devices/readModbusDevices'
-import { buildTagIndex } from '../../domain/tags/index'
 import {
-  collectUsedBaAddresses,
-  nextBaStationAddress,
-} from '../../features/baDisconnect/createBaDisconnectTags'
+  buildBaDisconnectDraftRow,
+  buildInitialBaDisconnectRows,
+  reconcileBaDisconnectRows,
+  type BaDisconnectRow,
+} from '../../features/baDisconnect/baDisconnectRows'
 
 const { Text, Title } = Typography
 
@@ -26,31 +25,10 @@ export interface BaDisconnectTabProps {
   onCreate: (request: BaDisconnectCreateRequest) => BaDisconnectCreatedStation[] | null
 }
 
-interface StationRow {
-  key: string
-  name: string
-  address: number | null
-  tagId: string
-}
-
-function buildInitialRows(config: ParsedFuxaConfig | null): StationRow[] {
-  if (!config) return []
-  const settings = readBaDisconnectSettings(config.rawConfig)
-  if (!settings.stations.length) return []
-  const device = isRecord(config.rawConfig.devices)
-    ? config.rawConfig.devices[settings.deviceId]
-    : undefined
-  const deviceTags = isRecord(device) && isRecord(device.tags) ? device.tags : {}
-  return settings.stations.map((station, index) => ({
-    key: `stored-${index}`,
-    name: station.name,
-    address: station.address,
-    tagId: isRecord(deviceTags[station.tagId]) ? station.tagId : '',
-  }))
-}
+type StationRow = BaDisconnectRow
 
 export function BaDisconnectTab({ config, onCreate }: BaDisconnectTabProps) {
-  const [rows, setRows] = useState<StationRow[]>(() => buildInitialRows(config))
+  const [rows, setRows] = useState<StationRow[]>(() => buildInitialBaDisconnectRows(config))
   const nextKey = useRef(0)
 
   const modbusDevices = useMemo(
@@ -66,32 +44,14 @@ export function BaDisconnectTab({ config, onCreate }: BaDisconnectTabProps) {
 
   function addRow() {
     if (!soleDevice) return
-    const usedNames = new Set<string>()
-    if (config) {
-      for (const tag of buildTagIndex(config.rawConfig).values()) {
-        const name = tag.name.trim().toLocaleLowerCase()
-        if (name) usedNames.add(name)
-      }
-    }
-    for (const row of rows) {
-      const name = row.name.trim().toLocaleLowerCase()
-      if (name) usedNames.add(name)
-    }
-    let index = 1
-    while (usedNames.has(`站點${index}`.toLocaleLowerCase())) index += 1
-
-    const usedAddresses = collectUsedBaAddresses(
-      config?.rawConfig ?? null,
-      soleDevice.id,
-      rows.map((row) => row.address),
-    )
     nextKey.current += 1
-    setRows((current) => [...current, {
+    const draft = buildBaDisconnectDraftRow({
+      config,
+      deviceId: soleDevice.id,
+      rows,
       key: `draft-${nextKey.current}`,
-      name: `站點${index}`,
-      address: nextBaStationAddress(usedAddresses),
-      tagId: '',
-    }])
+    })
+    setRows((current) => [...current, draft])
   }
 
   function updateRow(key: string, patch: Partial<Pick<StationRow, 'name' | 'address'>>) {
@@ -111,13 +71,7 @@ export function BaDisconnectTab({ config, onCreate }: BaDisconnectTabProps) {
       stations: drafts.map((row) => ({ name: row.name, address: row.address })),
     })
     if (!created) return
-    setRows((current) => current.map((row) => {
-      if (row.tagId) return row
-      const match = created.find(
-        (station) => station.name === row.name.trim() && station.address === row.address,
-      )
-      return match ? { ...row, name: match.name, tagId: match.tagId } : row
-    }))
+    setRows((current) => reconcileBaDisconnectRows(current, created))
   }
 
   const columns: TableColumnsType<StationRow> = [

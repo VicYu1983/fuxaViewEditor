@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Button, Checkbox, Empty, Input, Space, Typography } from 'antd'
 import type { ManagedDeviceTag } from '../../domain/devices/readModbusDevices'
+import { matchesTagQuery } from '../../domain/tags/search'
+import { selectionState, toggleIds } from '../../domain/tags/selection'
 import {
   readDeviceTagUpdate,
   type DeviceTagUpdate,
@@ -41,32 +43,25 @@ export function DeviceTagManager({
   const [editInitialValues, setEditInitialValues] = useState<DeviceTagUpdate>()
   const [editOpen, setEditOpen] = useState(false)
 
-  const filteredTags = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase()
-    return tags.filter((tag) => (
-      `${tag.name} ${tag.type} ${String(tag.address ?? '')} ${tag.memaddress} ${tag.floor}`
-        .toLocaleLowerCase()
-        .includes(query)
-    ))
-  }, [search, tags])
+  const filteredTags = useMemo(() => tags.filter((tag) => matchesTagQuery(
+    [tag.name, tag.type, String(tag.address ?? ''), tag.memaddress, tag.floor],
+    search,
+  )), [search, tags])
   const selectedTags = useMemo(() => (
     tags.filter((tag) => selectedIds.includes(tag.id))
   ), [tags, selectedIds])
-  const visibleSelectedCount = filteredTags.filter((tag) => (
-    selectedIds.includes(tag.id)
-  )).length
+  const visibleSelection = useMemo(() => selectionState(
+    filteredTags.map((tag) => tag.id),
+    new Set(selectedIds),
+  ), [filteredTags, selectedIds])
 
   function toggleTagSelection(tagId: string, checked: boolean) {
-    setSelectedIds((current) => checked
-      ? [...current.filter((id) => id !== tagId), tagId]
-      : current.filter((id) => id !== tagId))
+    setSelectedIds((current) => [...toggleIds(new Set(current), [tagId], checked)])
   }
 
   function toggleVisibleSelection(checked: boolean) {
     const visibleIds = filteredTags.map((tag) => tag.id)
-    setSelectedIds((current) => checked
-      ? [...new Set([...current, ...visibleIds])]
-      : current.filter((id) => !visibleIds.includes(id)))
+    setSelectedIds((current) => [...toggleIds(new Set(current), visibleIds, checked)])
   }
 
   function openMoveDialog() {
@@ -112,9 +107,9 @@ export function DeviceTagManager({
         />
         <div className="device-tag-bulk-toolbar">
           <Checkbox
-            checked={filteredTags.length > 0 && visibleSelectedCount === filteredTags.length}
-            indeterminate={visibleSelectedCount > 0 && visibleSelectedCount < filteredTags.length}
-            disabled={!filteredTags.length}
+            checked={visibleSelection.checked}
+            indeterminate={visibleSelection.indeterminate}
+            disabled={visibleSelection.disabled}
             onChange={(event) => toggleVisibleSelection(event.target.checked)}
           >
             全選可見 Tag

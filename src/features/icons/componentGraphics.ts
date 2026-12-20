@@ -12,8 +12,7 @@ export function getComponentGraphicChoices(
   icons: readonly IconLibraryEntry[],
   component: GeneratedComponent,
   canUsePair: boolean,
-): ComponentGraphicChoice[] {
-  const choices: ComponentGraphicChoice[] = [
+): ComponentGraphicChoice[] {  const choices: ComponentGraphicChoice[] = [
     { value: 'rect', label: '矩形' },
     { value: 'cylinder', label: '圓柱' },
     ...icons
@@ -210,4 +209,24 @@ export function updateComponentGraphic(
     ...withoutGraphicFields(component, SHAPE_FIELDS),
     template: value,
   }
+}
+
+export function getBatchComponentGraphicChoices(
+  icons: readonly IconLibraryEntry[],
+  tagId: string,
+  canUsePair: boolean,
+): ComponentGraphicChoice[] {
+  return getComponentGraphicChoices(
+    icons,
+    {
+      key: 'batch',
+      seq: 0,
+      tagId,
+      label: '',
+      template: 'rect',
+      shapeId: '',
+      managed: true,
+    },
+    canUsePair,
+  )
 }

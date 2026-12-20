@@ -7,6 +7,7 @@ import {
   getViewFloorPlanSetting,
   getViewFloorPlanTagOffsets,
   layoutFloorViewComponents,
+  roundToTenth,
   saveFloorPlanTagOffsets,
   saveFloorPlanViewSettings,
 } from '../../src/domain/layout/floorPlanViews'
@@ -15,6 +16,14 @@ import {
 function configWith(extra: unknown): FuxaConfig {
   return { hmi: { views: [] }, extra } as unknown as FuxaConfig
 }
+
+describe('roundToTenth', () => {
+  it('rounds values to one decimal place', () => {
+    expect(roundToTenth(1.234)).toBe(1.2)
+    expect(roundToTenth(1.25)).toBe(1.3)
+    expect(roundToTenth(-1.26)).toBe(-1.3)
+  })
+})
 
 describe('floorPlanViews', () => {
   it('reads the floor-plan flag from extra.fuxaSetting', () => {

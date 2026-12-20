@@ -55,6 +55,11 @@ export function createFloorPlanImage(dataUrl: unknown): FloorPlanImage {
   return { mimeType: 'image/png', dataUrl, width, height }
 }
 
+export function approximateDataUrlBytes(dataUrl: string): number {
+  const base64Length = dataUrl.length - dataUrl.indexOf(',') - 1
+  return Math.floor(base64Length * 3 / 4)
+}
+
 /** 將上傳的 PNG 位元組轉為 data URL（與圖示庫相同的 Base64 格式）。 */
 export function createFloorPlanDataUrl(bytes: Uint8Array): string {
   return `${PNG_DATA_URL_PREFIX}${bytesToBase64(bytes)}`

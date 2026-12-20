@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { ExportViewModel } from '../../src/domain/config/prepareFuxaConfigExport'
 import type { ParsedFuxaConfig } from '../../src/domain/config/types'
-import { buildDuplicateTagGroups, buildTagViewOptions } from '../../src/domain/tags/tagViews'
+import {
+  buildDuplicateTagGroups,
+  buildTagViewOptions,
+  summarizeDuplicateTagGroups,
+} from '../../src/domain/tags/tagViews'
 import type { IndexedTag } from '../../src/domain/tags'
 
 function tag(id: string, name: string): IndexedTag {
@@ -18,6 +22,28 @@ describe('buildDuplicateTagGroups', () => {
       tag('e', ''),
     ])
     expect(groups.map((group) => group.map((item) => item.id))).toEqual([['a', 'b']])
+  })
+})
+
+describe('summarizeDuplicateTagGroups', () => {
+  it('summarizes visible labels and counts hidden groups', () => {
+    const groups = [
+      [
+        { ...tag('a', 'Pump'), deviceName: 'DevA' },
+        { ...tag('b', 'pump'), deviceName: 'DevB' },
+      ],
+      [{ ...tag('c', 'Valve'), deviceName: 'DevC' }],
+      [{ ...tag('d', 'Fan'), deviceName: 'DevD' }],
+    ] as unknown as IndexedTag[][]
+
+    expect(summarizeDuplicateTagGroups(groups, 2)).toEqual({
+      totalTagCount: 4,
+      visibleGroups: [
+        { key: 'pump', label: 'Pump：DevA、DevB' },
+        { key: 'valve', label: 'Valve：DevC' },
+      ],
+      hiddenGroupCount: 1,
+    })
   })
 })
 
