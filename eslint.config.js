@@ -73,6 +73,15 @@ export default defineConfig([
       eqeqeq: ['error', 'always'],
       'no-param-reassign': ['error', { props: false }],
       'no-console': ['warn', { allow: ['warn', 'error'] }],
+      'max-lines': ['warn', { max: 600, skipBlankLines: true, skipComments: true }],
+      complexity: ['warn', 20],
+    },
+  },
+  {
+    files: ['src/App.tsx'],
+    rules: {
+      // 已知例外：現況 2366 行，目標是逐步拆小（docs/CODE_REFACTOR_PLAN.md P3）。
+      'max-lines': ['warn', { max: 2400, skipBlankLines: true, skipComments: true }],
     },
   },
 ])
