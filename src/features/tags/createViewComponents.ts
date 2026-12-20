@@ -2,7 +2,7 @@ import type { FuxaConfig } from '../../domain/config/types'
 import type { ExportViewModel } from '../../domain/config/prepareFuxaConfigExport'
 import { getErrorMessage } from '../../domain/shared/getErrorMessage'
 import type { IconLibraryEntry } from '../../domain/icons/iconLibrary'
-import { isRecord } from '../../domain/config/validateFuxaConfig'
+import { isRecord } from '../../domain/shared/isRecord'
 import { generateId, type RandomValuesProvider } from '../../domain/ids'
 import { parseSvg } from '../../domain/svg/parseSvg'
 import type { SvgParserConstructor } from '../../domain/svg/parseSvg'
@@ -14,6 +14,7 @@ export function collectUsedIds(
   config: FuxaConfig,
   models: ReadonlyMap<string, ExportViewModel>,
   Parser: SvgParserConstructor,
+  errorContext = '無法安全加入 Tag 元件',
 ): Set<string> {
   const usedIds = new Set(buildTagIndex(config).keys())
   for (const view of config.hmi.views) {
@@ -33,14 +34,14 @@ export function collectUsedIds(
     } catch (error) {
       const detail = getErrorMessage(error)
       const name = typeof view.name === 'string' && view.name ? view.name : view.id
-      throw new Error(`無法安全加入 Tag 元件：View「${name}」的 SVG ID 無法檢查（${detail}）`, {
+      throw new Error(`${errorContext}：View「${name}」的 SVG ID 無法檢查（${detail}）`, {
         cause: error,
       })
     }
   }
 
   for (const model of models.values()) {
-    for (const component of model.components) {
+    for (const component of [...model.components, ...(model.originalComponents ?? [])]) {
       if (component.shapeId) usedIds.add(component.shapeId)
       if (component.labelId) usedIds.add(component.labelId)
       if (component.alarmShapeId) usedIds.add(component.alarmShapeId)

@@ -25,7 +25,7 @@ import { parseUpdatedConfig } from './app/lib/parseUpdatedConfig'
 import { parseFuxaConfig } from './domain/config/parseFuxaConfig'
 import { seedDefaultCustomStylesIfEmpty } from './domain/config/defaultCustomStyles'
 import { measureSvgBounds } from './app/lib/measureSvgBounds'
-import { createBrowserSvgDeps } from './app/lib/browserSvgDeps'
+import { createBrowserSvgDeps, createBrowserSvgParserDeps } from './app/lib/browserSvgDeps'
 import {
   buildDuplicateTagGroups,
 } from './domain/tags/tagViews'
@@ -164,7 +164,7 @@ import {
   type TagFloorAssignment,
 } from './features/floors/applyTagFloors'
 import { updateFloorGroupFrame } from './features/floors/updateFloorGroupFrame'
-import { createViewComponents } from './features/tags/createViewComponents'
+import { collectUsedIds, createViewComponents } from './features/tags/createViewComponents'
 import { createTagsForDevice } from './features/tags/createTagsForDevice'
 import { getNextAvailableAddress } from './domain/tags/batch'
 import { createBlankView } from './features/views/createBlankView'
@@ -839,28 +839,7 @@ function EditorWorkspace() {
         messageApi.warning('多狀態圖示組需要 Boolean Tag，請先選擇 Boolean Tag。')
         return
       }
-      const usedIds = new Set(buildTagIndex(config.rawConfig).keys())
-      for (const view of config.rawConfig.hmi.views) {
-        if (!isRecord(view)) continue
-        if (isRecord(view.items)) Object.keys(view.items).forEach((id) => usedIds.add(id))
-        if (typeof view.svgcontent === 'string') {
-          const doc = parseSvg(view.svgcontent, DOMParser)
-          for (const node of Array.from(doc.getElementsByTagName('*'))) {
-            const id = node.getAttribute('id')
-            if (id) usedIds.add(id)
-          }
-        }
-      }
-      for (const currentModel of models.values()) {
-        for (const item of currentModel.components) {
-          if (item.shapeId) usedIds.add(item.shapeId)
-          if (item.labelId) usedIds.add(item.labelId)
-          if (item.alarmShapeId) usedIds.add(item.alarmShapeId)
-          for (const binding of item.multiStateBindings ?? []) {
-            if (binding.shapeId) usedIds.add(binding.shapeId)
-          }
-        }
-      }
+      const usedIds = collectUsedIds(config.rawConfig, models, DOMParser, '無法更新元件圖形')
       const updated = updateComponentGraphic(
         component,
         value,
@@ -984,7 +963,6 @@ function EditorWorkspace() {
         specs,
         window.crypto,
       )
-      const document = parseUpdatedConfig(result.config, config)
       const nextModels = new Map(models)
       let addedToViewCount = 0
       if (alsoAddView && selectedView && selectedModel) {
@@ -1000,14 +978,14 @@ function EditorWorkspace() {
           selectedModel,
           nextModels,
           createdTags,
-          { Parser: DOMParser, crypto: window.crypto },
+          createBrowserSvgParserDeps(),
           'rect',
           [],
           coilSwitchTagIds,
         ))
         addedToViewCount = createdTags.length
       }
-      replaceDocument(document, nextModels)
+      commitDocumentEdit(config, result.config, nextModels)
       const autoFillMessage = result.autoFilled.length
         ? `，並自動補齊 ${result.autoFilled.length} 個地址`
         : ''
@@ -1076,7 +1054,7 @@ function EditorWorkspace() {
         selectedModel,
         models,
         selectedTags,
-        { Parser: DOMParser, crypto: window.crypto },
+        createBrowserSvgParserDeps(),
         graphic,
         iconLibrary,
         switchTagIds,
@@ -1314,8 +1292,7 @@ function EditorWorkspace() {
         values,
         window.crypto,
       )
-      const document = parseUpdatedConfig(result.config, config)
-      replaceDocument(document, models)
+      commitDocumentEdit(config, result.config)
       setManagedDeviceId(result.deviceId)
       setDeviceManagerMode('edit')
       deviceManagerForm.setFieldsValue(values)
@@ -1406,8 +1383,7 @@ function EditorWorkspace() {
     )) return
     try {
       const nextConfig = deleteManagedDevice(config.rawConfig, managedDeviceId)
-      const document = parseUpdatedConfig(nextConfig, config)
-      replaceDocument(document, models)
+      commitDocumentEdit(config, nextConfig)
       const fallback = modbusDevices.find((candidate) => candidate.id !== managedDeviceId)
       if (fallback) selectManagedDevice(fallback.id)
       else {
@@ -1533,17 +1509,18 @@ function EditorWorkspace() {
     if (!config) return
     try {
       const backgroundResult = updateAllViewBackgrounds(config.rawConfig, values.bkcolor)
+      const svgDeps = createBrowserSvgDeps()
       const sizeResult = updateAllViewSizes(
         backgroundResult.config,
         { width: values.viewWidth, height: values.viewHeight },
-        DOMParser,
-        (doc) => new XMLSerializer().serializeToString(doc),
+        svgDeps.Parser,
+        svgDeps.serialize,
       )
       const titleResult = updateAllViewTitleLabels(
         sizeResult.config,
         { color: values.viewTitleColor, fontSize: values.viewTitleFontSize },
-        DOMParser,
-        (doc) => new XMLSerializer().serializeToString(doc),
+        svgDeps.Parser,
+        svgDeps.serialize,
       )
       const siteResult = updateAllSiteNameLabels(
         titleResult.config,
@@ -1555,7 +1532,7 @@ function EditorWorkspace() {
           italic: values.siteItalic,
           underline: values.siteUnderline,
         },
-        createBrowserSvgDeps(),
+        svgDeps,
       )
       if (!backgroundResult.changed
           && !sizeResult.changed
@@ -1773,30 +1750,7 @@ function EditorWorkspace() {
       }
       const newState = nextIcon.states[nextIcon.states.length - 1]
       if (!newState) throw new Error('新增的狀態資料不完整。')
-      const usedIds = new Set(buildTagIndex(config.rawConfig).keys())
-      for (const view of config.rawConfig.hmi.views) {
-        if (!isRecord(view)) continue
-        if (isRecord(view.items)) {
-          Object.keys(view.items).forEach((id) => usedIds.add(id))
-        }
-        if (typeof view.svgcontent === 'string') {
-          const doc = parseSvg(view.svgcontent, DOMParser)
-          for (const node of Array.from(doc.getElementsByTagName('*'))) {
-            const id = node.getAttribute('id')
-            if (id) usedIds.add(id)
-          }
-        }
-      }
-      for (const model of models.values()) {
-        for (const component of [...model.components, ...(model.originalComponents ?? [])]) {
-          if (component.shapeId) usedIds.add(component.shapeId)
-          if (component.labelId) usedIds.add(component.labelId)
-          if (component.alarmShapeId) usedIds.add(component.alarmShapeId)
-          for (const binding of component.multiStateBindings ?? []) {
-            if (binding.shapeId) usedIds.add(binding.shapeId)
-          }
-        }
-      }
+      const usedIds = collectUsedIds(config.rawConfig, models, DOMParser, '無法新增狀態')
       const modifiedIds = new Set(modifiedViewIds)
       const nextModels = new Map<string, ExportViewModel>()
       for (const [viewId, model] of models) {
