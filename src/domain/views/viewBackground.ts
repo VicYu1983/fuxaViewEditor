@@ -46,15 +46,14 @@ export function viewsNeedTransparentBackground(config: FuxaConfig): boolean {
   })
 }
 
-export function setTransparentViewBackgrounds(config: FuxaConfig): boolean {
-  let changed = false
-  for (const view of config.hmi.views) {
-    if (!isRecord(view) || !isRecord(view.profile)) continue
-    if (view.profile.bkcolor === TRANSPARENT_VIEW_BACKGROUND_COLOR) continue
-    view.profile.bkcolor = TRANSPARENT_VIEW_BACKGROUND_COLOR
-    changed = true
-  }
-  return changed
+export function setTransparentViewBackgrounds(config: FuxaConfig): FuxaConfig {
+  if (!viewsNeedTransparentBackground(config)) return config
+  const views = config.hmi.views.map((view) => {
+    if (!isRecord(view) || !isRecord(view.profile)) return view
+    if (view.profile.bkcolor === TRANSPARENT_VIEW_BACKGROUND_COLOR) return view
+    return { ...view, profile: { ...view.profile, bkcolor: TRANSPARENT_VIEW_BACKGROUND_COLOR } }
+  })
+  return { ...config, hmi: { ...config.hmi, views } }
 }
 
 // 將背景色套用至所有 View，回傳新配置；沒有任何 View 變動時 changed 為 false

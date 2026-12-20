@@ -35,12 +35,12 @@ const tagsExist = () => true
 describe('viewComponents storage', () => {
   it('stores only managed components with a clean definition', () => {
     const source = config({ fuxaSetting: { keep: 1 } })
-    saveViewComponents(source, ['v1', 'v2'], new Map<string, unknown[]>([
+    const updated = saveViewComponents(source, ['v1', 'v2'], new Map<string, unknown[]>([
       ['v1', [record(), { managed: false, shapeId: 'existing', tagId: 'x' }]],
       ['v2', []],
     ]))
 
-    const settings = (source.extra as { fuxaSetting: Record<string, unknown> }).fuxaSetting
+    const settings = (updated.extra as { fuxaSetting: Record<string, unknown> }).fuxaSetting
     expect(settings.keep).toBe(1)
     expect(settings.viewComponents).toEqual({
       v1: [{
@@ -54,16 +54,18 @@ describe('viewComponents storage', () => {
         shapeInnerIds: ['inner-1', null],
       }],
     })
-    expect(getStoredViewComponents(source, 'v2')).toBeUndefined()
+    expect(getStoredViewComponents(updated, 'v2')).toBeUndefined()
+    expect(source).toEqual(config({ fuxaSetting: { keep: 1 } }))
   })
 
   it('removes entries for deleted Views and drops the key when nothing is left', () => {
     const source = config()
-    saveViewComponents(source, ['v1'], new Map([['v1', [record()]]]))
-    saveViewComponents(source, ['v2'], new Map())
+    const saved = saveViewComponents(source, ['v1'], new Map([['v1', [record()]]]))
+    const updated = saveViewComponents(saved, ['v2'], new Map())
 
-    expect((source.extra as { fuxaSetting: Record<string, unknown> }).fuxaSetting)
+    expect((updated.extra as { fuxaSetting: Record<string, unknown> }).fuxaSetting)
       .not.toHaveProperty('viewComponents')
+    expect(getStoredViewComponents(saved, 'v1')?.components).toHaveLength(1)
   })
 
   it('round-trips multi-state and icon-pair definitions', () => {
@@ -88,9 +90,9 @@ describe('viewComponents storage', () => {
       invertIconState: true,
     })
     const source = config()
-    saveViewComponents(source, ['v1'], new Map([['v1', [multi, pair]]]))
+    const updated = saveViewComponents(source, ['v1'], new Map([['v1', [multi, pair]]]))
 
-    const stored = getStoredViewComponents(source, 'v1')!
+    const stored = getStoredViewComponents(updated, 'v1')!
     expect(stored.invalidCount).toBe(0)
     expect(stored.components).toHaveLength(2)
     expect(stored.components[0]).toMatchObject({ multiStateBindings: multi.multiStateBindings })

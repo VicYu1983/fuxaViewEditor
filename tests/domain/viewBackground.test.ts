@@ -73,8 +73,9 @@ describe('viewBackground', () => {
     const config = createConfig()
 
     expect(viewsNeedTransparentBackground(config)).toBe(true)
-    expect(setTransparentViewBackgrounds(config)).toBe(true)
-    expect(config.hmi.views).toEqual([
+    const updated = setTransparentViewBackgrounds(config)
+    expect(updated).not.toBe(config)
+    expect(updated.hmi.views).toEqual([
       {
         id: 'first',
         name: 'First',
@@ -87,8 +88,9 @@ describe('viewBackground', () => {
       },
       { id: 'no-profile', name: 'No profile' },
     ])
+    expect(config).toEqual(createConfig())
     expect(TRANSPARENT_VIEW_BACKGROUND_COLOR).toBe('rgba(48,48,48,0)')
-    expect(viewsNeedTransparentBackground(config)).toBe(false)
-    expect(setTransparentViewBackgrounds(config)).toBe(false)
+    expect(viewsNeedTransparentBackground(updated)).toBe(false)
+    expect(setTransparentViewBackgrounds(updated)).toBe(updated)
   })
 })

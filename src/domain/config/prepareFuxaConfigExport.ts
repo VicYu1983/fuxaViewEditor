@@ -524,12 +524,12 @@ export function prepareFuxaConfigExport(
   }
 
   let output = structuredClone(input.config)
-  setTransparentViewBackgrounds(output)
+  output = setTransparentViewBackgrounds(output)
   updateVoiceBridge(output, {
     randomValues: dependencies.randomValues,
     now: dependencies.now,
   })
-  syncNavigationItems(output)
+  output = syncNavigationItems(output)
   output = sortDeviceTagsByAddress(output)
   if (input.projectName !== undefined) output.name = input.projectName
   const models = (input.models ?? []).map((model) => structuredClone(model))
@@ -606,7 +606,7 @@ export function prepareFuxaConfigExport(
     allViewIds,
     new Map(models.map((model) => [model.viewId, floorArtifactsForModel(model, tags)])),
   )
-  saveViewComponents(
+  output = saveViewComponents(
     output,
     allViewIds,
     new Map(models.map((model) => [model.viewId, model.components])),

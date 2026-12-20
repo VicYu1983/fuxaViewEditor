@@ -63,12 +63,12 @@ export function deleteView(config: FuxaConfig, viewId: string): ViewDeletionResu
 
   const replacementId = typeof fallback.id === 'string' ? fallback.id : ''
   const layout = config.hmi.layout
-  const referenceCount = isRecord(layout)
-    ? removeLayoutViewReferences(structuredClone(layout), viewId, replacementId)
-    : 0
-  const [removedView] = views.splice(index, 1)
+  let referenceCount = 0
   if (isRecord(layout)) {
-    removeLayoutViewReferences(layout, viewId, replacementId)
+    const cleaned = removeLayoutViewReferences(layout, viewId, replacementId)
+    referenceCount = cleaned.removed
+    config.hmi.layout = cleaned.layout
   }
+  const [removedView] = views.splice(index, 1)
   return { deleted: true, removedView, fallbackView: fallback, referenceCount }
 }

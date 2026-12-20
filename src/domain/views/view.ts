@@ -7,42 +7,59 @@ export function hasViewShape(view: unknown): boolean {
     && typeof view.svgcontent === 'string'
 }
 
+export interface RemoveLayoutViewReferencesResult {
+  layout: unknown
+  removed: number
+}
+
 export function removeLayoutViewReferences(
   layout: unknown,
   viewId: string,
   replacementViewId: string,
-): number {
+): RemoveLayoutViewReferencesResult {
   let removed = 0
 
-  function visit(value: unknown): void {
+  function visit(value: unknown): unknown {
     if (Array.isArray(value)) {
-      for (let index = value.length - 1; index >= 0; index -= 1) {
-        const entry = value[index]
+      let changed = false
+      const kept: unknown[] = []
+      for (const entry of value) {
         if (isRecord(entry) && entry.view === viewId) {
-          value.splice(index, 1)
           removed += 1
-        } else {
-          visit(entry)
+          changed = true
+          continue
         }
+        const nextEntry = visit(entry)
+        if (nextEntry !== entry) changed = true
+        kept.push(nextEntry)
       }
-      return
+      return changed ? kept : value
     }
 
-    if (!isRecord(value)) return
+    if (!isRecord(value)) return value
+    let changed = false
+    const next: Record<string, unknown> = {}
     for (const [key, child] of Object.entries(value)) {
       if (key === 'view' && child === viewId) {
-        delete value[key]
         removed += 1
-      } else if (key !== 'start') {
-        visit(child)
+        changed = true
+        continue
       }
+      if (key === 'start') {
+        next[key] = child
+        continue
+      }
+      const nextChild = visit(child)
+      if (nextChild !== child) changed = true
+      next[key] = nextChild
     }
+    return changed ? next : value
   }
 
-  if (isRecord(layout) && layout.start === viewId) {
-    layout.start = replacementViewId
+  let nextLayout = visit(layout)
+  if (isRecord(nextLayout) && nextLayout.start === viewId) {
+    nextLayout = { ...nextLayout, start: replacementViewId }
     removed += 1
   }
-  visit(layout)
-  return removed
+  return { layout: nextLayout, removed }
 }

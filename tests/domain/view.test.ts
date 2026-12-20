@@ -27,15 +27,23 @@ describe('View domain helpers', () => {
       },
       metadata: { lastVisited: 'old' },
     }
+    const original = structuredClone(layout)
 
-    expect(removeLayoutViewReferences(layout, 'old', 'other')).toBe(3)
-    expect(layout.start).toBe('other')
-    expect(layout.navigation.items).toEqual([{
-      text: 'Group',
-      view: 'other',
-      children: [{ text: 'Keep me', view: 'other' }],
-    }])
-    expect(layout.metadata.lastVisited).toBe('old')
+    const result = removeLayoutViewReferences(layout, 'old', 'other')
+
+    expect(result.removed).toBe(3)
+    expect(result.layout).toEqual({
+      start: 'other',
+      navigation: {
+        items: [{
+          text: 'Group',
+          view: 'other',
+          children: [{ text: 'Keep me', view: 'other' }],
+        }],
+      },
+      metadata: { lastVisited: 'old' },
+    })
+    expect(layout).toEqual(original)
   })
 
   it('removes object references but preserves the special start field', () => {
@@ -44,12 +52,16 @@ describe('View domain helpers', () => {
       nested: { view: 'old', start: 'old' },
       list: [{ other: { view: 'old' } }],
     }
+    const original = structuredClone(layout)
 
-    expect(removeLayoutViewReferences(layout, 'old', 'replacement')).toBe(3)
-    expect(layout).toEqual({
+    const result = removeLayoutViewReferences(layout, 'old', 'replacement')
+
+    expect(result.removed).toBe(3)
+    expect(result.layout).toEqual({
       start: 'replacement',
       nested: { start: 'old' },
       list: [{ other: {} }],
     })
+    expect(layout).toEqual(original)
   })
 })

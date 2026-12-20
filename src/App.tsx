@@ -592,7 +592,7 @@ function EditorWorkspace() {
     }
 
     try {
-      const nextRaw = structuredClone(config.rawConfig)
+      let nextRaw = structuredClone(config.rawConfig)
       const nextModels = new Map(models)
       let selectedId = selectedView ? selectedView.id || selectedView.key : ''
       if (viewDialogMode === 'create') {
@@ -621,8 +621,8 @@ function EditorWorkspace() {
           const viewIndex = nextRaw.hmi.views.findIndex((view) => view === result.view)
           if (viewIndex >= 0) nextRaw.hmi.views[viewIndex] = syncedView
         }
-        removeRenamedViewNavigationItems(nextRaw, viewDialogTargetId, previousName)
-        syncNavigationItems(nextRaw)
+        nextRaw = removeRenamedViewNavigationItems(nextRaw, viewDialogTargetId, previousName)
+        nextRaw = syncNavigationItems(nextRaw)
       }
 
       commitDocumentEdit(config, nextRaw, nextModels)

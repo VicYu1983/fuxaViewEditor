@@ -125,9 +125,8 @@ export function saveViewComponents(
   config: FuxaConfig,
   viewIds: readonly string[],
   componentsByView: ReadonlyMap<string, readonly unknown[]>,
-): void {
+): FuxaConfig {
   const { extra, toolSettings } = readToolSettingsForWrite(config, '安全保存 Tag 元件定義')
-  config.extra = extra
 
   const activeViewIds = new Set(viewIds)
   const current = toolSettings[VIEW_COMPONENTS_KEY]
@@ -149,7 +148,12 @@ export function saveViewComponents(
   const updated = { ...toolSettings }
   if (Object.keys(saved).length > 0) updated[VIEW_COMPONENTS_KEY] = saved
   else delete updated[VIEW_COMPONENTS_KEY]
-  extra[TOOL_SETTINGS_KEY] = updated
+  const output = structuredClone(config)
+  output.extra = {
+    ...extra,
+    [TOOL_SETTINGS_KEY]: updated,
+  }
+  return output
 }
 
 function referencedTagIds(component: StoredViewComponent): string[] {

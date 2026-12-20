@@ -78,26 +78,46 @@ export function navigationNeedsSync(config: FuxaConfig): boolean {
 }
 
 // Removes entries that still carry a view's pre-rename label, so the sync does not keep them as custom items.
-export function removeRenamedViewNavigationItems(config: FuxaConfig, viewId: string, oldName: string): boolean {
+export function removeRenamedViewNavigationItems(
+  config: FuxaConfig,
+  viewId: string,
+  oldName: string,
+): FuxaConfig {
   const layout = isRecord(config.hmi.layout) ? config.hmi.layout : undefined
   const navigation = layout && isRecord(layout.navigation) ? layout.navigation : undefined
-  if (!navigation || !Array.isArray(navigation.items)) return false
+  if (!navigation || !Array.isArray(navigation.items)) return config
   const oldLabels = new Set([oldName])
   const oldFloor = parseBuildingFloorName(oldName)
   if (oldFloor) oldLabels.add(oldFloor.system)
   const items = navigation.items.filter((item) => !(
     isRecord(item) && item.view === viewId && typeof item.text === 'string' && oldLabels.has(item.text)
   ))
-  if (items.length === navigation.items.length) return false
-  navigation.items = items
-  return true
+  if (items.length === navigation.items.length) return config
+  return {
+    ...config,
+    hmi: {
+      ...config.hmi,
+      layout: {
+        ...layout,
+        navigation: { ...navigation, items },
+      },
+    },
+  }
 }
 
 // Rebuilds hmi.layout.navigation.items so every view has exactly one navigation entry.
-export function syncNavigationItems(config: FuxaConfig): boolean {
-  if (!navigationNeedsSync(config)) return false
-  const layout = config.hmi.layout as Record<string, unknown>
+export function syncNavigationItems(config: FuxaConfig): FuxaConfig {
+  if (!navigationNeedsSync(config)) return config
+  const layout = isRecord(config.hmi.layout) ? config.hmi.layout : {}
   const navigation = isRecord(layout.navigation) ? layout.navigation : {}
-  layout.navigation = { ...navigation, items: buildNavigationItems(config) }
-  return true
+  return {
+    ...config,
+    hmi: {
+      ...config.hmi,
+      layout: {
+        ...layout,
+        navigation: { ...navigation, items: buildNavigationItems(config) },
+      },
+    },
+  }
 }

@@ -26,8 +26,9 @@ describe('syncNavigationItems', () => {
     }
 
     expect(navigationNeedsSync(config)).toBe(true)
-    expect(syncNavigationItems(config)).toBe(true)
-    const navigation = config.hmi.layout as {
+    const synced = syncNavigationItems(config)
+    expect(synced).not.toBe(config)
+    const navigation = synced.hmi.layout as {
       navigation: { items: Array<{ text: string; view: string }> }
     }
     expect(navigation.navigation.items).toEqual([
@@ -36,7 +37,9 @@ describe('syncNavigationItems', () => {
       expect.objectContaining({ text: '泵浦', view: 'floor-2' }),
       { text: '自訂快捷', view: 'main', icon: 'star', custom: true },
     ])
-    expect(navigationNeedsSync(config)).toBe(false)
+    expect(navigationNeedsSync(synced)).toBe(false)
+    expect(syncNavigationItems(synced)).toBe(synced)
+    expect(navigationNeedsSync(config)).toBe(true)
   })
 
   it('drops the pre-rename label of a renamed view but keeps custom entries', () => {
@@ -58,11 +61,21 @@ describe('syncNavigationItems', () => {
       },
     }
 
-    expect(removeRenamedViewNavigationItems(config, 'v1', '舊名稱')).toBe(true)
-    syncNavigationItems(config)
-    const navigation = config.hmi.layout as {
+    const cleaned = removeRenamedViewNavigationItems(config, 'v1', '舊名稱')
+    expect(cleaned).not.toBe(config)
+    const synced = syncNavigationItems(cleaned)
+    const navigation = synced.hmi.layout as {
       navigation: { items: Array<{ text: string; view: string }> }
     }
     expect(navigation.navigation.items.map((item) => item.text)).toEqual(['新名稱', '其他', '自訂快捷'])
+    expect(config.hmi.layout).toEqual({
+      navigation: {
+        items: [
+          { text: '舊名稱', view: 'v1', icon: 'star', custom: false },
+          { text: '自訂快捷', view: 'v1', icon: 'star', custom: true },
+        ],
+      },
+    })
+    expect(removeRenamedViewNavigationItems(synced, 'v1', '舊名稱')).toBe(synced)
   })
 })
