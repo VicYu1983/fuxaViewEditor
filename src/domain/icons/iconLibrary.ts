@@ -48,20 +48,28 @@ export type IconLibraryEntry = SingleIcon | IconPair | MultiStateIconSet
 export const MAX_MULTI_STATE_COUNT = 8
 
 const ICON_LIBRARY_KEY = 'icons'
-const ALLOWED_MIME_TYPES: readonly IconMimeType[] = ['image/png', 'image/jpeg', 'image/gif']
+
+function isIconMimeType(value: unknown): value is IconMimeType {
+  return value === 'image/png' || value === 'image/jpeg' || value === 'image/gif'
+}
 
 function isIconAsset(value: unknown): value is IconAsset {
   if (!isRecord(value)
       || typeof value.id !== 'string' || !value.id
-      || typeof value.mimeType !== 'string'
-      || !ALLOWED_MIME_TYPES.includes(value.mimeType as IconMimeType)
+      || !isIconMimeType(value.mimeType)
       || typeof value.dataUrl !== 'string') {
     return false
   }
-  const mimeType = value.mimeType as IconMimeType
-  if (!value.dataUrl.startsWith(`data:${mimeType};base64,`)) return false
+  if (!value.dataUrl.startsWith(`data:${value.mimeType};base64,`)) return false
   const base64 = value.dataUrl.slice(value.dataUrl.indexOf(',') + 1)
   return /^[A-Za-z0-9+/]+={0,2}$/.test(base64)
+}
+
+function registerUniqueIds(ids: Set<string>, assets: readonly IconAsset[]): void {
+  for (const asset of assets) {
+    if (ids.has(asset.id)) throw new Error(`圖示庫包含重複 ID：${asset.id}`)
+    ids.add(asset.id)
+  }
 }
 
 export function validateIconLibrary(icons: unknown): IconLibraryEntry[] {
@@ -69,57 +77,69 @@ export function validateIconLibrary(icons: unknown): IconLibraryEntry[] {
     throw new Error(`配置的 extra.${TOOL_SETTINGS_KEY}.${ICON_LIBRARY_KEY} 欄位不是陣列。`)
   }
 
+  const entries: unknown[] = icons
   const ids = new Set<string>()
-  for (const icon of icons) {
+  const validated: IconLibraryEntry[] = []
+  for (const icon of entries) {
     if (!isRecord(icon) || typeof icon.id !== 'string' || !icon.id
         || typeof icon.name !== 'string' || !icon.name.trim()) {
       throw new Error('圖示庫包含無效項目；請確認圖片格式與 Base64 資料。')
     }
-    if (ids.has(icon.id)) throw new Error(`圖示庫包含重複 ID：${icon.id}`)
-    ids.add(icon.id)
+    const { id, name } = icon
+    if (ids.has(id)) throw new Error(`圖示庫包含重複 ID：${id}`)
+    ids.add(id)
 
     if (icon.type === 'pair') {
       if (!isIconAsset(icon.normal) || !isIconAsset(icon.alarm)) {
         throw new Error('正常／告警圖示組包含無效圖片；請確認圖片格式與 Base64 資料。')
       }
-      for (const asset of [icon.normal, icon.alarm]) {
-        if (ids.has(asset.id)) throw new Error(`圖示庫包含重複 ID：${asset.id}`)
-        ids.add(asset.id)
-      }
+      const normal = icon.normal
+      const alarm = icon.alarm
+      registerUniqueIds(ids, [normal, alarm])
+      validated.push({ ...icon, id, name, type: 'pair', normal, alarm })
     } else if (icon.type === 'multi-state') {
       if (!isIconAsset(icon.normal)
           || !Array.isArray(icon.states)
           || icon.states.length < 1
           || icon.states.length > MAX_MULTI_STATE_COUNT) {
-        throw new Error(`多狀態圖示組「${icon.name}」需要正常圖示及 1–${MAX_MULTI_STATE_COUNT} 個狀態。`)
+        throw new Error(`多狀態圖示組「${name}」需要正常圖示及 1–${MAX_MULTI_STATE_COUNT} 個狀態。`)
       }
+      const normal = icon.normal
       const keys = new Set<string>()
       const names = new Set<string>()
+      const states: MultiStateIconDefinition[] = []
       for (const state of icon.states) {
         if (!isRecord(state)
             || typeof state.key !== 'string' || !state.key
             || typeof state.name !== 'string' || !state.name.trim()
             || !isIconAsset(state.asset)) {
-          throw new Error(`多狀態圖示組「${icon.name}」包含無效狀態。`)
+          throw new Error(`多狀態圖示組「${name}」包含無效狀態。`)
         }
-        if (keys.has(state.key)) throw new Error(`多狀態圖示組「${icon.name}」包含重複狀態 ID：${state.key}`)
+        if (keys.has(state.key)) throw new Error(`多狀態圖示組「${name}」包含重複狀態 ID：${state.key}`)
         keys.add(state.key)
         const normalizedName = state.name.trim().toLocaleLowerCase()
-        if (names.has(normalizedName)) throw new Error(`多狀態圖示組「${icon.name}」包含重複狀態名稱：${state.name}`)
+        if (names.has(normalizedName)) throw new Error(`多狀態圖示組「${name}」包含重複狀態名稱：${state.name}`)
         names.add(normalizedName)
+        states.push({ key: state.key, name: state.name, asset: state.asset })
       }
-      for (const asset of [icon.normal, ...icon.states.map((state) => state.asset)]) {
-        if (ids.has(asset.id)) throw new Error(`圖示庫包含重複 ID：${asset.id}`)
-        ids.add(asset.id)
-      }
+      registerUniqueIds(ids, [normal, ...states.map((state) => state.asset)])
+      validated.push({ ...icon, id, name, type: 'multi-state', normal, states })
     } else if (icon.type !== undefined && icon.type !== 'single') {
       throw new Error('圖示庫項目類型無效；僅支援一般圖示、正常／告警圖示或多狀態圖示。')
     } else if (!isIconAsset(icon)) {
       throw new Error('圖示庫包含無效項目；請確認圖片格式與 Base64 資料。')
+    } else {
+      validated.push({
+        ...icon,
+        id,
+        name,
+        mimeType: icon.mimeType,
+        dataUrl: icon.dataUrl,
+      })
     }
   }
 
-  return icons.map((icon) => {
+  return validated.map((icon) => {
     if (icon.type === 'pair') {
       return { ...icon, normal: { ...icon.normal }, alarm: { ...icon.alarm } }
     }
@@ -127,7 +147,7 @@ export function validateIconLibrary(icons: unknown): IconLibraryEntry[] {
       return {
         ...icon,
         normal: { ...icon.normal },
-        states: icon.states.map((state: MultiStateIconDefinition) => ({
+        states: icon.states.map((state) => ({
           ...state,
           asset: { ...state.asset },
         })),

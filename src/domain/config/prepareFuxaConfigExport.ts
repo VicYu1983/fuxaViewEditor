@@ -25,6 +25,7 @@ import {
 import { generateId } from '../ids'
 import type { RandomValuesProvider } from '../ids'
 import { isRecord } from '../shared/isRecord'
+import { validateFuxaConfig } from './validateFuxaConfig'
 import {
   getVoiceRepeatSettings,
   normalizeVoiceRepeat,
@@ -616,7 +617,7 @@ export function prepareFuxaConfigExport(
     throw new Error('尚未設定輸出驗證函式，無法匯出修改後的配置。')
   }
   const text = serializeFuxaConfig(output, input.sourceFormat)
-  const parsedOutput = JSON.parse(text) as FuxaConfig
+  const parsedOutput = validateFuxaConfig(JSON.parse(text) as unknown)
   dependencies.validate(parsedOutput, modifiedViewIds, models)
 
   return { config: output, text, dirty: true, modifiedViewIds, models }

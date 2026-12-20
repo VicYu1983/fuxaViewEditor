@@ -104,6 +104,9 @@ function multiStateNodesFromSvg(
       const id = node.getAttribute('id') || ''
       const actions = actionsFor(items[id])
       const stateAssetId = iconSet?.states.find((state) => state.key === stateKey)?.asset.id
+      const priorityAttribute = node.getAttribute('data-fuxa-state-priority')
+      // 舊節點可能缺少優先度屬性；沿用 Number(null) = 0 的既有排序行為
+      const priority = priorityAttribute === null ? 0 : Number(priorityAttribute)
       return {
         stateKey,
         iconId: node.getAttribute('data-fuxa-icon-id')
@@ -112,7 +115,7 @@ function multiStateNodesFromSvg(
         tagId: actions.map(actionVariableId)
           .find((variableId): variableId is string => variableId !== undefined) ?? '',
         shapeId: id,
-        priority: Number(node.getAttribute('data-fuxa-state-priority')),
+        priority,
       }
     })
     .filter((binding) => binding.stateKey && binding.shapeId)

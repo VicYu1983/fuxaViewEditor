@@ -48,7 +48,9 @@ function getBuildingFloorButtonIndex(config: FuxaConfig): BuildingFloorButtonInd
         || Object.values(targetIds).some((id) => typeof id !== 'string' || !id)) {
       throw new Error(`View「${viewId}」的樓層按鈕索引格式無效。`)
     }
-    normalized[viewId] = targetIds as Record<string, string>
+    normalized[viewId] = Object.fromEntries(
+      Object.entries(targetIds).map(([key, value]) => [key, String(value)]),
+    )
   }
   return normalized
 }

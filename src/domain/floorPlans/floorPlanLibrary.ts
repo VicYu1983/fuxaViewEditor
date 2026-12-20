@@ -30,10 +30,7 @@ export function floorPlanKeyForView(viewName: unknown): string | null {
 }
 
 function readUint32(bytes: Uint8Array, offset: number): number {
-  return ((bytes[offset]! << 24) >>> 0)
-    + (bytes[offset + 1]! << 16)
-    + (bytes[offset + 2]! << 8)
-    + bytes[offset + 3]!
+  return new DataView(bytes.buffer, bytes.byteOffset + offset, 4).getUint32(0, false)
 }
 
 /** 由 PNG 的 IHDR 區塊讀取尺寸，不需要瀏覽器解碼圖片。 */

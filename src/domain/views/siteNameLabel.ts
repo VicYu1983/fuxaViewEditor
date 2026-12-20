@@ -142,8 +142,12 @@ export function upsertSiteNameLabel(
     label.setAttribute('font-family', 'sans-serif')
     label.setAttribute('xml:space', 'preserve')
     parent.appendChild(label)
-    if (!isRecord(view.items)) view.items = {}
-    ;(view.items as Record<string, unknown>)[id] = {
+    let items = isRecord(view.items) ? view.items : undefined
+    if (!items) {
+      items = {}
+      view.items = items
+    }
+    items[id] = {
       id,
       type: 'svg-ext-shapes-text',
       name: SITE_NAME_LABEL_NAME,

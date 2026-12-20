@@ -26,22 +26,24 @@ export function readBaDisconnectSettings(config: unknown): BaDisconnectSettings 
   return {
     deviceId: typeof raw.deviceId === 'string' ? raw.deviceId : '',
     stations: Array.isArray(raw.stations)
-      ? raw.stations.flatMap((station) => (
-          isRecord(station)
-          && typeof station.name === 'string'
-          && station.name.trim()
-          && Number.isSafeInteger(station.address)
-          && (station.address as number) >= 0
-          && (station.address as number) <= 65535
-          && typeof station.tagId === 'string'
-          && station.tagId
-            ? [{
-                name: station.name,
-                address: station.address as number,
-                tagId: station.tagId,
-              }]
-            : []
-        ))
+      ? raw.stations.flatMap((station) => {
+          if (!isRecord(station)
+              || typeof station.name !== 'string'
+              || !station.name.trim()
+              || typeof station.address !== 'number'
+              || !Number.isSafeInteger(station.address)
+              || station.address < 0
+              || station.address > 65535
+              || typeof station.tagId !== 'string'
+              || !station.tagId) {
+            return []
+          }
+          return [{
+            name: station.name,
+            address: station.address,
+            tagId: station.tagId,
+          }]
+        })
       : [],
   }
 }
