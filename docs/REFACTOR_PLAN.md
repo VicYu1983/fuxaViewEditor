@@ -321,11 +321,13 @@ commit({
   - `docs/EXTRA_SOURCE_OF_TRUTH.md` §3.1 補上 `baDisconnect`、`floorPlans` 兩個 `extra.fuxaSetting` 鍵。
   - `tests/fixtures/README.md` 補上 `real-components.json` 用途與 `旭峰建設.json` 非 ASCII 檔名風險。
   - `.gitignore` 加入 `coverage/`。
-- **目前狀態**（本輪驗證）：`App.tsx` 為 882 行、`useState` 宣告 8 處（`grep -c` 含 import 為 9）；`dispatchEditor(` 不再出現於 `App.tsx`。`npx tsc -b --pretty false` 通過、`npx eslint src tests` 為 0 error／20 個既有 complexity warning、`npx vitest run` 為 131 檔／667 測試通過。
+- **共享 SVG 假 DOM 與基礎模組測試**（commit `a59f49c`）：16 個測試檔改用新的 `tests/helpers/svgStub.ts`（`TestElement`／`TestDocument`，21 檔變更）；新增 `validateFuxaConfig`、`browserSvgDeps`、`editorContext`、`useFloorPlanLibrary` 的直接測試。
+- **UI 輔助邏輯與對話框、面板元件測試**（commit `8465402`）：新增 `tests/helpers/uiFixtures.ts` 與 8 個 UI 測試檔（33 個測試），涵蓋 `tagAlarmOptions`、`autoViewFormat`、`DeviceTagEditDialog`、`MoveTargetDialog`、`TagAlarmVoiceSettings`／`TagAlarmTargetSettings`／`TagAlarmTagList`、`IconLibraryList`、`IconAddForm`、`AutoViewPlanEditor`／`AutoViewPreview`／`AutoViewRules`／`MultiStateBindings`。
+- **大型 hooks 與 App 入口測試**（commit `7e5c40d`）：新增 `useComponentManagement`、`useIconLibraryManager`、`useProjectManager`、`useViewDialogs` 的直接測試，以及 `App` 未載入專案時歡迎畫面的最小渲染煙霧測試（5 檔、22 個測試）。
+- **目前狀態**（本輪驗證）：`App.tsx` 為 882 行、`useState` 宣告 8 處（`grep -c` 含 import 為 9）；`dispatchEditor(` 不再出現於 `App.tsx`。`npx tsc -b --pretty false` 通過、`npx eslint src tests` 為 0 error／20 個既有 complexity warning、`npx vitest run` 為 148 檔／739 測試通過。
 
 ### 尚未完成／暫緩
-- `tests/domain/`、`tests/features/` 仍有 16 個測試檔各自定義 `TestElement`／`TestDocument` 假 DOM；各檔的建構子與方法差異大（`closest`、`querySelectorAll`、`insertBefore`、`ownerDocument` 等），合併風險高，**暫緩**，待新增相關測試時再逐步收斂。
-- 大型 hooks 與 `App.tsx` 仍無直接整合測試（目前靠 domain／元件測試與既有行為覆蓋）；全面整合測試需先解決 jsdom 的 SVG 量測限制並補瀏覽器煙霧測試。
+- 大型 hooks 已補直接測試、`App.tsx` 已補最小渲染煙霧測試；但尚未做跨 hook 的完整整合測試或載入實際專案的 App 層測試，全面整合仍受 jsdom 的 SVG 量測限制，需搭配瀏覽器煙霧測試。
 - 覆蓋率工具（`@vitest/coverage-v8`）尚未安裝，因此未量測基線與門檻；需使用者同意新增依賴後再進行。
 - CI workflow（`.github/workflows/ci.yml`）尚未建立；新增 CI 設定需使用者同意。
 - 第 7 節的 10 項手動煙霧測試與真實瀏覽器驗證仍未完成；`docs/EXTRA_SOURCE_OF_TRUTH.md` §9.2 狀態仍為「未完成」。
