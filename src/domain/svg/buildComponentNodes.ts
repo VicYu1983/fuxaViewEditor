@@ -41,6 +41,8 @@ export interface BuiltComponentNodes {
   labelNode: Element
   /** 平面圖 View 才會有：墊在標籤之下、隨標籤一同移動的底框。 */
   labelBackgroundNode?: Element
+  /** 配置給子節點的 ID；呼叫端應寫回 component.shapeInnerIds。 */
+  shapeInnerIds: Array<string | null>
 }
 
 function createSvgNode(
@@ -78,22 +80,23 @@ function allocateInnerIds(
   component: SvgComponent,
   count: number,
   allocateId: SvgIdAllocator,
-): string[] {
-  while (component.shapeInnerIds.length < count) {
-    component.shapeInnerIds.push(allocateId('SHE'))
+): { ids: string[]; nextInnerIds: Array<string | null> } {
+  const nextInnerIds: Array<string | null> = [...component.shapeInnerIds]
+  while (nextInnerIds.length < count) {
+    nextInnerIds.push(allocateId('SHE'))
   }
   const ids: string[] = []
   for (let index = 0; index < count; index += 1) {
-    const currentId = component.shapeInnerIds[index]
+    const currentId = nextInnerIds[index]
     if (currentId) {
       ids.push(currentId)
       continue
     }
     const allocatedId = allocateId('SHE')
-    component.shapeInnerIds[index] = allocatedId
+    nextInnerIds[index] = allocatedId
     ids.push(allocatedId)
   }
-  return ids
+  return { ids, nextInnerIds }
 }
 
 function buildIconPairNodes(
@@ -215,7 +218,7 @@ function buildShapeNode(
   placement: ComponentPlacement,
   resolveIcon: IconAssetResolver,
   allocateId: SvgIdAllocator,
-): Element {
+): { node: Element; shapeInnerIds: Array<string | null> } {
   const icon = component.template === 'icon'
     ? requireIcon(resolveIcon, component.iconId, component, '使用的圖示不存在。')
     : undefined
@@ -233,12 +236,15 @@ function buildShapeNode(
     'text-anchor': 'middle',
   })
   const { x, y } = placement.shape
+  let shapeInnerIds: Array<string | null>
 
   if (component.template === 'cylinder') {
     const width = placement.shape.width
     const height = placement.shape.height
     const ry = Math.min(10, height / 6)
-    const [bodyId, topId] = allocateInnerIds(component, 2, allocateId)
+    const allocated = allocateInnerIds(component, 2, allocateId)
+    shapeInnerIds = allocated.nextInnerIds
+    const [bodyId, topId] = allocated.ids
     const top = y + ry
     const bottom = y + height - ry
     appendChild(group, createSvgNode(doc, 'path', {
@@ -250,7 +256,9 @@ function buildShapeNode(
       d: `M ${x} ${top} C ${x} ${top + ry * 2} ${x + width} ${top + ry * 2} ${x + width} ${top}`,
     }))
   } else if (icon) {
-    const [iconNodeId, markerId] = allocateInnerIds(component, 2, allocateId)
+    const allocated = allocateInnerIds(component, 2, allocateId)
+    shapeInnerIds = allocated.nextInnerIds
+    const [iconNodeId, markerId] = allocated.ids
     const image = createSvgNode(doc, 'image', {
       'data-fuxa-icon-id': icon.id,
       id: iconNodeId ?? '',
@@ -273,7 +281,9 @@ function buildShapeNode(
       stroke: 'none',
     }))
   } else {
-    const [rectId] = allocateInnerIds(component, 1, allocateId)
+    const allocated = allocateInnerIds(component, 1, allocateId)
+    shapeInnerIds = allocated.nextInnerIds
+    const [rectId] = allocated.ids
     appendChild(group, createSvgNode(doc, 'rect', {
       id: rectId ?? '',
       x,
@@ -282,7 +292,7 @@ function buildShapeNode(
       height: placement.shape.height,
     }))
   }
-  return group
+  return { node: group, shapeInnerIds }
 }
 
 function withSwitchPrefix(id: string | undefined, prefix: string): string {
@@ -295,13 +305,14 @@ function buildSwitchNode(
   component: SvgComponent,
   placement: ComponentPlacement,
   allocateId: SvgIdAllocator,
-): Element {
-  const [hitboxId, rawForeignObjectId, rawHtmlLabelId] = allocateInnerIds(component, 3, allocateId)
+): { node: Element; shapeInnerIds: Array<string | null> } {
+  const { ids, nextInnerIds } = allocateInnerIds(component, 3, allocateId)
+  const [hitboxId, rawForeignObjectId, rawHtmlLabelId] = ids
   // FUXA 以 id 前綴 "T-HXT_" 尋找並掛載 ngx-switch，前綴不符則開關不會被初始化而無法點擊
   const foreignObjectId = withSwitchPrefix(rawForeignObjectId, 'H-HXT_')
   const htmlLabelId = withSwitchPrefix(rawHtmlLabelId, 'T-HXT_')
-  component.shapeInnerIds[1] = foreignObjectId
-  component.shapeInnerIds[2] = htmlLabelId
+  nextInnerIds[1] = foreignObjectId
+  nextInnerIds[2] = htmlLabelId
   const { x, y } = placement.shape
   const group = createSvgNode(doc, 'g', {
     'data-name': `tc_${component.seq}`,
@@ -351,7 +362,7 @@ function buildSwitchNode(
   appendChild(label, ngxSwitch)
   appendChild(foreignObject, label)
   appendChild(group, foreignObject)
-  return group
+  return { node: group, shapeInnerIds: nextInnerIds }
 }
 
 function buildLabelNode(
@@ -415,18 +426,27 @@ export function buildComponentNodes(
   allocateId: SvgIdAllocator,
   options: { labelBackground?: boolean } = {},
 ): BuiltComponentNodes {
-  const shapeNodes = component.template === 'icon-pair'
-    ? buildIconPairNodes(doc, component, placement, resolveIcon)
-    : component.template === 'icon-multi'
-      ? buildMultiStateNodes(doc, component, placement, resolveIcon)
-      : [component.template === 'switch'
-        ? buildSwitchNode(doc, component, placement, allocateId)
-        : buildShapeNode(doc, component, placement, resolveIcon, allocateId)]
+  let shapeNodes: Element[]
+  let shapeInnerIds: Array<string | null> = component.shapeInnerIds
+  if (component.template === 'icon-pair') {
+    shapeNodes = buildIconPairNodes(doc, component, placement, resolveIcon)
+  } else if (component.template === 'icon-multi') {
+    shapeNodes = buildMultiStateNodes(doc, component, placement, resolveIcon)
+  } else if (component.template === 'switch') {
+    const built = buildSwitchNode(doc, component, placement, allocateId)
+    shapeNodes = [built.node]
+    shapeInnerIds = built.shapeInnerIds
+  } else {
+    const built = buildShapeNode(doc, component, placement, resolveIcon, allocateId)
+    shapeNodes = [built.node]
+    shapeInnerIds = built.shapeInnerIds
+  }
   const labelNode = buildLabelNode(doc, component, placement, grid)
-  if (!options.labelBackground) return { shapeNodes, labelNode }
+  if (!options.labelBackground) return { shapeNodes, labelNode, shapeInnerIds }
   return {
     shapeNodes,
     labelNode,
+    shapeInnerIds,
     labelBackgroundNode: buildLabelBackgroundNode(doc, component, placement, grid),
   }
 }

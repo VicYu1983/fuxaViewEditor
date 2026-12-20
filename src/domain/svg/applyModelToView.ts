@@ -257,6 +257,7 @@ function applyModelToViewInPlace(
         options.allocateId,
         { labelBackground: model.floorPlan === true },
       )
+      component.shapeInnerIds = nodes.shapeInnerIds
       // 底框要先放，才會墊在圖示與標籤之下
       if (nodes.labelBackgroundNode) layer.appendChild(nodes.labelBackgroundNode)
       for (const shapeNode of nodes.shapeNodes) layer.appendChild(shapeNode)

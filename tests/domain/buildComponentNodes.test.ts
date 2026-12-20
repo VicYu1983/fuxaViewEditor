@@ -99,7 +99,7 @@ function build(
 }
 
 describe('buildComponentNodes', () => {
-  it('builds rectangle and label nodes and persists allocated inner IDs', () => {
+  it('builds rectangle and label nodes and returns allocated inner IDs', () => {
     const model = component()
     const result = build(model)
     const [shape] = result.shapeNodes as unknown as TestElement[]
@@ -119,7 +119,8 @@ describe('buildComponentNodes', () => {
       width: '40',
       height: '40',
     })
-    expect(model.shapeInnerIds).toEqual(['SHE-inner-1'])
+    expect(result.shapeInnerIds).toEqual(['SHE-inner-1'])
+    expect(model.shapeInnerIds).toEqual([])
     expect(label.attributes).toMatchObject({
       'data-name': 'tc_1_label',
       id: 'label-1',
@@ -206,9 +207,26 @@ describe('buildComponentNodes', () => {
     expect(foreignObject?.children[0]?.namespaceURI).toBe('http://www.w3.org/2000/svg')
     expect(foreignObject?.children[0]?.children[0]?.namespaceURI)
       .toBe('http://www.w3.org/2000/svg')
-    expect(model.shapeInnerIds).toEqual(['SHE-hitbox', 'H-HXT_SHE-foreign', 'T-HXT_SHE-html-label'])
+    expect(result.shapeInnerIds).toEqual(['SHE-hitbox', 'H-HXT_SHE-foreign', 'T-HXT_SHE-html-label'])
+    expect(model.shapeInnerIds).toEqual([])
     expect(foreignObject?.children[0]?.attributes.id).toBe('T-HXT_SHE-html-label')
     expect(result.labelNode.textContent).toBe('Pump')
+  })
+
+  it('reuses existing inner IDs and keeps extra entries without mutating the source', () => {
+    const model = component({
+      template: 'icon',
+      iconId: icon.id,
+      shapeInnerIds: ['existing', null, 'extra'],
+    })
+
+    const result = build(model, [icon])
+    const shape = result.shapeNodes[0] as unknown as TestElement
+
+    expect(result.shapeInnerIds).toEqual(['existing', 'SHE-inner-1', 'extra'])
+    expect(model.shapeInnerIds).toEqual(['existing', null, 'extra'])
+    expect(shape.children[0]?.attributes.id).toBe('existing')
+    expect(shape.children[1]?.attributes.id).toBe('SHE-inner-1')
   })
 
   it('builds stacked multi-state images from lowest to highest priority', () => {
