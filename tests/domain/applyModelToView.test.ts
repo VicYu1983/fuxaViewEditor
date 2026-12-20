@@ -1,3 +1,5 @@
+import { TestElement, TestDocument } from '../helpers/svgStub'
+
 import { describe, expect, it } from 'vitest'
 import type { GridSettings, FloorGroupFrameSettings } from '../../src/domain/config/types'
 import type { SvgParser } from '../../src/domain/svg/parseSvg'
@@ -8,101 +10,6 @@ import type {
   ApplyModelView,
 } from '../../src/domain/svg/applyModelToView'
 import type { SvgComponent } from '../../src/domain/svg/buildComponentNodes'
-
-class TestElement {
-  readonly localName: string
-  readonly attributes: Record<string, string> = {}
-  readonly children: TestElement[] = []
-  parentNode: TestElement | null = null
-  textContent = ''
-
-  constructor(localName: string, attributes: Record<string, string> = {}) {
-    this.localName = localName
-    Object.assign(this.attributes, attributes)
-  }
-
-  getAttribute(name: string): string | null {
-    return this.attributes[name] ?? null
-  }
-
-  setAttribute(name: string, value: string): void {
-    this.attributes[name] = value
-  }
-
-  setAttributeNS(_namespace: string, name: string, value: string): void {
-    this.attributes[name] = value
-  }
-
-  removeAttribute(name: string): void {
-    delete this.attributes[name]
-  }
-
-  appendChild(node: TestElement): TestElement {
-    node.parentNode = this
-    this.children.push(node)
-    return node
-  }
-
-  append(...nodes: TestElement[]): void {
-    nodes.forEach((node) => this.appendChild(node))
-  }
-
-  insertBefore(node: TestElement, before: TestElement): TestElement {
-    const index = this.children.indexOf(before)
-    if (index < 0) return this.appendChild(node)
-    node.parentNode = this
-    this.children.splice(index, 0, node)
-    return node
-  }
-
-  removeChild(node: TestElement): TestElement {
-    const index = this.children.indexOf(node)
-    if (index >= 0) this.children.splice(index, 1)
-    node.parentNode = null
-    return node
-  }
-
-  contains(node: TestElement): boolean {
-    return this === node || this.children.some((child) => child.contains(node))
-  }
-
-  closest(selector: string): TestElement | null {
-    if (selector === '[data-fuxa-icon-pair-wrapper]'
-        && this.getAttribute('data-fuxa-icon-pair-wrapper') !== null) return this
-    return this.parentNode?.closest(selector) ?? null
-  }
-
-  getElementsByTagName(name: string): TestElement[] {
-    const result: TestElement[] = []
-    const visit = (node: TestElement): void => {
-      for (const child of node.children) {
-        if (name === '*' || child.localName === name) result.push(child)
-        visit(child)
-      }
-    }
-    visit(this)
-    return result
-  }
-}
-
-class TestDocument {
-  readonly documentElement: TestElement
-
-  constructor(root: TestElement) {
-    this.documentElement = root
-  }
-
-  createElementNS(_namespace: string, name: string): TestElement {
-    return new TestElement(name)
-  }
-
-  getElementsByTagName(name: string): TestElement[] {
-    if (this.documentElement.localName === name || name === '*') {
-      return [this.documentElement, ...this.documentElement.getElementsByTagName(name)]
-    }
-    return this.documentElement.getElementsByTagName(name)
-  }
-}
 
 function component(overrides: Partial<SvgComponent> = {}): SvgComponent {
   return {

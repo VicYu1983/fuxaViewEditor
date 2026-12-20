@@ -1,18 +1,8 @@
+import { TestElement } from '../helpers/svgStub'
+
 import { describe, expect, it } from 'vitest'
 import type { SvgComponent } from '../../src/domain/svg/buildComponentNodes'
 import { buildComponentEntries } from '../../src/domain/svg/buildComponentEntries'
-
-class TestElement {
-  readonly attributes: Record<string, string>
-
-  constructor(attributes: Record<string, string>) {
-    this.attributes = attributes
-  }
-
-  getAttribute(name: string): string | null {
-    return this.attributes[name] ?? null
-  }
-}
 
 function component(overrides: Partial<SvgComponent> = {}): SvgComponent {
   return {

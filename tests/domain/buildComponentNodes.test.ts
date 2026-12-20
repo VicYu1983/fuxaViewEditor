@@ -1,35 +1,11 @@
+import { TestElement } from '../helpers/svgStub'
+
 import { describe, expect, it } from 'vitest'
 import type { GridSettings } from '../../src/domain/config/types'
 import type { IconAsset } from '../../src/domain/icons/iconLibrary'
 import type { ComponentPlacement } from '../../src/domain/layout/gridLayout'
 import { buildComponentNodes } from '../../src/domain/svg/buildComponentNodes'
 import type { SvgComponent } from '../../src/domain/svg/buildComponentNodes'
-
-class TestElement {
-  readonly localName: string
-  readonly namespaceURI: string
-  readonly attributes: Record<string, string> = {}
-  readonly children: TestElement[] = []
-  textContent = ''
-
-  constructor(localName: string, namespaceURI = '') {
-    this.localName = localName
-    this.namespaceURI = namespaceURI
-  }
-
-  setAttribute(name: string, value: string): void {
-    this.attributes[name] = value
-  }
-
-  setAttributeNS(_namespace: string, name: string, value: string): void {
-    this.attributes[name] = value
-  }
-
-  appendChild(child: TestElement): TestElement {
-    this.children.push(child)
-    return child
-  }
-}
 
 const doc = {
   createElementNS(namespace: string, name: string) {

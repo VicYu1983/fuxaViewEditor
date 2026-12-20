@@ -1,3 +1,5 @@
+import { TestElement, TestDocument } from '../helpers/svgStub'
+
 import { describe, expect, it } from 'vitest'
 import type { FuxaConfig } from '../../src/domain/config/types'
 import type { SvgParser } from '../../src/domain/svg/parseSvg'
@@ -9,58 +11,6 @@ import {
   hasCurrentFloorFrameLayout,
   saveFloorFrameLayoutVersion,
 } from '../../src/domain/layout/floorGroupFrame'
-
-class TestElement {
-  readonly children: TestElement[] = []
-  parentNode: TestElement | null = null
-  readonly localName: string
-  readonly attributes: Record<string, string>
-
-  constructor(
-    localName: string,
-    attributes: Record<string, string> = {},
-  ) {
-    this.localName = localName
-    this.attributes = attributes
-  }
-
-  getAttribute(name: string): string | null {
-    return this.attributes[name] ?? null
-  }
-
-  setAttribute(name: string, value: string): void {
-    this.attributes[name] = value
-  }
-
-  appendChild(child: TestElement): void {
-    child.parentNode = this
-    this.children.push(child)
-  }
-
-  getElementsByTagName(name: string): TestElement[] {
-    return this.children.flatMap((child) => [
-      ...(name === '*' || child.localName === name ? [child] : []),
-      ...child.getElementsByTagName(name),
-    ])
-  }
-}
-
-class TestDocument {
-  readonly documentElement: TestElement
-
-  constructor(documentElement: TestElement) {
-    this.documentElement = documentElement
-  }
-
-  getElementsByTagName(name: string): TestElement[] {
-    return [
-      ...(name === '*' || this.documentElement.localName === name
-        ? [this.documentElement]
-        : []),
-      ...this.documentElement.getElementsByTagName(name),
-    ]
-  }
-}
 
 function createFrameDocument(viewId: string): {
   doc: TestDocument

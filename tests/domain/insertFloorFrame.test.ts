@@ -1,50 +1,8 @@
+import { TestElement } from '../helpers/svgStub'
+
 import { describe, expect, it } from 'vitest'
 import type { FloorLayoutSection } from '../../src/domain/layout/floorLayout'
 import { insertFloorFrame } from '../../src/domain/svg/insertFloorFrame'
-
-class TestElement {
-  readonly attributes: Record<string, string>
-  readonly children: TestElement[] = []
-  parentNode: TestElement | null = null
-
-  constructor(attributes: Record<string, string> = {}) {
-    this.attributes = attributes
-  }
-
-  getAttribute(name: string): string | null {
-    return this.attributes[name] ?? null
-  }
-
-  appendChild(node: TestElement): TestElement {
-    node.parentNode = this
-    this.children.push(node)
-    return node
-  }
-
-  insertBefore(node: TestElement, before: TestElement): TestElement {
-    const index = this.children.indexOf(before)
-    if (index < 0) return this.appendChild(node)
-    node.parentNode = this
-    this.children.splice(index, 0, node)
-    return node
-  }
-
-  contains(node: TestElement): boolean {
-    return this === node || this.children.some((child) => child.contains(node))
-  }
-
-  getElementsByTagName(): TestElement[] {
-    const result: TestElement[] = []
-    const visit = (node: TestElement): void => {
-      for (const child of node.children) {
-        result.push(child)
-        visit(child)
-      }
-    }
-    visit(this)
-    return result
-  }
-}
 
 function documentOf(root: TestElement): XMLDocument {
   return {

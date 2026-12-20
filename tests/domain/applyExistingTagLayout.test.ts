@@ -1,46 +1,8 @@
+import { TestElement } from '../helpers/svgStub'
+
 import { describe, expect, it } from 'vitest'
 import type { ComponentPlacement } from '../../src/domain/layout/gridLayout'
 import { applyExistingTagLayout } from '../../src/domain/svg/applyExistingTagLayout'
-
-class TestElement {
-  readonly attributes: Record<string, string>
-  readonly children: TestElement[] = []
-  parentNode: TestElement | null = null
-
-  constructor(attributes: Record<string, string> = {}) {
-    this.attributes = { ...attributes }
-  }
-
-  getAttribute(name: string): string | null {
-    return this.attributes[name] ?? null
-  }
-
-  setAttribute(name: string, value: string): void {
-    this.attributes[name] = value
-  }
-
-  removeAttribute(name: string): void {
-    delete this.attributes[name]
-  }
-
-  appendChild(child: TestElement): TestElement {
-    child.parentNode = this
-    this.children.push(child)
-    return child
-  }
-
-  getElementsByTagName(): TestElement[] {
-    const result: TestElement[] = []
-    const visit = (node: TestElement): void => {
-      for (const child of node.children) {
-        result.push(child)
-        visit(child)
-      }
-    }
-    visit(this)
-    return result
-  }
-}
 
 function documentOf(root: TestElement): XMLDocument {
   return {

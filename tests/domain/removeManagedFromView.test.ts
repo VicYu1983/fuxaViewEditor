@@ -1,50 +1,7 @@
+import { TestElement } from '../helpers/svgStub'
+
 import { describe, expect, it } from 'vitest'
 import { removeManagedFromView } from '../../src/domain/svg/removeManagedFromView'
-
-class TestElement {
-  readonly attributes: Record<string, string>
-  readonly children: TestElement[] = []
-  parentNode: TestElement | null = null
-
-  constructor(attributes: Record<string, string> = {}) {
-    this.attributes = attributes
-  }
-
-  getAttribute(name: string): string | null {
-    return this.attributes[name] ?? null
-  }
-
-  appendChild(child: TestElement): TestElement {
-    child.parentNode = this
-    this.children.push(child)
-    return child
-  }
-
-  removeChild(child: TestElement): TestElement {
-    const index = this.children.indexOf(child)
-    if (index >= 0) this.children.splice(index, 1)
-    child.parentNode = null
-    return child
-  }
-
-  closest(selector: string): TestElement | null {
-    if (selector === '[data-fuxa-icon-pair-wrapper]'
-        && this.getAttribute('data-fuxa-icon-pair-wrapper') !== null) return this
-    return this.parentNode?.closest(selector) ?? null
-  }
-
-  getElementsByTagName(): TestElement[] {
-    const result: TestElement[] = []
-    const visit = (node: TestElement): void => {
-      for (const child of node.children) {
-        result.push(child)
-        visit(child)
-      }
-    }
-    visit(this)
-    return result
-  }
-}
 
 function documentOf(root: TestElement): XMLDocument {
   return {

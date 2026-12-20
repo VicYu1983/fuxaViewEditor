@@ -1,38 +1,7 @@
+import { TestElement } from '../helpers/svgStub'
+
 import { describe, expect, it } from 'vitest'
 import { readFloorArtifacts } from '../../src/domain/svg/readFloorArtifacts'
-
-class TestElement {
-  readonly localName: string
-  readonly attributes: Record<string, string>
-  readonly textContent: string
-  readonly children: TestElement[]
-
-  constructor(
-    localName: string,
-    attributes: Record<string, string> = {},
-    textContent = '',
-    children: TestElement[] = [],
-  ) {
-    this.localName = localName
-    this.attributes = attributes
-    this.textContent = textContent
-    this.children = children
-  }
-
-  getAttribute(name: string): string | null {
-    return this.attributes[name] ?? null
-  }
-
-  querySelector(selector: string): TestElement | null {
-    for (const child of this.children) {
-      if (selector === '[id]' && child.getAttribute('id')) return child
-      if (selector === child.localName) return child
-      const nested = child.querySelector(selector)
-      if (nested) return nested
-    }
-    return null
-  }
-}
 
 function makeDocument(root: TestElement): XMLDocument {
   const allElements: TestElement[] = []

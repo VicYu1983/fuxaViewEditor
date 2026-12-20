@@ -1,26 +1,7 @@
+import { TestElement } from '../helpers/svgStub'
+
 import { describe, expect, it } from 'vitest'
 import { readMovableTags } from '../../src/domain/svg/readMovableTags'
-
-class TestElement {
-  readonly localName: string
-  readonly namespaceURI: string
-  readonly attributes: Record<string, string>
-  parentElement: TestElement | null = null
-
-  constructor(
-    localName: string,
-    attributes: Record<string, string> = {},
-    namespaceURI = 'http://www.w3.org/2000/svg',
-  ) {
-    this.localName = localName
-    this.attributes = attributes
-    this.namespaceURI = namespaceURI
-  }
-
-  getAttribute(name: string): string | null {
-    return this.attributes[name] ?? null
-  }
-}
 
 function createDocument(elements: TestElement[]): XMLDocument {
   return {
@@ -82,7 +63,8 @@ describe('readMovableTags', () => {
   })
 
   it('blocks non-SVG namespaces and arbitrary transforms', () => {
-    const foreign = new TestElement('rect', { id: 'foreign' }, 'urn:foreign')
+    const foreign = new TestElement('rect', { id: 'foreign' })
+    foreign.namespaceURI = 'urn:foreign'
     const transformed = new TestElement('rect', { id: 'transformed', transform: 'rotate(45)' })
     const result = readMovableTags({
       foreign: { property: { variableId: 'tag-foreign' } },

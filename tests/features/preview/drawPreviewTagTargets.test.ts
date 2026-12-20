@@ -1,33 +1,8 @@
+import { TestElement, TestDocument } from '../../helpers/svgStub'
+
 import { describe, expect, it } from 'vitest'
 import { layoutFloorComponents } from '../../../src/domain/layout/floorLayout'
 import { drawPreviewTagTargets } from '../../../src/features/preview/drawPreviewTagTargets'
-
-class TestElement {
-  readonly attributes: Record<string, string> = {}
-  readonly children: TestElement[] = []
-  readonly localName: string
-  readonly ownerDocument: TestDocument
-
-  constructor(localName: string, ownerDocument: TestDocument) {
-    this.localName = localName
-    this.ownerDocument = ownerDocument
-  }
-
-  setAttribute(name: string, value: string): void {
-    this.attributes[name] = value
-  }
-
-  appendChild(child: TestElement): TestElement {
-    this.children.push(child)
-    return child
-  }
-}
-
-class TestDocument {
-  createElementNS(_namespace: string, name: string): TestElement {
-    return new TestElement(name, this)
-  }
-}
 
 describe('drawPreviewTagTargets', () => {
   it('draws a transparent clickable target per managed tag', () => {

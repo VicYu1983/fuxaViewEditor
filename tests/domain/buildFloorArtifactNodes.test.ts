@@ -1,27 +1,9 @@
+import { TestElement } from '../helpers/svgStub'
+
 import { describe, expect, it } from 'vitest'
 import type { FloorGroupFrameSettings, GridSettings } from '../../src/domain/config/types'
 import type { FloorLayoutSection } from '../../src/domain/layout/floorLayout'
 import { buildFloorArtifactNodes } from '../../src/domain/svg/buildFloorArtifactNodes'
-
-class TestElement {
-  readonly localName: string
-  readonly attributes: Record<string, string> = {}
-  readonly children: TestElement[] = []
-  textContent = ''
-
-  constructor(localName: string) {
-    this.localName = localName
-  }
-
-  setAttribute(name: string, value: string): void {
-    this.attributes[name] = value
-  }
-
-  appendChild(child: TestElement): TestElement {
-    this.children.push(child)
-    return child
-  }
-}
 
 const doc = {
   createElementNS(_namespace: string, name: string) {

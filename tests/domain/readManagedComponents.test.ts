@@ -1,52 +1,8 @@
+import { TestElement } from '../helpers/svgStub'
+
 import { describe, expect, it } from 'vitest'
 import { readManagedComponents } from '../../src/domain/svg/readManagedComponents'
 import type { MultiStateIconSet } from '../../src/domain/icons/iconLibrary'
-
-class TestElement {
-  readonly localName: string
-  readonly attributes: Record<string, string>
-  readonly children: TestElement[]
-  readonly textContent: string
-
-  constructor(
-    localName: string,
-    attributes: Record<string, string> = {},
-    textContent = '',
-    children: TestElement[] = [],
-  ) {
-    this.localName = localName
-    this.attributes = attributes
-    this.textContent = textContent
-    this.children = children
-  }
-
-  getAttribute(name: string): string | null {
-    return this.attributes[name] ?? null
-  }
-
-  querySelector(selector: string): TestElement | null {
-    for (const child of this.children) {
-      if (selector === 'image[data-fuxa-icon-id]'
-          && child.localName === 'image'
-          && child.getAttribute('data-fuxa-icon-id')) return child
-      const nested = child.querySelector(selector)
-      if (nested) return nested
-    }
-    return null
-  }
-
-  querySelectorAll(selector: string): TestElement[] {
-    const matches: TestElement[] = []
-    const visit = (node: TestElement): void => {
-      for (const child of node.children) {
-        if (selector === '[id]' && child.getAttribute('id')) matches.push(child)
-        visit(child)
-      }
-    }
-    visit(this)
-    return matches
-  }
-}
 
 function makeDocument(root: TestElement): XMLDocument {
   const all: TestElement[] = []

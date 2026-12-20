@@ -1,3 +1,5 @@
+import { TestElement, TestDocument } from '../helpers/svgStub'
+
 import { describe, expect, it } from 'vitest'
 import type { FloorGroupFrameSettings, GridSettings } from '../../src/domain/config/types'
 import { validateGeneratedView, validateGeneratedViews } from '../../src/domain/svg/validateGeneratedView'
@@ -6,74 +8,6 @@ import type {
   GeneratedViewModel,
 } from '../../src/domain/svg/validateGeneratedView'
 import type { SvgParser } from '../../src/domain/svg/parseSvg'
-
-class TestElement {
-  readonly localName: string
-  readonly attributes: Record<string, string>
-  readonly children: TestElement[] = []
-  parentNode: TestElement | null = null
-  textContent: string
-
-  constructor(
-    localName: string,
-    attributes: Record<string, string> = {},
-    textContent = '',
-  ) {
-    this.localName = localName
-    this.attributes = { ...attributes }
-    this.textContent = textContent
-  }
-
-  getAttribute(name: string): string | null {
-    return this.attributes[name] ?? null
-  }
-
-  hasAttribute(name: string): boolean {
-    return Object.hasOwn(this.attributes, name)
-  }
-
-  appendChild(child: TestElement): TestElement {
-    child.parentNode = this
-    this.children.push(child)
-    return child
-  }
-
-  querySelector(selector: string): TestElement | null {
-    for (const child of this.children) {
-      if (selector === 'foreignObject' && child.localName === 'foreignObject') return child
-      const nested = child.querySelector(selector)
-      if (nested) return nested
-    }
-    return null
-  }
-
-  getElementsByTagName(name: string): TestElement[] {
-    const result: TestElement[] = []
-    const visit = (node: TestElement): void => {
-      for (const child of node.children) {
-        if (name === '*' || child.localName === name) result.push(child)
-        visit(child)
-      }
-    }
-    visit(this)
-    return result
-  }
-}
-
-class TestDocument {
-  readonly documentElement: TestElement
-
-  constructor(root: TestElement) {
-    this.documentElement = root
-  }
-
-  getElementsByTagName(name: string): TestElement[] {
-    if (name === '*' || this.documentElement.localName === name) {
-      return [this.documentElement, ...this.documentElement.getElementsByTagName(name)]
-    }
-    return this.documentElement.getElementsByTagName(name)
-  }
-}
 
 const grid: GridSettings = {
   columns: 4,
@@ -254,7 +188,7 @@ function validMultiStateArtifacts() {
 describe('validateGeneratedView', () => {
   it('accepts a Coil Switch only when its variableId is bound to a Boolean Coil Tag', () => {
     const doc = validDocument()
-    const shape = doc.documentElement.children[0]?.children[0]
+    const shape = doc.documentElement!.children[0]?.children[0]
     if (!shape) throw new Error('Missing test shape')
     shape.attributes.type = 'svg-ext-html_switch'
     const foreignObject = new TestElement('foreignObject', { id: 'H-HXT_a', width: '50', height: '28' })
@@ -290,7 +224,7 @@ describe('validateGeneratedView', () => {
   it('accepts a scaled Coil Switch whose foreignObject size matches its placement', () => {
     const buildDoc = (width: string, height: string) => {
       const doc = validDocument()
-      const shape = doc.documentElement.children[0]?.children[0]
+      const shape = doc.documentElement!.children[0]?.children[0]
       if (!shape) throw new Error('Missing test shape')
       shape.attributes.type = 'svg-ext-html_switch'
       const foreignObject = new TestElement('foreignObject', { id: 'H-HXT_a', width, height })

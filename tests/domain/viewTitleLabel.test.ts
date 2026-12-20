@@ -1,3 +1,5 @@
+import { TestElement } from '../helpers/svgStub'
+
 import { describe, expect, it } from 'vitest'
 import type { FuxaConfig } from '../../src/domain/config/types'
 import { prepareFuxaConfigExport } from '../../src/domain/config/prepareFuxaConfigExport'
@@ -8,39 +10,6 @@ import {
   normalizeViewTitleLabelSettings,
   updateAllViewTitleLabels,
 } from '../../src/domain/views/viewTitleLabel'
-
-class TestElement {
-  readonly attributes: Record<string, string>
-  readonly children: TestElement[] = []
-  parentNode: TestElement | null = null
-  textContent = ''
-  readonly localName: string
-
-  constructor(localName: string, attributes: Record<string, string> = {}) {
-    this.localName = localName
-    this.attributes = { ...attributes }
-  }
-
-  getAttribute(name: string): string | null {
-    return this.attributes[name] ?? null
-  }
-
-  setAttribute(name: string, value: string): void {
-    this.attributes[name] = value
-  }
-
-  appendChild(child: TestElement): void {
-    child.parentNode = this
-    this.children.push(child)
-  }
-
-  getElementsByTagName(name: string): TestElement[] {
-    return this.children.flatMap((child) => [
-      ...(name === '*' || child.localName === name ? [child] : []),
-      ...child.getElementsByTagName(name),
-    ])
-  }
-}
 
 function createSvgDocument(viewId: string, withTitle = true): XMLDocument {
   const root = new TestElement('svg', { 'data-view-id': viewId })
