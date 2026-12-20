@@ -64,6 +64,7 @@ export function moveModbusDeviceTags(
   sourceDeviceId: string,
   targetDeviceId: string,
   tagIds: readonly string[],
+  // eslint-disable-next-line no-restricted-globals -- 預設時間來源，呼叫端可注入 now 覆寫
   now = Date.now,
 ): MoveDeviceTagsResult {
   if (sourceDeviceId === targetDeviceId) throw new Error('來源與目標設備不可相同。')

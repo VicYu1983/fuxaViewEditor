@@ -26,7 +26,9 @@ export function parseDefaultIconLibrary(input: unknown): IconLibraryEntry[] {
  * URL 相對於目前頁面，因此可直接從 view-editor/default-icon-library.json 取得。
  */
 export async function loadDefaultIconLibrary(
+  // eslint-disable-next-line no-restricted-globals -- 預設 fetcher 與 baseUrl，呼叫端可注入覆寫
   fetcher: typeof fetch = fetch,
+  // eslint-disable-next-line no-restricted-globals -- 預設 baseUrl，呼叫端可注入覆寫
   baseUrl: string | undefined = typeof document === 'undefined' ? undefined : document.baseURI,
 ): Promise<IconLibraryEntry[]> {
   const url = new URL(DEFAULT_ICON_LIBRARY_FILE, baseUrl ?? 'http://localhost/')

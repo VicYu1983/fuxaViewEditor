@@ -29,6 +29,7 @@ export function floorPlanKeyForView(viewName: unknown): string | null {
 }
 
 function decodeBase64(base64: string): Uint8Array {
+  // eslint-disable-next-line no-restricted-globals -- TODO(P2): 改由參數注入 Base64 codec
   const binary = atob(base64)
   const bytes = new Uint8Array(binary.length)
   for (let index = 0; index < binary.length; index += 1) {
@@ -73,6 +74,7 @@ export function createFloorPlanDataUrl(bytes: Uint8Array): string {
   for (let index = 0; index < bytes.length; index += chunkSize) {
     binary += String.fromCharCode(...bytes.subarray(index, index + chunkSize))
   }
+  // eslint-disable-next-line no-restricted-globals -- TODO(P2): 改由參數注入 Base64 codec
   return `${PNG_DATA_URL_PREFIX}${btoa(binary)}`
 }
 

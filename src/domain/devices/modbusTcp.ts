@@ -202,6 +202,7 @@ export function fillModbusTcpAddressGaps(
   device: ModbusTcpDevice,
   usedTagIds: Set<string>,
   cryptoProvider: RandomValuesProvider,
+  // eslint-disable-next-line no-restricted-globals -- 預設時間來源，呼叫端可注入 now 覆寫
   now = Date.now,
   reservedNames: Iterable<string> = [],
 ): ModbusAddressFillPlan & { created: FuxaTag[] } {

@@ -36,7 +36,21 @@ export default defineConfig([
   },
   {
     files: ['src/domain/**/*.ts', 'src/features/**/*.ts'],
-    rules: reactFreeImports,
+    rules: {
+      ...reactFreeImports,
+      'no-restricted-globals': ['error',
+        { name: 'Date', message: 'domain/features 不得直接讀取時間；請以參數注入 now()。' },
+        { name: 'window', message: 'domain/features 不得直接存取 window。' },
+        { name: 'document', message: 'DOM 請透過注入的 Parser/serialize 存取。' },
+        { name: 'crypto', message: '亂數請以參數注入 crypto provider。' },
+        { name: 'btoa', message: 'Base64 請使用 domain/shared/bytesToBase64。' },
+        { name: 'atob', message: 'Base64 請使用 domain/shared/bytesToBase64。' },
+        { name: 'fetch', message: '網路請求請以參數注入 fetcher。' },
+      ],
+      'no-restricted-properties': ['error',
+        { object: 'globalThis', property: 'crypto', message: '亂數請以參數注入 crypto provider。' },
+      ],
+    },
   },
   {
     files: ['src/domain/shared/**/*.ts'],

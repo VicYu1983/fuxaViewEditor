@@ -232,12 +232,14 @@ function expectedVoiceScriptCode(tags: VoiceBridgeTags): string {
 }
 
 function generateVoiceScriptId(scripts: readonly unknown[]): string {
+  // eslint-disable-next-line no-restricted-properties -- TODO(P2): 改由 PrepareFuxaConfigExportDependencies 注入 randomValues
   if (!globalThis.crypto?.getRandomValues) {
     throw new Error('目前環境無法產生語音方法 ID，請使用支援 Web Crypto 的瀏覽器。')
   }
   const usedIds = new Set(scripts.flatMap((script) => (
     isRecord(script) && typeof script.id === 'string' ? [script.id] : []
   )))
+  // eslint-disable-next-line no-restricted-properties -- TODO(P2): 改由 PrepareFuxaConfigExportDependencies 注入 randomValues
   return generateId('s', usedIds, globalThis.crypto)
 }
 
@@ -288,6 +290,7 @@ function createVoiceBridgeTag(
     daq: { enabled: false, interval: 60, changed: false, restored: false },
     init,
     description: null,
+    // eslint-disable-next-line no-restricted-globals -- TODO(P2): 改由 PrepareFuxaConfigExportDependencies 注入 now
     timestamp: Date.now(),
   }
 }
@@ -323,9 +326,11 @@ function ensureVoiceBridgeTags(config: FuxaConfig): VoiceBridgeTags {
       if (typeof value.id !== 'string' || !value.id) value.id = key
       return value.id as string
     }
+    // eslint-disable-next-line no-restricted-properties -- TODO(P2): 改由 PrepareFuxaConfigExportDependencies 注入 randomValues
     if (!globalThis.crypto?.getRandomValues) {
       throw new Error('目前環境無法產生語音 Tag ID，請使用支援 Web Crypto 的瀏覽器。')
     }
+    // eslint-disable-next-line no-restricted-properties -- TODO(P2): 改由 PrepareFuxaConfigExportDependencies 注入 randomValues
     const id = generateId('t', allIds, globalThis.crypto)
     tags[id] = createVoiceBridgeTag(id, name, type, init)
     return id

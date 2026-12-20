@@ -67,6 +67,7 @@ function bytesToBase64(bytes: Uint8Array): string {
   for (let offset = 0; offset < bytes.length; offset += chunkSize) {
     binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))
   }
+  // eslint-disable-next-line no-restricted-globals -- TODO(P2): 改用 domain/shared/bytesToBase64
   return btoa(binary)
 }
 
