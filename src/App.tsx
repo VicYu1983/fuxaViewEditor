@@ -2,7 +2,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ChangeEvent,
 } from 'react'
 import {
   Alert,
@@ -10,7 +9,6 @@ import {
   ConfigProvider,
   Empty,
   Layout,
-  Modal,
   Space,
   Tag,
   Typography,
@@ -28,38 +26,10 @@ import { createBrowserSvgDeps } from './app/lib/browserSvgDeps'
 import {
   buildDuplicateTagGroups,
 } from './domain/tags/tagViews'
-import {
-  findEditableTargetView,
-  planComponentsMove,
-} from './features/views/moveComponentsBetweenViews'
-import { buildViewTargetOptions } from './domain/views/viewTargetOptions'
-import {
-  BA_DISCONNECT_VIEW_NAME,
-  findBaDisconnectIcon,
-  resolveBaDisconnectStationTags,
-} from './domain/views/baDisconnectView'
-import { BatchMoveDialog, type BatchMoveItem } from './ui/view/BatchMoveDialog'
-import { AutoViewDialog, type AutoViewApplyOptions } from './ui/view/AutoViewDialog'
-import { ComponentMoveDialog } from './ui/view/ComponentMoveDialog'
 import { DevicesTab, type DevicesTabHandle } from './ui/device/DevicesTab'
 import { BaDisconnectTab } from './ui/device/BaDisconnectTab'
 import { EditorHeader } from './ui/layout/EditorHeader'
-import { IconLibraryDialog, type IconAddDraft, type MultiStateIconDraft } from './ui/icons/IconLibraryDialog'
-import { FloorPlanLibraryDialog } from './ui/floorPlans/FloorPlanLibraryDialog'
-import {
-  createFloorPlanDataUrl,
-  createFloorPlanImage,
-  floorPlanKeyForView,
-  getFloorPlanLibrary,
-  saveFloorPlanLibrary,
-  type FloorPlanLibrary,
-} from './domain/floorPlans/floorPlanLibrary'
-import { MultiStateIconDialog } from './ui/icons/MultiStateIconDialog'
-import {
-  ViewSettingsDialog,
-  type FloorGroupFrameFormValues,
-  type ViewPropertiesFormValues,
-} from './ui/view/ViewSettingsDialog'
+import { floorPlanKeyForView } from './domain/floorPlans/floorPlanLibrary'
 import { ProjectManagerDialog } from './ui/device/ProjectManagerDialog'
 import {
   TagCreateTab,
@@ -80,7 +50,6 @@ import { PreviewPanel } from './ui/preview/PreviewPanel'
 import { FloorPlanLayoutPanel } from './ui/view/FloorPlanLayoutPanel'
 import { FloorsTab } from './ui/device/FloorsTab'
 import { ViewSidebar } from './ui/view/ViewSidebar'
-import { ViewNameDialog } from './ui/view/ViewNameDialog'
 import { FloorPlanViewCard } from './ui/view/FloorPlanViewCard'
 import { GridSettingsCard } from './ui/view/GridSettingsCard'
 import { ManagedComponentCard } from './ui/view/ManagedComponentCard'
@@ -91,19 +60,8 @@ import {
 } from './domain/config/prepareFuxaConfigExport'
 import { createFuxaConfigExportDependencies } from './domain/config/fuxaConfigExportDependencies'
 import { buildViewEditorModels } from './domain/views/buildViewEditorModels'
-import { deleteView, renameView, validateViewName } from './domain/views/viewManagement'
-import {
-  getViewBackgroundInputColor,
-  updateAllViewBackgrounds,
-  viewsNeedTransparentBackground,
-} from './domain/views/viewBackground'
-import {
-  getViewTitleLabelSettings,
-  updateAllViewTitleLabels,
-} from './domain/views/viewTitleLabel'
-import { getSiteNameSettings, updateAllSiteNameLabels } from './domain/views/siteNameLabel'
-import { getViewSize, updateAllViewSizes } from './domain/views/viewSize'
-import { navigationNeedsSync, removeRenamedViewNavigationItems, syncNavigationItems } from './domain/views/syncNavigation'
+import { viewsNeedTransparentBackground } from './domain/views/viewBackground'
+import { navigationNeedsSync } from './domain/views/syncNavigation'
 import { buildingFloorButtonsNeedSync } from './domain/buildingFloors/buildingFloorButtons'
 import {
   TOOL_SETTINGS_OUTDATED_MESSAGE,
@@ -113,58 +71,33 @@ import { groupBuildingFloors, parseBuildingFloorName } from './domain/buildingFl
 import {
   buildTagIndex,
   isAutoFilledTag,
-  isBooleanTag,
-  isCoilTag,
 } from './domain/tags/index'
 import {
   deviceTagsNeedAddressSorting,
 } from './domain/devices/deviceTagAddressSort'
 import { getIconLibrary } from './domain/icons/iconLibrary'
-import type { IconLibraryEntry, MultiStateIconSet } from './domain/icons/iconLibrary'
 import {
   loadDefaultIconLibrary,
-  mergeIconLibraries,
   seedDefaultIconLibraryIfEmpty,
 } from './features/icons/defaultIconLibrary'
-import { generateId } from './domain/ids'
 import { groupComponentsByFloor } from './domain/layout/floorLayout'
-import { roundToTenth } from './domain/layout/floorPlanViews'
 import { getFloorGroupFrameSettings } from './domain/layout/floorGroupFrame'
 import { hasCurrentFloorFrameLayout } from './domain/layout/floorGroupFrame'
-import { parseSvg } from './domain/svg/parseSvg'
 import { usePreview } from './app/hooks/usePreview'
 import { useFuxaHost } from './app/hooks/useFuxaHost'
 import { useProjectManager } from './app/hooks/useProjectManager'
+import { useComponentManagement } from './app/hooks/useComponentManagement'
+import { useViewDialogs } from './app/hooks/useViewDialogs'
+import { useIconLibraryManager } from './app/hooks/useIconLibraryManager'
+import { useFloorPlanLibrary } from './app/hooks/useFloorPlanLibrary'
 import {
   applyTagFloorAssignments,
   applyTagFloors,
   type TagFloorAssignment,
 } from './features/floors/applyTagFloors'
-import { updateFloorGroupFrame } from './features/floors/updateFloorGroupFrame'
-import { collectUsedIds } from './features/tags/createViewComponents'
-import { createBlankView } from './features/views/createBlankView'
-import { createAutoViews } from './features/views/createAutoViews'
-import { createEmptyViewModel } from './features/views/createViewModel'
-import { syncViewTitleText } from './features/views/syncViewTitleText'
-import { moveManagedComponent } from './features/views/moveManagedComponent'
-import {
-  addMultiStateIconState,
-  addIconLibraryEntry,
-  createIconLibraryExport,
-  findIconLibraryUsages,
-  findIconLibrarySvgUsages,
-  importIconLibrary,
-  moveMultiStateIconState,
-  removeMultiStateIconState,
-  removeIconLibraryEntry,
-} from './features/icons/iconLibraryManagement'
-import {
-  updateComponentGraphic,
-} from './features/icons/componentGraphics'
 import type { FuxaViewSummary, ParsedFuxaConfig } from './domain/config/types'
-import type { ExportViewModel } from './domain/config/prepareFuxaConfigExport'
 import type { GeneratedComponent } from './domain/svg/validateGeneratedView'
-import type { GridSettings } from './domain/config/types'
+import type { ExportViewModel } from './domain/config/prepareFuxaConfigExport'
 import { EditorProvider } from './app/store/EditorProvider'
 import { useConfigEdit } from './app/hooks/useConfigEdit'
 import './styles/index.css'
@@ -185,30 +118,6 @@ function resolveProjectName(rawName: unknown, fallback: string): string {
     : fallback
 }
 
-function applyMultiStateIconChange(
-  models: Map<string, ExportViewModel>,
-  modifiedViewIds: ReadonlySet<string>,
-  iconSetId: string,
-  mapComponent: (component: GeneratedComponent) => GeneratedComponent,
-): { nextModels: Map<string, ExportViewModel>; modifiedIds: Set<string> } {
-  const modifiedIds = new Set(modifiedViewIds)
-  const nextModels = new Map<string, ExportViewModel>()
-  for (const [viewId, model] of models) {
-    const hasSet = model.components.some((component) =>
-      component.managed !== false && component.multiIconSetId === iconSetId)
-    if (hasSet) modifiedIds.add(viewId)
-    nextModels.set(viewId, {
-      ...model,
-      components: model.components.map((component) => (
-        component.managed === false || component.multiIconSetId !== iconSetId
-          ? component
-          : mapComponent(component)
-      )),
-    })
-  }
-  return { nextModels, modifiedIds }
-}
-
 function EditorWorkspace() {
   const {
     editor,
@@ -222,15 +131,6 @@ function EditorWorkspace() {
   const [messageApi, contextHolder] = message.useMessage()
   const [projectName, setProjectName] = useState('新專案')
   const [selectedViewId, setSelectedViewId] = useState('')
-  const [viewDialogMode, setViewDialogMode] = useState<'create' | 'rename' | null>(null)
-  const [viewDialogTargetId, setViewDialogTargetId] = useState('')
-  const [componentMoveSource, setComponentMoveSource] = useState<{
-    viewId: string
-    componentKey: string
-  } | null>(null)
-  const [componentMoveTargetId, setComponentMoveTargetId] = useState('')
-  const [batchMoveDialogOpen, setBatchMoveDialogOpen] = useState(false)
-  const [batchMoveSelection, setBatchMoveSelection] = useState<Set<string>>(new Set())
   const tagCreateRef = useRef<TagCreateTabHandle>(null)
   const [tagCreateStatus, setTagCreateStatus] = useState<TagCreateStatus>({ specCount: 0, canCreate: false })
   const tagAlarmRef = useRef<TagAlarmsTabHandle>(null)
@@ -238,22 +138,6 @@ function EditorWorkspace() {
   const tagAddRef = useRef<TagAddTabHandle>(null)
   const deviceTabRef = useRef<DevicesTabHandle>(null)
   const [tagAddStatus, setTagAddStatus] = useState<TagAddStatus>({ selectedCount: 0 })
-  const [iconLibraryOpen, setIconLibraryOpen] = useState(false)
-  const [floorPlanLibraryOpen, setFloorPlanLibraryOpen] = useState(false)
-  const [autoViewDialogOpen, setAutoViewDialogOpen] = useState(false)
-  const [defaultIconLibrary, setDefaultIconLibrary] = useState<IconLibraryEntry[] | null>(null)
-  const [defaultIconLibraryLoading, setDefaultIconLibraryLoading] = useState(false)
-  const [defaultIconLibraryError, setDefaultIconLibraryError] = useState<string>()
-  const [editingMultiStateIconId, setEditingMultiStateIconId] = useState('')
-  const [multiStateAddDrafts, setMultiStateAddDrafts] = useState<
-    Record<string, MultiStateIconDraft>
-  >({})
-  const [viewSettingsOpen, setViewSettingsOpen] = useState(false)
-  const [viewSettingsTab, setViewSettingsTab] = useState<'floor-frame' | 'view-properties'>('floor-frame')
-  const [viewSettingsInitial, setViewSettingsInitial] = useState<{
-    floorFrame?: FloorGroupFrameFormValues
-    viewProperties?: ViewPropertiesFormValues
-  }>({})
   const fuxaSync = useFuxaHost({
     messageApi,
     loadProject: async (parsed) => {
@@ -317,7 +201,6 @@ function EditorWorkspace() {
     () => config ? getSelectedView(config.views, selectedViewId) : undefined,
     [config, selectedViewId],
   )
-  const viewDialogInitialName = viewDialogMode === 'rename' ? selectedView?.name ?? '' : ''
   const viewNameById = useMemo(() => new Map(
     (config?.views ?? []).map((view) => [view.id || view.key, view.name] as const),
   ), [config])
@@ -406,29 +289,10 @@ function EditorWorkspace() {
     commitDocumentEdit,
     editView,
   })
-  const floorPlanLibrary = useMemo(
-    () => config ? getFloorPlanLibrary(config.rawConfig) : {},
-    [config],
-  )
-  // 專案既有圖示優先；預設圖示庫只補上名稱與圖片 ID 不重複的項目。
-  const autoViewIconLibrary = useMemo(
-    () => mergeIconLibraries(iconLibrary, defaultIconLibrary ?? []),
-    [iconLibrary, defaultIconLibrary],
-  )
-  const baDisconnectStations = useMemo(
-    () => (config ? resolveBaDisconnectStationTags(config.rawConfig, tags) : []),
-    [config, tags],
-  )
-  const baDisconnectIcon = useMemo(
-    () => findBaDisconnectIcon(autoViewIconLibrary),
-    [autoViewIconLibrary],
-  )
   const buildingFloorGroups = useMemo(
     () => groupBuildingFloors(config?.views ?? []),
     [config],
   )
-  const editingMultiStateIcon = iconLibrary.find((icon): icon is MultiStateIconSet =>
-    icon.type === 'multi-state' && icon.id === editingMultiStateIconId)
   const batchableTags = useMemo(() => tags.filter((tag) => !isAutoFilledTag(tag)), [tags])
   const canBatchCreateTags = Boolean(config)
     && !Object.keys(config?.rawConfig.devices ?? {}).every((id) => id === '0')
@@ -440,6 +304,68 @@ function EditorWorkspace() {
     stale: previewStale,
     refresh: handleRefreshPreview,
   } = usePreview({ config, models, selectedView })
+  const {
+    componentMoveDialogs,
+    handleRemoveComponent,
+    handleMoveComponent,
+    openComponentMoveDialog,
+    openBatchMoveDialog,
+    handleUpdateComponent,
+    handleUpdateGraphic,
+    handleUpdateMultiStateBinding,
+    handleUpdateGrid,
+    handleUpdateFloorPlan,
+    handleMoveFloorTag,
+  } = useComponentManagement({
+    config,
+    models,
+    modifiedViewIds,
+    tags,
+    iconLibrary,
+    selectedView,
+    selectedModel,
+    viewNameById,
+    messageApi,
+    replaceDocument,
+    editView,
+    setSelectedViewId,
+  })
+  const {
+    viewDialogs,
+    openViewDialog,
+    handleDeleteSelectedView,
+    openAutoViewDialog,
+    openFloorFrameDialog,
+  } = useViewDialogs({
+    config,
+    models,
+    modifiedViewIds,
+    tags,
+    iconLibrary,
+    selectedView,
+    selectedViewId,
+    messageApi,
+    commitDocumentEdit,
+    setSelectedViewId,
+  })
+  const { iconLibraryDialogs, openIconLibrary } = useIconLibraryManager({
+    config,
+    models,
+    modifiedViewIds,
+    tags,
+    iconLibrary,
+    viewNameById,
+    messageApi,
+    commitDocumentEdit,
+  })
+  const { floorPlanLibrary, floorPlanLibraryDialog, openFloorPlanLibrary } = useFloorPlanLibrary({
+    config,
+    models,
+    modifiedViewIds,
+    buildingFloorGroups,
+    messageApi,
+    commitDocumentEdit,
+  })
 
   function prepareCurrentExport() {
     if (!config) return null
@@ -527,425 +453,6 @@ function EditorWorkspace() {
     }
   }
 
-  function openViewDialog(mode: 'create' | 'rename') {
-    if (!config) return
-    const targetId = mode === 'rename' ? selectedView?.id ?? '' : ''
-    if (mode === 'rename' && !targetId) return
-    setViewDialogMode(mode)
-    setViewDialogTargetId(targetId)
-  }
-
-  function validateViewNameInput(value: unknown) {
-    if (!config) throw new Error('請先載入配置。')
-    const validation = validateViewName(
-      config.rawConfig.hmi.views,
-      value,
-      viewDialogMode === 'rename' ? viewDialogTargetId : undefined,
-    )
-    if (!validation.valid && validation.reason === 'duplicate') {
-      throw new Error('此 View 名稱已存在，請使用不同名稱。')
-    }
-  }
-
-  function handleViewNameSubmit(values: { name: string }) {
-    if (!config || !viewDialogMode) return
-    const validation = validateViewName(
-      config.rawConfig.hmi.views,
-      values.name,
-      viewDialogMode === 'rename' ? viewDialogTargetId : undefined,
-    )
-    if (!validation.valid) {
-      const message = validation.reason === 'empty'
-        ? 'View 名稱不可空白。'
-        : validation.reason === 'duplicate'
-          ? `View「${values.name.trim()}」已存在，請使用不同名稱。`
-          : '找不到要修改的 View。'
-      messageApi.error(message)
-      return
-    }
-
-    try {
-      let nextRaw = structuredClone(config.rawConfig)
-      const nextModels = new Map(models)
-      let selectedId = selectedView ? selectedView.id || selectedView.key : ''
-      if (viewDialogMode === 'create') {
-        const { view } = createBlankView(
-          nextRaw,
-          validation.name,
-          selectedView?.id ?? '',
-          createBrowserSvgDeps(),
-        )
-        const viewId = view.id
-        if (typeof viewId !== 'string') throw new Error('新增 View 缺少有效 ID。')
-        nextRaw.hmi.views.push(view)
-        nextModels.set(viewId, createEmptyViewModel(nextRaw, viewId))
-        selectedId = viewId
-      } else {
-        const previousView = nextRaw.hmi.views.find((view) => isRecord(view) && view.id === viewDialogTargetId)
-        const previousName = isRecord(previousView) && typeof previousView.name === 'string' ? previousView.name : ''
-        const result = renameView(nextRaw.hmi.views, viewDialogTargetId, validation.name)
-        if (!result.renamed) throw new Error('找不到要修改的 View。')
-        if (!result.changed) {
-          setViewDialogMode(null)
-          return
-        }
-        const syncedView = syncViewTitleText(result.view, validation.name, createBrowserSvgDeps())
-        if (syncedView !== result.view) {
-          const viewIndex = nextRaw.hmi.views.findIndex((view) => view === result.view)
-          if (viewIndex >= 0) nextRaw.hmi.views[viewIndex] = syncedView
-        }
-        nextRaw = removeRenamedViewNavigationItems(nextRaw, viewDialogTargetId, previousName)
-        nextRaw = syncNavigationItems(nextRaw)
-      }
-
-      commitDocumentEdit(config, nextRaw, nextModels)
-      setSelectedViewId(selectedId)
-      setViewDialogMode(null)
-      messageApi.success(viewDialogMode === 'create'
-        ? `已新增空白 View「${validation.name}」。`
-        : `已將 View 名稱修改為「${validation.name}」。`)
-    } catch (error) {
-      reportError('View 操作失敗', error)
-    }
-  }
-
-  function handleDeleteSelectedView() {
-    if (!config || !selectedView || config.views.length <= 1 || !selectedView.id) return
-
-    const previewConfig = structuredClone(config.rawConfig)
-    const previewResult = deleteView(previewConfig, selectedView.id)
-    if (!previewResult.deleted) {
-      messageApi.error(previewResult.reason === 'last-view'
-        ? '至少必須保留一個 View。'
-        : '找不到要刪除的 View。')
-      return
-    }
-    const fallbackId = previewResult.fallbackView?.id
-    if (typeof fallbackId !== 'string' || !fallbackId) {
-      messageApi.error('找不到可切換的替代 View。')
-      return
-    }
-    const layout = isRecord(config.rawConfig.hmi.layout)
-      ? config.rawConfig.hmi.layout
-      : undefined
-    const startWasDeleted = layout?.start === selectedView.id
-    const referenceCount = previewResult.referenceCount ?? 0
-    const referenceMessage = referenceCount > 0
-      ? `將自動移除 ${referenceCount - (startWasDeleted ? 1 : 0)} 個導覽引用，${startWasDeleted ? `並將起始頁改為「${previewResult.fallbackView?.name || fallbackId}」。` : ''}`
-      : '此 View 沒有導覽引用。'
-
-    Modal.confirm({
-      title: `確定刪除「${selectedView.name || selectedView.id}」？`,
-      content: `${referenceMessage} 無法還原的 JSON 輸出前仍可使用復原功能。`,
-      okText: '刪除',
-      okButtonProps: { danger: true },
-      cancelText: '取消',
-      onOk() {
-        try {
-          const nextRaw = structuredClone(config.rawConfig)
-          const result = deleteView(nextRaw, selectedView.id)
-          if (!result.deleted) {
-            throw new Error(result.reason === 'last-view'
-              ? '至少必須保留一個 View。'
-              : '找不到要刪除的 View。')
-          }
-          const nextModels = new Map(models)
-          nextModels.delete(selectedView.id)
-          const nextModifiedIds = new Set(modifiedViewIds)
-          nextModifiedIds.delete(selectedView.id)
-          commitDocumentEdit(config, nextRaw, nextModels, nextModifiedIds)
-          setSelectedViewId(fallbackId)
-          messageApi.success('已刪除 View，並處理其起始頁／導覽引用。')
-        } catch (error) {
-          reportError('刪除 View 失敗', error)
-        }
-      },
-    })
-  }
-
-  function openAutoViewDialog() {
-    setAutoViewDialogOpen(true)
-    if (defaultIconLibrary || defaultIconLibraryLoading) return
-    // 只在開啟一鍵配置時載入預設圖示庫，避免其圖片資料進入 JS bundle。
-    setDefaultIconLibraryLoading(true)
-    setDefaultIconLibraryError(undefined)
-    loadDefaultIconLibrary()
-      .then((icons) => setDefaultIconLibrary(icons))
-      .catch((error: unknown) => setDefaultIconLibraryError(getErrorMessage(error)))
-      .finally(() => setDefaultIconLibraryLoading(false))
-  }
-
-  function handleApplyAutoViews(options: AutoViewApplyOptions) {
-    if (!config) return
-
-    try {
-      const result = createAutoViews(config.rawConfig, {
-        tags,
-        includeAutoFilled: options.includeAutoFilled,
-        coilSwitchEnabled: options.coilSwitchEnabled,
-        iconLibrary: autoViewIconLibrary,
-        iconOverrides: options.iconOverrides,
-        baStations: baDisconnectStations,
-        baIcon: baDisconnectIcon,
-      }, createBrowserSvgDeps())
-      const nextModifiedViewIds = new Set(result.viewIds)
-      commitDocumentEdit(config, result.config, result.models, nextModifiedViewIds)
-      setSelectedViewId(result.viewIds[0] ?? '')
-      setAutoViewDialogOpen(false)
-      const groupMessage = result.tagGroupUpdatedCount > 0
-        ? `，並更新 ${result.tagGroupUpdatedCount} 個 Tag 群組`
-        : ''
-
-      if (result.addedTagCount === 0) {
-        const baWarning = result.baTagCount > 0 && !result.baViewCreated
-          ? `；BA 站點找不到「路由器」圖示，未建立 ${BA_DISCONNECT_VIEW_NAME}。`
-          : ''
-        messageApi.success(`沒有可加入的 Tag，已建立 ${result.viewIds.length} 個空白 View${groupMessage}${baWarning}`)
-        return
-      }
-      const skippedMessage = result.skippedTagCount > 0
-        ? `，並排除 ${result.skippedTagCount} 筆自動補位 Tag`
-        : ''
-      const systemMessage = result.systemTagCount > 0
-        ? `，並略過 ${result.systemTagCount} 個系統 Tag`
-        : ''
-      const warningMessage = result.iconWarningCount > 0
-        ? `；${result.iconWarningCount} 個裝置有配對警告，已退回開關／矩形`
-        : ''
-      const baMessage = result.baViewCreated
-        ? `，並建立 ${BA_DISCONNECT_VIEW_NAME}（${result.baTagCount} 站點）`
-        : result.baTagCount > 0
-          ? `；BA 站點找不到「路由器」圖示，未建立 ${BA_DISCONNECT_VIEW_NAME}`
-          : ''
-      messageApi.success(
-        `已清除舊 View，建立 ${result.viewIds.length} 個 View，加入 ${result.addedTagCount} 個 Tag 元件（多狀態 ${result.multiStateComponentCount}、正常／告警 ${result.pairComponentCount}、一般圖示 ${result.singleIconComponentCount}）${groupMessage}${skippedMessage}${systemMessage}${warningMessage}${baMessage}。`,
-      )
-    } catch (error) {
-      messageApi.error(`一鍵配置失敗：${getErrorMessage(error)}`)
-    }
-  }
-
-  function handleRemoveComponent(viewId: string, key: string) {
-    const model = models.get(viewId)
-    if (!model) return
-    const component = model.components.find((item) => item.key === key)
-    if (!component || component.managed === false) return
-    editView(viewId, {
-      ...model,
-      components: model.components.filter((item) => item.key !== key),
-    })
-  }
-
-  function handleMoveComponent(viewId: string, key: string, direction: -1 | 1) {
-    const model = models.get(viewId)
-    if (!model) return
-    const nextComponents = moveManagedComponent(
-      model.components,
-      key,
-      direction,
-      new Map(tags.map((tag) => [tag.id, tag] as const)),
-    )
-    if (nextComponents.every((component, index) => component === model.components[index])) return
-    editView(viewId, { ...model, components: nextComponents })
-  }
-
-  function resolveMoveTargetView(excludeViewId: string) {
-    const targetView = config
-      ? findEditableTargetView(config.views, excludeViewId, models)
-      : undefined
-    if (!targetView) messageApi.info('沒有其他可編輯的 View 可移動元件。')
-    return targetView
-  }
-
-  function openComponentMoveDialog(viewId: string, componentKey: string) {
-    const targetView = resolveMoveTargetView(viewId)
-    if (!targetView) return
-    setComponentMoveSource({ viewId, componentKey })
-    setComponentMoveTargetId(targetView.id || targetView.key)
-  }
-
-  function openBatchMoveDialog(viewId: string) {
-    const targetView = resolveMoveTargetView(viewId)
-    if (!targetView) return
-    setBatchMoveSelection(new Set())
-    setComponentMoveTargetId(targetView.id || targetView.key)
-    setBatchMoveDialogOpen(true)
-  }
-
-  function moveComponentsToView(
-    sourceViewId: string,
-    componentKeys: readonly string[],
-    targetViewId: string,
-  ): boolean {
-    if (!config || !componentKeys.length || !targetViewId) return false
-    const plan = planComponentsMove({
-      models,
-      modifiedViewIds,
-      sourceViewId,
-      componentKeys,
-      targetViewId,
-      randomValues: window.crypto,
-    })
-    if (!plan.ok) {
-      messageApi.error(plan.error)
-      return false
-    }
-    replaceDocument(config, plan.models, plan.modifiedViewIds)
-    setSelectedViewId(targetViewId)
-    const targetName = viewNameById.get(targetViewId) || targetViewId
-    messageApi.success(`已將 ${plan.movedCount} 個元件移動至 View「${targetName}」。`)
-    return true
-  }
-
-  function handleMoveComponentToView() {
-    if (!config || !componentMoveSource || !componentMoveTargetId) return
-    const { viewId: sourceViewId, componentKey } = componentMoveSource
-    const component = models.get(sourceViewId)?.components.find((item) =>
-      item.key === componentKey && item.managed !== false)
-    if (!component) {
-      messageApi.error('找不到要移動的受管理元件。')
-      return
-    }
-    if (moveComponentsToView(sourceViewId, [componentKey], componentMoveTargetId)) {
-      setComponentMoveSource(null)
-      setComponentMoveTargetId('')
-    }
-  }
-
-  function handleUpdateComponent(
-    viewId: string,
-    key: string,
-    update: Partial<Pick<
-      GeneratedComponent,
-      | 'label' | 'tagId' | 'palette' | 'template' | 'iconId'
-      | 'normalIconId' | 'alarmIconId' | 'alarmShapeId' | 'invertIconState'
-      | 'multiIconSetId' | 'multiStateBindings'
-    >>,
-  ) {
-    const model = models.get(viewId)
-    if (!model) return
-    const component = model.components.find((item) => item.key === key)
-    if (!component || component.managed === false) return
-    if (component.template === 'switch' && update.tagId) {
-      const tag = tags.find((candidate) => candidate.id === update.tagId)
-      if (!tag || !isCoilTag(tag) || !isBooleanTag(tag)) {
-        messageApi.warning('Switch 只能綁定 Boolean Coil Tag。')
-        return
-      }
-    }
-
-    editView(viewId, {
-      ...model,
-      components: model.components.map((item) => (
-        item.key === key ? { ...item, ...update } : item
-      )),
-    })
-  }
-
-  function handleUpdateGraphic(viewId: string, component: GeneratedComponent, value: string) {
-    const model = models.get(viewId)
-    if (!model || !config) return
-    try {
-      if (value.startsWith('pair:')
-          && !isBooleanTag(tags.find((tag) => tag.id === component.tagId))) {
-        messageApi.warning('正常／告警圖示組需要綁定 Boolean Tag，請先變更 Tag 型別。')
-        return
-      }
-      if (value.startsWith('multi:')
-          && !isBooleanTag(tags.find((tag) => tag.id === component.tagId))) {
-        messageApi.warning('多狀態圖示組需要 Boolean Tag，請先選擇 Boolean Tag。')
-        return
-      }
-      const usedIds = collectUsedIds(config.rawConfig, models, DOMParser, '無法更新元件圖形')
-      const updated = updateComponentGraphic(
-        component,
-        value,
-        iconLibrary,
-        () => generateId('SHE', usedIds, window.crypto),
-      )
-      if (updated === component
-          || (updated.template === component.template
-            && updated.iconId === component.iconId
-            && updated.normalIconId === component.normalIconId
-            && updated.alarmIconId === component.alarmIconId
-            && updated.multiIconSetId === component.multiIconSetId
-            && JSON.stringify(updated.multiStateBindings) ===
-              JSON.stringify(component.multiStateBindings))) return
-      editView(viewId, {
-        ...model,
-        components: model.components.map((item) => (
-          item.key === component.key ? updated : item
-        )),
-      })
-    } catch (error) {
-      messageApi.error(`更新元件圖形失敗：${getErrorMessage(error)}`)
-    }
-  }
-
-  function handleUpdateMultiStateBinding(
-    viewId: string,
-    component: GeneratedComponent,
-    stateKey: string,
-    tagId: string,
-  ) {
-    const bindings = component.multiStateBindings ?? []
-    const binding = bindings.find((candidate) => candidate.stateKey === stateKey)
-    if (!binding) return
-    const selectedTag = tags.find((tag) => tag.id === tagId)
-    if (tagId && (!selectedTag || !isBooleanTag(selectedTag))) {
-      messageApi.warning('多狀態規則只能綁定 Boolean Tag。')
-      return
-    }
-    if (tagId && bindings.some(
-      (candidate) => candidate.stateKey !== stateKey && candidate.tagId === tagId,
-    )) {
-      messageApi.warning('同一元件的多個狀態不能重複使用相同的 Tag。')
-      return
-    }
-    const nextBindings = bindings.map((candidate) => (
-      candidate.stateKey === stateKey ? { ...candidate, tagId } : candidate
-    ))
-    handleUpdateComponent(viewId, component.key, {
-      multiStateBindings: nextBindings,
-      tagId: nextBindings[0]?.tagId ?? '',
-    })
-  }
-
-  function handleUpdateGrid(
-    viewId: string,
-    update: Partial<GridSettings>,
-  ) {
-    const model = models.get(viewId)
-    if (!model) return
-    editView(viewId, {
-      ...model,
-      grid: { ...model.grid, ...update },
-    })
-  }
-
-  function handleUpdateFloorPlan(viewId: string, floorPlan: boolean) {
-    const model = models.get(viewId)
-    if (!model) return
-    editView(viewId, { ...model, floorPlan })
-  }
-
-  function handleMoveFloorTag(viewId: string, tagId: string, dx: number, dy: number) {
-    const model = models.get(viewId)
-    if (!model) return
-    const offsets = model.floorPlanTagOffsets ?? {}
-    const current = offsets[tagId] ?? { dx: 0, dy: 0 }
-    editView(viewId, {
-      ...model,
-      floorPlanTagOffsets: {
-        ...offsets,
-        [tagId]: {
-          dx: roundToTenth(current.dx + dx),
-          dy: roundToTenth(current.dy + dy),
-        },
-      },
-    })
-  }
-
   function applyFloorChange(tagIds: readonly string[], value: string) {
     if (!config || !tagIds.length) return
     try {
@@ -973,376 +480,6 @@ function EditorWorkspace() {
       messageApi.success(`已自動更新 ${result.changedCount} 個 Tag 的群組。`)
     } catch (error) {
       reportError('自動產生 Tag 群組失敗', error)
-    }
-  }
-
-  function openFloorFrameDialog() {
-    if (!config) return
-    const settings = getFloorGroupFrameSettings(config.rawConfig)
-    const floorFrame = {
-      ...settings,
-      fillOpacityPercent: Math.round(settings.fillOpacity * 100),
-    }
-    const selected = getSelectedView(config.views, selectedViewId)
-    const index = selected ? config.views.indexOf(selected) : 0
-    let viewProperties = viewSettingsInitial.viewProperties
-    try {
-      const titleStyle = getViewTitleLabelSettings(
-        config.rawConfig,
-        selected?.id,
-        DOMParser,
-      )
-      const siteSettings = getSiteNameSettings(config.rawConfig)
-      const rawView = config.rawConfig.hmi.views.find(
-        (view) => isRecord(view) && view.id === selected?.id,
-      )
-      const size = getViewSize(isRecord(rawView) ? rawView.profile : undefined)
-      viewProperties = {
-        viewWidth: size.width,
-        viewHeight: size.height,
-        bkcolor: getViewBackgroundInputColor(config.rawConfig, Math.max(index, 0)),
-        viewTitleColor: titleStyle.color,
-        viewTitleFontSize: titleStyle.fontSize,
-        siteName: siteSettings.name,
-        siteColor: siteSettings.color,
-        siteFontSize: siteSettings.fontSize,
-        siteBold: siteSettings.bold,
-        siteItalic: siteSettings.italic,
-        siteUnderline: siteSettings.underline,
-      }
-    } catch (error) {
-      messageApi.error(`讀取 View 屬性失敗：${getErrorMessage(error)}`)
-    }
-    setViewSettingsInitial({ floorFrame, viewProperties })
-    setViewSettingsTab('floor-frame')
-    setViewSettingsOpen(true)
-  }
-
-  function handleFloorFrameSubmit(values: FloorGroupFrameFormValues) {
-    if (!config) return
-    try {
-      const result = updateFloorGroupFrame(config.rawConfig, {
-        ...values,
-        fillOpacity: values.fillOpacityPercent / 100,
-      })
-      if (!result.changed) {
-        setViewSettingsOpen(false)
-        messageApi.info('群組底框設定沒有變更。')
-        return
-      }
-      const updatedFrame = getFloorGroupFrameSettings(result.config)
-      const nextModels = new Map(
-        [...models].map(([viewId, model]) => [
-          viewId,
-          { ...model, floorGroupFrame: updatedFrame },
-        ]),
-      )
-      const allViewIds = new Set([...models.keys(), ...modifiedViewIds])
-      commitDocumentEdit(config, result.config, nextModels, allViewIds)
-      setViewSettingsOpen(false)
-      messageApi.success('已更新所有 View 的群組底框設定。')
-    } catch (error) {
-      messageApi.error(`更新群組底框設定失敗：${getErrorMessage(error)}`)
-    }
-  }
-
-  function handleViewPropertiesSubmit(values: ViewPropertiesFormValues) {
-    if (!config) return
-    try {
-      const backgroundResult = updateAllViewBackgrounds(config.rawConfig, values.bkcolor)
-      const svgDeps = createBrowserSvgDeps()
-      const sizeResult = updateAllViewSizes(
-        backgroundResult.config,
-        { width: values.viewWidth, height: values.viewHeight },
-        svgDeps.Parser,
-        svgDeps.serialize,
-      )
-      const titleResult = updateAllViewTitleLabels(
-        sizeResult.config,
-        { color: values.viewTitleColor, fontSize: values.viewTitleFontSize },
-        svgDeps.Parser,
-        svgDeps.serialize,
-      )
-      const siteResult = updateAllSiteNameLabels(
-        titleResult.config,
-        {
-          name: values.siteName ?? '',
-          color: values.siteColor,
-          fontSize: values.siteFontSize,
-          bold: values.siteBold,
-          italic: values.siteItalic,
-          underline: values.siteUnderline,
-        },
-        svgDeps,
-      )
-      if (!backgroundResult.changed
-          && !sizeResult.changed
-          && !titleResult.changed
-          && !siteResult.changed) {
-        setViewSettingsOpen(false)
-        messageApi.info('View 屬性沒有變更。')
-        return
-      }
-      const sizeChangedViewIds = sizeResult.changed
-        ? new Set([...models.keys(), ...modifiedViewIds])
-        : undefined
-      commitDocumentEdit(
-        config,
-        siteResult.config,
-        sizeChangedViewIds ? models : undefined,
-        sizeChangedViewIds,
-      )
-      setViewSettingsOpen(false)
-      messageApi.success('已更新所有 View 的尺寸、背景色與名稱標籤樣式。')
-    } catch (error) {
-      messageApi.error(`更新 View 屬性失敗：${getErrorMessage(error)}`)
-    }
-  }
-
-  async function handleAddIcon(draft: IconAddDraft): Promise<boolean> {
-    if (!config) return false
-    try {
-      const stateNames = draft.type === 'multi-state'
-        ? draft.multiStateDrafts.map((state) => state.name.trim())
-        : []
-      const files = draft.type === 'single'
-        ? draft.singleFile ? [draft.singleFile] : []
-        : draft.type === 'pair'
-          ? [draft.normalFile, draft.alarmFile].filter((file): file is File => file !== null)
-          : [draft.normalFile, ...draft.multiStateDrafts.map((state) => state.file)]
-            .filter((file): file is File => file !== null)
-      const images = await Promise.all(files.map(async (file) => (
-        new Uint8Array(await file.arrayBuffer())
-      )))
-      const nextConfig = addIconLibraryEntry(
-        config.rawConfig,
-        draft.name,
-        draft.type,
-        images,
-        window.crypto,
-        stateNames,
-      )
-      commitDocumentEdit(config, nextConfig)
-      messageApi.success('已新增圖示。')
-      return true
-    } catch (error) {
-      messageApi.error(`新增圖示失敗：${getErrorMessage(error)}`)
-      return false
-    }
-  }
-
-  function commitFloorPlanLibrary(nextLibrary: FloorPlanLibrary, floorKey: string) {
-    if (!config) return
-    const nextConfig = structuredClone(config.rawConfig)
-    saveFloorPlanLibrary(nextConfig, nextLibrary)
-    // Plan changes are not auto-detected by export, so mark every plan view on this floor for re-apply.
-    const affectedIds = new Set(modifiedViewIds)
-    for (const view of config.views) {
-      if (floorPlanKeyForView(view.name) === floorKey && models.get(view.id)?.floorPlan === true) {
-        affectedIds.add(view.id)
-      }
-    }
-    commitDocumentEdit(config, nextConfig, undefined, affectedIds)
-  }
-
-  async function handleSetFloorPlan(floorKey: string, file: File): Promise<boolean> {
-    if (!config) return false
-    try {
-      if (file.type !== 'image/png') throw new Error('平面圖只接受 PNG 圖片。')
-      const image = createFloorPlanImage(
-        createFloorPlanDataUrl(new Uint8Array(await file.arrayBuffer())),
-      )
-      commitFloorPlanLibrary({ ...floorPlanLibrary, [floorKey]: image }, floorKey)
-      messageApi.success('已更新平面圖。')
-      return true
-    } catch (error) {
-      messageApi.error(`設定平面圖失敗：${getErrorMessage(error)}`)
-      return false
-    }
-  }
-
-  function handleRemoveFloorPlan(floorKey: string) {
-    const nextLibrary = { ...floorPlanLibrary }
-    delete nextLibrary[floorKey]
-    commitFloorPlanLibrary(nextLibrary, floorKey)
-    messageApi.success('已移除平面圖。')
-  }
-
-  function handleExportIconLibrary() {
-    try {
-      const contents = `${JSON.stringify(createIconLibraryExport(iconLibrary), null, 2)}\n`
-      const blob = new Blob([contents], { type: 'application/json;charset=utf-8' })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = '圖示庫.json'
-      link.hidden = true
-      document.body.append(link)
-      link.click()
-      link.remove()
-      window.setTimeout(() => URL.revokeObjectURL(url), 0)
-      messageApi.success('已匯出圖示庫 JSON。')
-    } catch (error) {
-      messageApi.error(`圖示庫匯出失敗：${getErrorMessage(error)}`)
-    }
-  }
-
-  async function handleImportIconLibrary(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0]
-    event.currentTarget.value = ''
-    if (!file || !config) return
-    try {
-      const input: unknown = JSON.parse(await file.text())
-      const nextConfig = importIconLibrary(config.rawConfig, input)
-      const importedCount = getIconLibrary(nextConfig).length - iconLibrary.length
-      commitDocumentEdit(config, nextConfig)
-      messageApi.success(`已匯入 ${importedCount} 個圖示。`)
-    } catch (error) {
-      messageApi.error(`圖示庫匯入失敗：${getErrorMessage(error)}`)
-    }
-  }
-
-  function handleRemoveIcon(iconId: string) {
-    if (!config) return
-    try {
-      const viewNames = new Map(config.views.map((view) => [view.id, view.name]))
-      const tagNames = new Map(tags.map((tag) => [tag.id, tag.name]))
-      const usages = [
-        ...findIconLibraryUsages(iconLibrary, models, viewNames, tagNames, iconId),
-        ...findIconLibrarySvgUsages(iconLibrary, config.rawConfig, iconId, DOMParser),
-      ]
-      if (usages.length) {
-        messageApi.error(`此圖示仍被使用，無法刪除：${usages.join('、')}`)
-        return
-      }
-      if (!window.confirm('確定刪除此圖示？此操作可使用「復原」還原。')) return
-      const nextConfig = removeIconLibraryEntry(config.rawConfig, iconId, usages)
-      commitDocumentEdit(config, nextConfig)
-      messageApi.success('已刪除圖示。')
-    } catch (error) {
-      messageApi.error(`刪除圖示失敗：${getErrorMessage(error)}`)
-    }
-  }
-
-  function handleMoveMultiStateIconState(
-    iconSetId: string,
-    stateKey: string,
-    direction: -1 | 1,
-  ) {
-    if (!config) return
-    try {
-      const nextConfig = moveMultiStateIconState(config.rawConfig, iconSetId, stateKey, direction)
-      const nextIcon = getIconLibrary(nextConfig).find((icon) =>
-        icon.type === 'multi-state' && icon.id === iconSetId)
-      if (!nextIcon || nextIcon.type !== 'multi-state') {
-        throw new Error('找不到更新後的多狀態圖示組。')
-      }
-      const { nextModels, modifiedIds } = applyMultiStateIconChange(
-        models,
-        modifiedViewIds,
-        iconSetId,
-        (component) => {
-          const bindings = component.multiStateBindings ?? []
-          const orderedBindings = nextIcon.states.flatMap((state) => {
-            const binding = bindings.find((candidate) => candidate.stateKey === state.key)
-            return binding ? [binding] : []
-          })
-          return {
-            ...component,
-            multiStateBindings: orderedBindings,
-            tagId: orderedBindings[0]?.tagId ?? '',
-          }
-        },
-      )
-      commitDocumentEdit(config, nextConfig, nextModels, modifiedIds)
-    } catch (error) {
-      messageApi.error(`調整狀態優先順序失敗：${getErrorMessage(error)}`)
-    }
-  }
-
-  async function handleAddMultiStateIconState(iconSetId: string) {
-    if (!config) return
-    const draft = multiStateAddDrafts[iconSetId]
-    if (!draft?.file) {
-      messageApi.warning('請選擇狀態圖片。')
-      return
-    }
-    try {
-      const bytes = new Uint8Array(await draft.file.arrayBuffer())
-      const nextConfig = addMultiStateIconState(
-        config.rawConfig,
-        iconSetId,
-        draft.name,
-        bytes,
-        window.crypto,
-      )
-      const nextIcon = getIconLibrary(nextConfig).find((icon) =>
-        icon.type === 'multi-state' && icon.id === iconSetId)
-      if (!nextIcon || nextIcon.type !== 'multi-state') {
-        throw new Error('找不到更新後的多狀態圖示組。')
-      }
-      const newState = nextIcon.states[nextIcon.states.length - 1]
-      if (!newState) throw new Error('新增的狀態資料不完整。')
-      const usedIds = collectUsedIds(config.rawConfig, models, DOMParser, '無法新增狀態')
-      const { nextModels, modifiedIds } = applyMultiStateIconChange(
-        models,
-        modifiedViewIds,
-        iconSetId,
-        (component) => ({
-          ...component,
-          multiStateBindings: [
-            ...(component.multiStateBindings ?? []),
-            {
-              stateKey: newState.key,
-              iconId: newState.asset.id,
-              tagId: '',
-              shapeId: generateId('SHE', usedIds, window.crypto),
-            },
-          ],
-        }),
-      )
-      commitDocumentEdit(config, nextConfig, nextModels, modifiedIds)
-      setMultiStateAddDrafts((current) => ({ ...current, [iconSetId]: { name: '', file: null } }))
-      messageApi.success('已新增狀態；請在使用此圖示組的元件中綁定 Boolean Tag。')
-    } catch (error) {
-      messageApi.error(`新增狀態失敗：${getErrorMessage(error)}`)
-    }
-  }
-
-  function handleRemoveMultiStateIconState(iconSetId: string, stateKey: string) {
-    if (!config) return
-    try {
-      const usages: string[] = []
-      for (const [viewId, model] of models) {
-        for (const component of model.components) {
-          if (component.managed === false
-              || component.multiIconSetId !== iconSetId
-              || !component.multiStateBindings?.some((binding) => binding.stateKey === stateKey)) continue
-          usages.push(`「${viewNameById.get(viewId) || viewId}」的 ${
-            component.label || `元件 #${component.seq}`
-          }`)
-        }
-      }
-      for (const view of config.rawConfig.hmi.views) {
-        if (!isRecord(view) || typeof view.svgcontent !== 'string') continue
-        const doc = parseSvg(view.svgcontent, DOMParser)
-        const used = Array.from(doc.getElementsByTagName('*')).some((node) =>
-          node.getAttribute('data-fuxa-icon-set-id') === iconSetId
-          && node.getAttribute('data-fuxa-state-key') === stateKey)
-        if (used) {
-          usages.push(`「${typeof view.name === 'string' ? view.name : String(view.id || '未知 View')}」的 SVG 元件`)
-        }
-      }
-      const nextConfig = removeMultiStateIconState(
-        config.rawConfig,
-        iconSetId,
-        stateKey,
-        usages,
-      )
-      commitDocumentEdit(config, nextConfig)
-      messageApi.success('已刪除多狀態圖示定義。')
-    } catch (error) {
-      messageApi.error(`刪除狀態失敗：${getErrorMessage(error)}`)
     }
   }
 
@@ -1374,16 +511,6 @@ function EditorWorkspace() {
     />
   ) : null
 
-  const batchMoveItems: BatchMoveItem[] = (selectedModel?.components ?? [])
-    .filter((component) => component.managed !== false)
-    .map((component) => {
-      const tagName = tags.find((tag) => tag.id === component.tagId)?.name
-      return {
-        key: component.key,
-        label: `${component.label || tagName || '未命名元件'}${tagName ? ` · ${tagName}` : ''}`,
-      }
-    })
-
   return (
     <ConfigProvider
       locale={zhTW}
@@ -1404,111 +531,10 @@ function EditorWorkspace() {
       }}
     >
       {contextHolder}
-      <ComponentMoveDialog
-        open={componentMoveSource !== null}
-        targetOptions={buildViewTargetOptions(config?.views ?? [], models, componentMoveSource?.viewId)}
-        targetId={componentMoveTargetId}
-        onTargetChange={setComponentMoveTargetId}
-        onCancel={() => {
-          setComponentMoveSource(null)
-          setComponentMoveTargetId('')
-        }}
-        onOk={handleMoveComponentToView}
-      />
-      <BatchMoveDialog
-        open={batchMoveDialogOpen}
-        items={batchMoveItems}
-        selectedKeys={batchMoveSelection}
-        onToggleItem={(key, checked) => {
-          setBatchMoveSelection((current) => {
-            const next = new Set(current)
-            if (checked) next.add(key)
-            else next.delete(key)
-            return next
-          })
-        }}
-        targetOptions={buildViewTargetOptions(config?.views ?? [], models, selectedView?.id)}
-        targetId={componentMoveTargetId}
-        onTargetChange={setComponentMoveTargetId}
-        onCancel={() => {
-          setBatchMoveDialogOpen(false)
-          setBatchMoveSelection(new Set())
-          setComponentMoveTargetId('')
-        }}
-        onOk={() => {
-          if (!selectedView) return
-          const moved = moveComponentsToView(
-            selectedView.id,
-            [...batchMoveSelection],
-            componentMoveTargetId,
-          )
-          if (moved) {
-            setBatchMoveDialogOpen(false)
-            setBatchMoveSelection(new Set())
-            setComponentMoveTargetId('')
-          }
-        }}
-      />
-      <ViewNameDialog
-        mode={viewDialogMode}
-        initialName={viewDialogInitialName}
-        validateName={validateViewNameInput}
-        onSubmit={handleViewNameSubmit}
-        onCancel={() => setViewDialogMode(null)}
-      />
-      {autoViewDialogOpen && (
-        <AutoViewDialog
-          open
-          tags={tags}
-          iconLibrary={autoViewIconLibrary}
-          iconLibraryLoading={defaultIconLibraryLoading}
-          iconLibraryError={defaultIconLibraryError}
-          baStations={baDisconnectStations}
-          baIcon={baDisconnectIcon}
-          onApply={handleApplyAutoViews}
-          onCancel={() => setAutoViewDialogOpen(false)}
-        />
-      )}
-      <ViewSettingsDialog
-        key={viewSettingsOpen ? 'open' : 'closed'}
-        open={viewSettingsOpen}
-        tab={viewSettingsTab}
-        onTabChange={setViewSettingsTab}
-        floorFrameInitialValues={viewSettingsInitial.floorFrame}
-        viewPropertiesInitialValues={viewSettingsInitial.viewProperties}
-        onFloorFrameSubmit={handleFloorFrameSubmit}
-        onViewPropertiesSubmit={handleViewPropertiesSubmit}
-        onCancel={() => setViewSettingsOpen(false)}
-      />
-      <IconLibraryDialog
-        open={iconLibraryOpen}
-        onClose={() => setIconLibraryOpen(false)}
-        canEdit={Boolean(config)}
-        iconLibrary={iconLibrary}
-        onExport={handleExportIconLibrary}
-        onImport={handleImportIconLibrary}
-        onAddIcon={handleAddIcon}
-        onRemoveIcon={handleRemoveIcon}
-        onEditMultiStateIcon={setEditingMultiStateIconId}
-      />
-      <FloorPlanLibraryDialog
-        open={floorPlanLibraryOpen}
-        onClose={() => setFloorPlanLibraryOpen(false)}
-        canEdit={Boolean(config)}
-        floorGroups={buildingFloorGroups}
-        library={floorPlanLibrary}
-        onSetPlan={handleSetFloorPlan}
-        onRemovePlan={handleRemoveFloorPlan}
-      />
-      <MultiStateIconDialog
-        icon={editingMultiStateIcon}
-        addDrafts={multiStateAddDrafts}
-        setAddDrafts={setMultiStateAddDrafts}
-        onClose={() => setEditingMultiStateIconId('')}
-        onMoveState={handleMoveMultiStateIconState}
-        onRemoveState={handleRemoveMultiStateIconState}
-        onAddState={handleAddMultiStateIconState}
-      />
+      {componentMoveDialogs}
+      {viewDialogs}
+      {iconLibraryDialogs}
+      {floorPlanLibraryDialog}
       <ProjectManagerDialog
         open={deviceManagerOpen}
         tab={projectManagerTab}
@@ -1688,8 +714,8 @@ function EditorWorkspace() {
           onSyncToFuxa={fuxaSync.sync}
           onOpenProjectManager={openDeviceManager}
           onOpenAutoView={openAutoViewDialog}
-          onOpenIconLibrary={() => setIconLibraryOpen(true)}
-          onOpenFloorPlanLibrary={() => setFloorPlanLibraryOpen(true)}
+          onOpenIconLibrary={openIconLibrary}
+          onOpenFloorPlanLibrary={openFloorPlanLibrary}
           onOpenViewSettings={openFloorFrameDialog}
         />
 
