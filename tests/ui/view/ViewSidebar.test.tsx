@@ -1,16 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import type { FuxaViewSummary } from '../../../src/domain/config/types'
 import { ViewSidebar } from '../../../src/ui/view/ViewSidebar'
-
-// antd Sider observes its size; jsdom does not implement ResizeObserver.
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-vi.stubGlobal('ResizeObserver', ResizeObserverStub)
 
 function makeView(id: string, name: string): FuxaViewSummary {
   return { id, key: id, name } as FuxaViewSummary
@@ -32,17 +24,17 @@ function renderSidebar(overrides: Partial<Parameters<typeof ViewSidebar>[0]> = {
 }
 
 describe('ViewSidebar', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('lists views and reports the clicked view id', () => {
     const props = renderSidebar()
 
     const nav = screen.getByRole('navigation', { name: 'View 清單' })
-    expect(nav.querySelectorAll('.view-item')).toHaveLength(2)
+    expect(within(nav).getAllByRole('button')).toHaveLength(2)
+    expect(within(nav).getByRole('button', { name: /Floor 1/ }).getAttribute('aria-current'))
+      .toBe('page')
+    expect(within(nav).getByRole('button', { name: /Floor 2/ }).getAttribute('aria-current'))
+      .toBeNull()
 
-    fireEvent.click(screen.getByText('Floor 2'))
+    fireEvent.click(within(nav).getByRole('button', { name: /Floor 2/ }))
     expect(props.onSelectView).toHaveBeenCalledWith('v2')
   })
 

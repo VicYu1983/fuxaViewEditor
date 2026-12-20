@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { FloorInput } from '../../../src/ui/shared/FloorInput'
 import { NumberField } from '../../../src/ui/shared/NumberField'
 import { SelectAllCheckbox } from '../../../src/ui/shared/SelectAllCheckbox'
@@ -8,10 +8,6 @@ import { TagSearchInput } from '../../../src/ui/shared/TagSearchInput'
 import { runEdit } from '../../../src/ui/shared/runEdit'
 
 describe('shared UI controls', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('renders a select-all checkbox from selection state', () => {
     const onChange = vi.fn()
     render(

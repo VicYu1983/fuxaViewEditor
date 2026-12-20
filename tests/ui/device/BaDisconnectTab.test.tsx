@@ -1,28 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import type { ParsedFuxaConfig } from '../../../src/domain/config/types'
 import { BaDisconnectTab } from '../../../src/ui/device/BaDisconnectTab'
-
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-vi.stubGlobal('ResizeObserver', ResizeObserverStub)
-Object.defineProperty(window, 'matchMedia', {
-  writable: true,
-  value: (query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  }),
-})
 
 function makeParsed(deviceCount = 1): ParsedFuxaConfig {
   const devices: Record<string, unknown> = {
@@ -40,10 +20,6 @@ function makeParsed(deviceCount = 1): ParsedFuxaConfig {
 }
 
 describe('BaDisconnectTab', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('adds default station rows and submits only uncreated rows', () => {
     const onCreate = vi.fn(() => [
       { name: '站點1', address: 3001, tagId: 't1' },

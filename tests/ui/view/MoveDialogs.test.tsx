@@ -1,35 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { DeviceTagMoveDialog } from '../../../src/ui/device/DeviceTagMoveDialog'
 import { BatchMoveDialog } from '../../../src/ui/view/BatchMoveDialog'
 import { ComponentMoveDialog } from '../../../src/ui/view/ComponentMoveDialog'
 
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-vi.stubGlobal('ResizeObserver', ResizeObserverStub)
-Object.defineProperty(window, 'matchMedia', {
-  writable: true,
-  value: (query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  }),
-})
-
 describe('move dialogs', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('disables batch move until an item and target are selected', () => {
     const onToggleItem = vi.fn()
     const onOk = vi.fn()

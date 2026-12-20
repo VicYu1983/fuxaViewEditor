@@ -1,31 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import {
   ViewSettingsDialog,
   type FloorGroupFrameFormValues,
   type ViewPropertiesFormValues,
 } from '../../../src/ui/view/ViewSettingsDialog'
-
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-vi.stubGlobal('ResizeObserver', ResizeObserverStub)
-Object.defineProperty(window, 'matchMedia', {
-  writable: true,
-  value: (query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  }),
-})
 
 const floorFrameValues: FloorGroupFrameFormValues = {
   fill: '#112233',
@@ -51,10 +31,6 @@ const viewPropertiesValues: ViewPropertiesFormValues = {
 }
 
 describe('ViewSettingsDialog', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('fills the floor frame form with initial values and submits them', async () => {
     const onFloorFrameSubmit = vi.fn()
     render(

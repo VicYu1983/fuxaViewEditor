@@ -1,33 +1,13 @@
 // @vitest-environment jsdom
 import { createRef } from 'react'
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import type { ModbusDeviceFormValues } from '../../../src/domain/devices/readModbusDevices'
 import {
   DevicesTab,
   type DevicesTabHandle,
   type DevicesTabProps,
 } from '../../../src/ui/device/DevicesTab'
-
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-vi.stubGlobal('ResizeObserver', ResizeObserverStub)
-Object.defineProperty(window, 'matchMedia', {
-  writable: true,
-  value: (query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  }),
-})
 
 const deviceInitialValues: ModbusDeviceFormValues = {
   name: 'PLC-A',
@@ -76,10 +56,6 @@ function makeProps(overrides: Partial<DevicesTabProps> = {}): DevicesTabProps {
 }
 
 describe('DevicesTab', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('fills the device form with the supplied initial values', () => {
     render(<DevicesTab {...makeProps()} />)
     expect((screen.getByLabelText('設備名稱') as HTMLInputElement).value).toBe('PLC-A')

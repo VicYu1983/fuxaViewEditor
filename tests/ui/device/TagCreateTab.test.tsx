@@ -1,20 +1,13 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createRef } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ParsedFuxaConfig } from '../../../src/domain/config/types'
 import {
   TagCreateTab,
   type TagCreateRequest,
   type TagCreateTabHandle,
 } from '../../../src/ui/device/TagCreateTab'
-
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-vi.stubGlobal('ResizeObserver', ResizeObserverStub)
 
 function makeConfig(): ParsedFuxaConfig {
   return {
@@ -42,10 +35,6 @@ function renderTab(returnValue: number | null = null) {
 }
 
 describe('TagCreateTab', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('reports the parsed spec count and enables creation', () => {
     const { onStatusChange } = renderTab()
     fireEvent.change(screen.getByLabelText('批次 Tag 資料'), {

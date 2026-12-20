@@ -1,13 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
 import { usePreview } from '../../../src/app/hooks/usePreview'
 
 describe('usePreview', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('has no preview and is not stale without a config or selected view', () => {
     const { result } = renderHook(() =>
       usePreview({ config: null, models: new Map(), selectedView: undefined }))

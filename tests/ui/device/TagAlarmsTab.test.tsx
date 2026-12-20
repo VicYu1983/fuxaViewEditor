@@ -1,19 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, render } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { createRef } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ParsedFuxaConfig } from '../../../src/domain/config/types'
 import {
   TagAlarmsTab,
   type TagAlarmsTabHandle,
 } from '../../../src/ui/device/TagAlarmsTab'
-
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-vi.stubGlobal('ResizeObserver', ResizeObserverStub)
 
 function makeConfig(): ParsedFuxaConfig {
   return {
@@ -41,10 +34,6 @@ function renderTab() {
 }
 
 describe('TagAlarmsTab', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('reports an empty selection that cannot be submitted', () => {
     const { onStatusChange } = renderTab()
     expect(onStatusChange).toHaveBeenLastCalledWith({ selectedCount: 0, canSubmit: false })

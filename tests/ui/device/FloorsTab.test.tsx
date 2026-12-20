@@ -1,15 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import type { IndexedTag } from '../../../src/domain/tags/index'
 import { FloorsTab } from '../../../src/ui/device/FloorsTab'
-
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-vi.stubGlobal('ResizeObserver', ResizeObserverStub)
 
 function makeTag(overrides: Partial<IndexedTag> & { id: string; name: string }): IndexedTag {
   return {
@@ -45,10 +38,6 @@ function renderTab(list: IndexedTag[] = tags) {
 }
 
 describe('FloorsTab', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('shows the tag count and every tag row', () => {
     renderTab()
     expect(screen.getByText('3 個 Tag · 已選 0 個')).toBeTruthy()
@@ -111,10 +100,6 @@ describe('FloorsTab', () => {
 })
 
 describe('FloorsTab auto generation', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('generates groups from device names in the static mapping', () => {
     const list: IndexedTag[] = [
       makeTag({ id: 'a1', name: 'B1F排風機運轉' }),

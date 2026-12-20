@@ -1,15 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { IconLibraryDialog, type IconAddDraft } from '../../../src/ui/icons/IconLibraryDialog'
-
-// antd Modal and Sider observe size; jsdom does not implement ResizeObserver.
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-vi.stubGlobal('ResizeObserver', ResizeObserverStub)
 
 function renderDialog(onAddIcon: (draft: IconAddDraft) => Promise<boolean>) {
   render(
@@ -28,10 +20,6 @@ function renderDialog(onAddIcon: (draft: IconAddDraft) => Promise<boolean>) {
 }
 
 describe('IconLibraryDialog add form', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('keeps the draft when adding fails and clears it when adding succeeds', async () => {
     const onAddIcon = vi.fn<(draft: IconAddDraft) => Promise<boolean>>()
       .mockResolvedValueOnce(false)

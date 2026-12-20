@@ -1,19 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createRef } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { IndexedTag } from '../../../src/domain/tags/index'
 import {
   TagAddTab,
   type TagAddTabHandle,
 } from '../../../src/ui/device/TagAddTab'
-
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-vi.stubGlobal('ResizeObserver', ResizeObserverStub)
 
 function makeTag(id: string, name: string, memaddress = '100'): IndexedTag {
   return {
@@ -47,10 +40,6 @@ function renderTab(tags: IndexedTag[]) {
 }
 
 describe('TagAddTab', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('reports an empty selection initially', () => {
     const { onStatusChange } = renderTab([makeTag('t1', 'Pump')])
     expect(onStatusChange).toHaveBeenLastCalledWith({ selectedCount: 0 })

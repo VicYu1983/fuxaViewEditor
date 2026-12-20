@@ -1,14 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { DEFAULT_GRID } from '../../../src/domain/layout/gridSettings'
 import { GridSettingsCard } from '../../../src/ui/view/GridSettingsCard'
 
 describe('GridSettingsCard', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('renders every grid setting with its original accessible label', () => {
     render(
       <GridSettingsCard viewId="view-a" grid={DEFAULT_GRID} onUpdateGrid={vi.fn()} />,

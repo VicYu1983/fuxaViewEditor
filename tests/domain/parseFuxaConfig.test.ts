@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { parseFuxaConfig } from '../../src/domain/config/parseFuxaConfig'
 import { createEmptyFuxaConfig } from '../../src/domain/config/createEmptyFuxaConfig'
+import { fixturePath } from '../helpers/fixtures'
 import {
   projectFileName,
   serializeFuxaConfig,
 } from '../../src/domain/config/serialization'
-
-const fixturePath = (name: string) => resolve(__dirname, '..', 'fixtures', name)
 
 describe('parseFuxaConfig', () => {
   it('creates an independent empty project with an initialized FUXA SVG layer', () => {

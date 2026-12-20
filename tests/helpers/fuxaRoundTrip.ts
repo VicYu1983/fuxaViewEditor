@@ -1,5 +1,4 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+export { readFixture } from './fixtures'
 import { parseFuxaConfig } from '../../src/domain/config/parseFuxaConfig'
 import { prepareFuxaConfigExport } from '../../src/domain/config/prepareFuxaConfigExport'
 import { createFuxaConfigExportDependencies } from '../../src/domain/config/fuxaConfigExportDependencies'
@@ -7,11 +6,7 @@ import { buildViewEditorModels } from '../../src/domain/views/buildViewEditorMod
 import { buildTagIndex } from '../../src/domain/tags/index'
 import { BUILDING_FLOOR_BUTTON_NAME } from '../../src/domain/buildingFloors/buildingFloorButtons'
 
-// 測試環境需為 jsdom（DOMParser、XMLSerializer 由全域提供）；測試從專案根目錄執行。
-
-export function readFixture(name: string): string {
-  return readFileSync(resolve(process.cwd(), 'tests', 'fixtures', name), 'utf8')
-}
+// 測試環境需為 jsdom（DOMParser、XMLSerializer 由全域提供）。
 
 export interface ExportTextOptions {
   /** 視為所有 View 都被使用者修改過（強制重新套用每個 View）。 */

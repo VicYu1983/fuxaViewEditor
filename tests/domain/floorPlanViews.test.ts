@@ -12,7 +12,6 @@ import {
   saveFloorPlanViewSettings,
 } from '../../src/domain/layout/floorPlanViews'
 
-
 function configWith(extra: unknown): FuxaConfig {
   return { hmi: { views: [] }, extra } as unknown as FuxaConfig
 }

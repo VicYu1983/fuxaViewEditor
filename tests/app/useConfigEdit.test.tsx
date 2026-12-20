@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { ExportViewModel } from '../../src/domain/config/prepareFuxaConfigExport'
 import { createEmptyFuxaConfig } from '../../src/domain/config/createEmptyFuxaConfig'
 import { parseFuxaConfig } from '../../src/domain/config/parseFuxaConfig'
@@ -13,8 +13,8 @@ function wrapper({ children }: { children: ReactNode }) {
   return <EditorProvider>{children}</EditorProvider>
 }
 
-function createModel(id: string): ExportViewModel {
-  return { id, components: [], grid: {} } as unknown as ExportViewModel
+function createModel(viewId: string): ExportViewModel {
+  return { viewId, components: [], grid: {} } as unknown as ExportViewModel
 }
 
 function createParsedConfig(): ParsedFuxaConfig {
@@ -22,10 +22,6 @@ function createParsedConfig(): ParsedFuxaConfig {
 }
 
 describe('useConfigEdit', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('edits a view model and supports undo and redo', () => {
     const { result } = renderHook(() => useConfigEdit(), { wrapper })
     const model = createModel('view-1')

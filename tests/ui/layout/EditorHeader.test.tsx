@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { EditorHeader } from '../../../src/ui/layout/EditorHeader'
 
 function renderHeader(overrides: Partial<Parameters<typeof EditorHeader>[0]> = {}) {
@@ -31,10 +31,6 @@ function renderHeader(overrides: Partial<Parameters<typeof EditorHeader>[0]> = {
 }
 
 describe('EditorHeader', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('offers loading a JSON file next to the save button', () => {
     const { onLoadConfigFile } = renderHeader()
 

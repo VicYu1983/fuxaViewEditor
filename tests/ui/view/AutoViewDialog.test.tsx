@@ -1,15 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import type { IndexedTag } from '../../../src/domain/tags/index'
 import { AutoViewDialog } from '../../../src/ui/view/AutoViewDialog'
-
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-vi.stubGlobal('ResizeObserver', ResizeObserverStub)
 
 function makeTag(id: string, name: string): IndexedTag {
   return {
@@ -46,10 +39,6 @@ function renderDialog(overrides: Partial<Parameters<typeof AutoViewDialog>[0]> =
 }
 
 describe('AutoViewDialog', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('shows the static mapping and a live preview of groups and unclassified tags', () => {
     renderDialog()
 

@@ -1,31 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import type { ManagedDeviceTag } from '../../../src/domain/devices/readModbusDevices'
 import {
   DeviceTagManager,
   type DeviceTagManagerProps,
 } from '../../../src/ui/device/DeviceTagManager'
-
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-vi.stubGlobal('ResizeObserver', ResizeObserverStub)
-Object.defineProperty(window, 'matchMedia', {
-  writable: true,
-  value: (query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  }),
-})
 
 function makeTag(overrides: Partial<ManagedDeviceTag> & { id: string; name: string }): ManagedDeviceTag {
   return {
@@ -62,10 +42,6 @@ function renderManager(overrides: Partial<DeviceTagManagerProps> = {}) {
 }
 
 describe('DeviceTagManager', () => {
-  afterEach(() => {
-    cleanup()
-  })
-
   it('shows the tag count and every row', () => {
     renderManager()
     expect(screen.getByText('3 / 3 個')).toBeTruthy()
