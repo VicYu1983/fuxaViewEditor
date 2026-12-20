@@ -3,10 +3,13 @@ import { useMemo, useState } from 'react'
 import { Button, Checkbox, Empty, Input, Radio, Space, Typography } from 'antd'
 import type { TagFloorAssignment } from '../../features/floors/applyTagFloors'
 import { buildTagGroupAssignments } from '../../domain/tags/groupMapping'
-import { groupByFloor, normalizeFloor } from '../../domain/tags/floor'
+import { groupByFloor } from '../../domain/tags/floor'
 import type { IndexedTag } from '../../domain/tags/index'
 import { matchesTagQuery } from '../../domain/tags/search'
 import { selectionState, toggleIds } from '../../domain/tags/selection'
+import { FloorInput } from '../shared/FloorInput'
+import { SelectAllCheckbox } from '../shared/SelectAllCheckbox'
+import { TagSearchInput } from '../shared/TagSearchInput'
 
 const { Text } = Typography
 
@@ -73,12 +76,11 @@ export function FloorsTab({
 
   return (
     <>
-      <Input
-        aria-label="搜尋群組 Tag"
-        allowClear
+      <TagSearchInput
+        ariaLabel="搜尋群組 Tag"
         placeholder="搜尋設備、Tag、型別、ID 或群組"
         value={search}
-        onChange={(event) => setSearch(event.target.value)}
+        onChange={setSearch}
         style={{ margin: '12px 0' }}
       />
       <div className="floor-manager-toolbar">
@@ -104,14 +106,12 @@ export function FloorsTab({
         </Space>
       </div>
       <div className="floor-bulk-toolbar">
-        <Checkbox
-          checked={visibleSelection.checked}
-          indeterminate={visibleSelection.indeterminate}
-          disabled={visibleSelection.disabled}
-          onChange={(event) => toggleVisibleTags(event.target.checked)}
+        <SelectAllCheckbox
+          state={visibleSelection}
+          onChange={toggleVisibleTags}
         >
           全選可見 Tag
-        </Checkbox>
+        </SelectAllCheckbox>
         <Input
           aria-label="批次設定群組"
           list="known-floor-options"
@@ -163,18 +163,11 @@ export function FloorsTab({
                 >
                   Address: {String(tag.record.address ?? '未設定')}
                 </Text>
-                <Input
-                  aria-label={`${tag.name} 的群組`}
-                  key={`${tag.id}-${tag.floor}`}
-                  defaultValue={tag.floor}
+                <FloorInput
+                  ariaLabel={`${tag.name} 的群組`}
+                  value={tag.floor}
                   placeholder="未設定群組"
-                  onPressEnter={(event) => event.currentTarget.blur()}
-                  onBlur={(event) => {
-                    const value = normalizeFloor(event.currentTarget.value)
-                    if (value !== tag.floor || event.currentTarget.value.trim() !== value) {
-                      onApplyFloor([tag.id], value)
-                    }
-                  }}
+                  onCommit={(value) => onApplyFloor([tag.id], value)}
                 />
               </div>
             ))}

@@ -3,7 +3,6 @@ import { Alert, Button, Checkbox, Empty, Input, InputNumber, Select, Space, Tag,
 import type { FuxaViewSummary, ParsedFuxaConfig } from '../../domain/config/types'
 import type { ExportViewModel } from '../../domain/config/prepareFuxaConfigExport'
 import { parseUpdatedConfig } from '../../app/lib/parseUpdatedConfig'
-import { getErrorMessage } from '../../domain/shared/getErrorMessage'
 import { buildTagViewOptions } from '../../domain/tags/tagViews'
 import { isBooleanTag, type IndexedTag } from '../../domain/tags/index'
 import { groupByFloor } from '../../domain/tags/floor'
@@ -40,6 +39,9 @@ import {
   VOICE_REPEAT_MAX,
   VOICE_REPEAT_MIN,
 } from '../../domain/config/voiceRepeat'
+import { SelectAllCheckbox } from '../shared/SelectAllCheckbox'
+import { TagSearchInput } from '../shared/TagSearchInput'
+import { runEdit } from '../shared/runEdit'
 
 const { Text } = Typography
 
@@ -171,7 +173,7 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
         return
       }
 
-      try {
+      runEdit(() => {
         const result = updateTagAlarmInversion(config.rawConfig, tagId, inverted)
         if (!result.updated) return
         onDocumentEdit(parseUpdatedConfig(result.config, config))
@@ -181,15 +183,12 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
           return next
         })
         onNotify('success', `已更新 Tag「${tags.find((tag) => tag.id === tagId)?.name ?? tagId}」的告警狀態。`)
-      } catch (error) {
-        const detail = getErrorMessage(error)
-        onNotify('error', `更新告警狀態失敗：${detail}`)
-      }
+      }, (detail) => onNotify('error', `更新告警狀態失敗：${detail}`))
     }
 
     function handleToggleAlarmTagClosed(tagId: string, closed: boolean) {
       if (!config) return
-      try {
+      runEdit(() => {
         const result = setTagAlarmClosed(config.rawConfig, tagId, closed)
         if (!result.updated) return
         onDocumentEdit(parseUpdatedConfig(result.config, config))
@@ -197,25 +196,19 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
           'success',
           `已${closed ? '關閉' : '開啟'} Tag「${tags.find((tag) => tag.id === tagId)?.name ?? tagId}」的告警。`,
         )
-      } catch (error) {
-        const detail = getErrorMessage(error)
-        onNotify('error', `更新告警開關失敗：${detail}`)
-      }
+      }, (detail) => onNotify('error', `更新告警開關失敗：${detail}`))
     }
 
     function handleVoiceRepeatChange(level: TagAlarmLevel, value: unknown) {
       if (!config) return
       const next = normalizeVoiceRepeat(value)
-      try {
+      runEdit(() => {
         const updated = saveVoiceRepeatSettings(config.rawConfig, {
           ...tagAlarmVoiceRepeats,
           [level]: next,
         })
         onDocumentEdit(parseUpdatedConfig(updated, config))
-      } catch (error) {
-        const detail = getErrorMessage(error)
-        onNotify('error', `更新語音播放次數失敗：${detail}`)
-      }
+      }, (detail) => onNotify('error', `更新語音播放次數失敗：${detail}`))
     }
 
     function submit() {
@@ -233,7 +226,7 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
         return
       }
 
-      try {
+      runEdit(() => {
         const result = applyTagAlarms(
           config.rawConfig,
           buildTagAlarmDrafts(selectedAlarmTags, {
@@ -249,15 +242,12 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
           'success',
           `已設定 ${result.created + result.updated} 個告警（新增 ${result.created} 個、更新 ${result.updated} 個）。`,
         )
-      } catch (error) {
-        const detail = getErrorMessage(error)
-        onNotify('error', `批次設定告警失敗：${detail}`)
-      }
+      }, (detail) => onNotify('error', `批次設定告警失敗：${detail}`))
     }
 
     function handleQuickSetAlarmTexts() {
       if (!config) return
-      try {
+      runEdit(() => {
         const result = updateExistingTagAlarmTexts(
           config.rawConfig,
           new Map(tags.map((tag) => [tag.id, tag.name])),
@@ -273,10 +263,7 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
           'success',
           `已更新 ${result.updated} 筆告警，新增 ${result.toastMessagesAdded} 個 toastMessage，並同步語音觸發設定。`,
         )
-      } catch (error) {
-        const detail = getErrorMessage(error)
-        onNotify('error', `快速更新告警文字失敗：${detail}`)
-      }
+      }, (detail) => onNotify('error', `快速更新告警文字失敗：${detail}`))
     }
 
     useImperativeHandle(ref, () => ({ submit }))
@@ -302,12 +289,11 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
             message={`${tagsWithoutViewCount} 個尚未在任何 View 使用的 Tag 不列入選項，因為沒有可跳轉的 Tag 頁面。`}
           />
         )}
-        <Input
-          aria-label="搜尋告警 Tag"
-          allowClear
+        <TagSearchInput
+          ariaLabel="搜尋告警 Tag"
           placeholder="搜尋設備、Tag、型別、ID 或群組"
           value={tagAlarmSearch}
-          onChange={(event) => setTagAlarmSearch(event.target.value)}
+          onChange={setTagAlarmSearch}
           style={{ margin: '12px 0' }}
         />
         <div className="floor-manager-toolbar">
@@ -316,14 +302,12 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
           </Text>
         </div>
         <div className="floor-bulk-toolbar">
-          <Checkbox
-            checked={visibleSelection.checked}
-            indeterminate={visibleSelection.indeterminate}
-            disabled={visibleSelection.disabled}
-            onChange={(event) => toggleVisibleAlarmTags(event.target.checked)}
+          <SelectAllCheckbox
+            state={visibleSelection}
+            onChange={toggleVisibleAlarmTags}
           >
             全選可見 Tag
-          </Checkbox>
+          </SelectAllCheckbox>
         </div>
         <div className="floor-tag-list alarm-tag-list" role="group" aria-label="告警 Tag 清單">
           {filteredAlarmTags.length ? alarmTagGroups.map((group) => (

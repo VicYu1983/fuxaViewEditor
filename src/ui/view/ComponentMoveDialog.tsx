@@ -1,5 +1,6 @@
-import { Modal, Select, Typography } from 'antd'
+import { Typography } from 'antd'
 import type { ViewTargetOption } from '../../domain/views/viewTargetOptions'
+import { MoveTargetDialog } from '../shared/MoveTargetDialog'
 
 const { Text } = Typography
 
@@ -21,27 +22,24 @@ export function ComponentMoveDialog({
   onOk,
 }: ComponentMoveDialogProps) {
   return (
-    <Modal
+    <MoveTargetDialog
       open={open}
       title="移動元件至 View"
       okText="移動"
-      cancelText="取消"
-      okButtonProps={{ disabled: !targetId }}
+      okDisabled={!targetId}
       onCancel={onCancel}
       onOk={onOk}
-      destroyOnHidden
-    >
-      <Text type="secondary">
-        選擇要移入此元件的目標 View；元件會從目前 View 移除。
-      </Text>
-      <Select
-        aria-label="移動至 View"
-        style={{ marginTop: 16, width: '100%' }}
-        value={targetId || undefined}
-        placeholder="選擇目標 View"
-        options={targetOptions}
-        onChange={onTargetChange}
-      />
-    </Modal>
+      description={(
+        <Text type="secondary">
+          選擇要移入此元件的目標 View；元件會從目前 View 移除。
+        </Text>
+      )}
+      targetAriaLabel="移動至 View"
+      targetPlaceholder="選擇目標 View"
+      targetOptions={targetOptions}
+      targetId={targetId}
+      onTargetChange={onTargetChange}
+      targetSelectStyle={{ marginTop: 16, width: '100%' }}
+    />
   )
 }

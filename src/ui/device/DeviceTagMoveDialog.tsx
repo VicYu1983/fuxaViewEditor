@@ -1,4 +1,5 @@
-import { Modal, Select, Space, Typography } from 'antd'
+import { Typography } from 'antd'
+import { MoveTargetDialog } from '../shared/MoveTargetDialog'
 
 const { Text } = Typography
 
@@ -29,36 +30,29 @@ export function DeviceTagMoveDialog({
   onCancel,
 }: DeviceTagMoveDialogProps) {
   return (
-    <Modal
+    <MoveTargetDialog
       open={open}
       title="批次移動 Tag"
       okText="移動"
-      cancelText="取消"
+      okDisabled={!targetId}
       onCancel={onCancel}
       onOk={onConfirm}
-      okButtonProps={{ disabled: !targetId }}
-      destroyOnHidden
-    >
-      <Space orientation="vertical" className="device-tag-move-body">
+      description={(
         <Text>
           將 {tagCount} 個 Tag 從「{sourceName}」移動到：
         </Text>
-        {targets.length ? (
-          <Select
-            aria-label="目標設備"
-            className="device-tag-move-target"
-            value={targetId || undefined}
-            onChange={onTargetChange}
-            options={targets.map((device) => ({
-              value: device.id,
-              label: device.name,
-            }))}
-          />
-        ) : (
-          <Text type="secondary">沒有其他可用的 ModbusTCP 設備。</Text>
-        )}
-        <Text type="secondary">Tag ID 會保留；若名稱與現有 Tag 重複，會自動加上 _1、_2。</Text>
-      </Space>
-    </Modal>
+      )}
+      targetAriaLabel="目標設備"
+      targetOptions={targets.map((device) => ({
+        value: device.id,
+        label: device.name,
+      }))}
+      targetEmptyText="沒有其他可用的 ModbusTCP 設備。"
+      targetId={targetId}
+      onTargetChange={onTargetChange}
+      targetSelectClassName="device-tag-move-target"
+      bodyClassName="device-tag-move-body"
+      note="Tag ID 會保留；若名稱與現有 Tag 重複，會自動加上 _1、_2。"
+    />
   )
 }

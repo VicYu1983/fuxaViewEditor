@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Button, Checkbox, Empty, Input, Space, Typography } from 'antd'
+import { Button, Checkbox, Empty, Space, Typography } from 'antd'
 import type { ManagedDeviceTag } from '../../domain/devices/readModbusDevices'
 import { matchesTagQuery } from '../../domain/tags/search'
 import { selectionState, toggleIds } from '../../domain/tags/selection'
@@ -9,6 +9,8 @@ import {
 } from '../../features/devices/manageDeviceTags'
 import { DeviceTagEditDialog } from './DeviceTagEditDialog'
 import { DeviceTagMoveDialog, type DeviceTagMoveTarget } from './DeviceTagMoveDialog'
+import { SelectAllCheckbox } from '../shared/SelectAllCheckbox'
+import { TagSearchInput } from '../shared/TagSearchInput'
 
 const { Text } = Typography
 
@@ -97,23 +99,20 @@ export function DeviceTagManager({
             {filteredTags.length} / {tags.length} 個
           </Text>
         </div>
-        <Input
-          aria-label="搜尋設備 Tag"
-          allowClear
+        <TagSearchInput
+          ariaLabel="搜尋設備 Tag"
           placeholder="搜尋 Tag 名稱、位址、型別或群組"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={setSearch}
           className="device-tag-search"
         />
         <div className="device-tag-bulk-toolbar">
-          <Checkbox
-            checked={visibleSelection.checked}
-            indeterminate={visibleSelection.indeterminate}
-            disabled={visibleSelection.disabled}
-            onChange={(event) => toggleVisibleSelection(event.target.checked)}
+          <SelectAllCheckbox
+            state={visibleSelection}
+            onChange={toggleVisibleSelection}
           >
             全選可見 Tag
-          </Checkbox>
+          </SelectAllCheckbox>
           <Button
             size="small"
             disabled={!selectedTags.length}

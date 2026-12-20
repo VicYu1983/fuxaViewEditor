@@ -1,11 +1,13 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react'
-import { Checkbox, Empty, Input, Select, Space, Switch, Typography } from 'antd'
+import { Checkbox, Empty, Select, Space, Switch, Typography } from 'antd'
 import type { IconLibraryEntry } from '../../domain/icons/iconLibrary'
 import type { ExportViewModel } from '../../domain/config/prepareFuxaConfigExport'
 import { isBooleanTag, isCoilTag, type IndexedTag } from '../../domain/tags/index'
 import { collectUsedTagIds, filterAddableTags } from '../../domain/tags/batchAdd'
 import { selectionState, toggleIds } from '../../domain/tags/selection'
 import { getBatchComponentGraphicChoices } from '../../features/icons/componentGraphics'
+import { SelectAllCheckbox } from '../shared/SelectAllCheckbox'
+import { TagSearchInput } from '../shared/TagSearchInput'
 
 const { Text } = Typography
 
@@ -118,12 +120,11 @@ export const TagAddTab = forwardRef<TagAddTabHandle, TagAddTabProps>(
             每筆 Tag 各建立一個元件，並綁定至所選多狀態圖示組的最高優先狀態。
           </Text>
         )}
-        <Input
-          aria-label="搜尋 Tag"
-          allowClear
+        <TagSearchInput
+          ariaLabel="搜尋 Tag"
           placeholder="搜尋設備、Tag 名稱、型別或 ID"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={setSearch}
           style={{ margin: '16px 0 12px' }}
         />
         <Space style={{ marginBottom: 12 }}>
@@ -135,14 +136,12 @@ export const TagAddTab = forwardRef<TagAddTabHandle, TagAddTabProps>(
           <Text>只顯示還沒有加入任何 View 的 Tag</Text>
         </Space>
         <div className="batch-tag-toolbar">
-          <Checkbox
-            checked={visibleSelection.checked}
-            indeterminate={visibleSelection.indeterminate}
-            disabled={visibleSelection.disabled}
-            onChange={(event) => handleSelectAll(event.target.checked)}
+          <SelectAllCheckbox
+            state={visibleSelection}
+            onChange={handleSelectAll}
           >
             全選目前搜尋結果
-          </Checkbox>
+          </SelectAllCheckbox>
           <Text type="secondary">
             已選 {selection.size} 筆 / {tags.length} 筆
           </Text>
