@@ -4,30 +4,20 @@ import {
   Button,
   Checkbox,
   Divider,
-  Empty,
   Modal,
-  Select,
   Space,
-  Tabs,
-  Tag,
-  Typography,
 } from 'antd'
 import type { IconLibraryEntry, IconPair } from '../../domain/icons/iconLibrary'
 import type { IndexedTag } from '../../domain/tags/index'
 import {
-  BA_DISCONNECT_VIEW_NAME,
   buildBaDisconnectPlans,
 } from '../../domain/views/baDisconnectView'
 import {
   classifyTagsForViews,
   DEFAULT_AUTO_VIEW_MAPPING,
   filterAutoViewTags,
-  UNCLASSIFIED_VIEW_NAME,
 } from '../../domain/views/autoViewMapping'
 import {
-  AUTO_VIEW_ICON_AUTO,
-  AUTO_VIEW_ICON_ENTRY_PREFIX,
-  AUTO_VIEW_ICON_NONE,
   isAutoViewPlanMatched,
   summarizeAutoViewPlans,
   type AutoViewDevicePlan,
@@ -40,12 +30,10 @@ import {
   countNonBaSystemTags,
   filterPreviewGroupsByMatch,
 } from '../../domain/views/autoViewDialog'
-import { getAutoViewIconTypeLabel } from '../../domain/views/autoViewIconMatching'
-import {
-  DEFAULT_AUTO_STATE_MAPPING,
-} from '../../domain/views/autoViewStateMapping'
-
-const { Text } = Typography
+import { DEFAULT_AUTO_STATE_MAPPING } from '../../domain/views/autoViewStateMapping'
+import { AutoViewPlanEditor } from './AutoViewPlanEditor'
+import { AutoViewPreview } from './AutoViewPreview'
+import { AutoViewRules } from './AutoViewRules'
 
 export interface AutoViewApplyOptions {
   includeAutoFilled: boolean
@@ -65,26 +53,6 @@ export interface AutoViewDialogProps {
   baIcon?: IconPair
   onApply: (options: AutoViewApplyOptions) => void
   onCancel: () => void
-}
-
-function tagSummary(tags: readonly IndexedTag[]): string {
-  if (tags.length === 0) return '沒有 Tag，不會建立'
-  const names = tags.slice(0, 6).map((tag) => tag.name)
-  return tags.length > names.length
-    ? `${names.join('、')}…（共 ${tags.length} 筆）`
-    : names.join('、')
-}
-
-function summaryText(plans: readonly AutoViewDevicePlan[]): string {
-  const summary = summarizeAutoViewPlans(plans)
-  const parts = [
-    summary.multiComponentCount > 0 ? `多狀態 ${summary.multiComponentCount}` : '',
-    summary.pairComponentCount > 0 ? `正常／告警 ${summary.pairComponentCount}` : '',
-    summary.singleIconComponentCount > 0 ? `一般圖示 ${summary.singleIconComponentCount}` : '',
-    summary.switchComponentCount > 0 ? `Switch ${summary.switchComponentCount}` : '',
-    summary.rectComponentCount > 0 ? `矩形 ${summary.rectComponentCount}` : '',
-  ].filter(Boolean)
-  return parts.length > 0 ? parts.join('、') : '沒有可建立的元件'
 }
 
 export function AutoViewDialog({
@@ -180,52 +148,6 @@ export function AutoViewDialog({
     setIconOverrides((current) => ({ ...current, [plan.key]: value }))
   }
 
-  function renderPlanGroups(views: typeof matchedViewPlans) {
-    return (
-      <div className="auto-view-plan-list">
-        {views.map((view) => (
-          <div key={view.viewKey}>
-            <Text strong>{view.name}</Text>
-            {view.plans.map((plan) => (
-              <div className="auto-view-plan-row" key={plan.key}>
-                <div className="auto-view-plan-meta">
-                  <Tag color={plan.warnings.length > 0 ? 'orange' : plan.iconId ? 'blue' : 'default'}>
-                    {plan.iconId ? (plan.autoIconName ?? '已選圖示') : '無圖示'}
-                  </Tag>
-                  <Text strong>{plan.base}</Text>
-                  <Text type="secondary">{tagSummary(plan.tags)}</Text>
-                  {plan.warnings.map((warning) => (
-                    <Text type="warning" key={warning}>{warning}</Text>
-                  ))}
-                </div>
-                <Select
-                  aria-label={`${plan.base} 圖示組`}
-                  showSearch
-                  optionFilterProp="label"
-                  value={plan.overrideValue}
-                  options={[
-                    {
-                      value: AUTO_VIEW_ICON_AUTO,
-                      label: plan.autoIconId
-                        ? `自動（${plan.autoIconName ?? plan.autoIconId}）`
-                        : '自動（未配對）',
-                    },
-                    { value: AUTO_VIEW_ICON_NONE, label: '不使用圖示' },
-                    ...iconLibrary.map((icon) => ({
-                      value: `${AUTO_VIEW_ICON_ENTRY_PREFIX}${icon.id}`,
-                      label: `${icon.name}（${getAutoViewIconTypeLabel(icon)}）`,
-                    })),
-                  ]}
-                  onChange={(value) => updateIconOverride(plan, value)}
-                />
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-    )
-  }
-
   return (
     <Modal
       open={open}
@@ -258,183 +180,33 @@ export function AutoViewDialog({
           description="系統會依固定分類表重新建立 View 並加入 Tag 元件，同時依 Tag 名稱自動綁定狀態與圖示。尚未匯出的修改請先確認；套用後仍可使用 Undo 復原。"
         />
 
-        <div>
-          <Text strong>分類對應表</Text>
-          <div>
-            <Text type="secondary">
-              分類表固定寫在工具中，無法在此修改。Tag 名稱包含任一關鍵字即歸入該 View；多組同時符合時，依列表順序取第一組。未符合任何規則的 Tag 會集中到「{UNCLASSIFIED_VIEW_NAME}」。
-            </Text>
-          </div>
-          <Space orientation="vertical" size={4} style={{ width: '100%', marginTop: 8 }}>
-            {DEFAULT_AUTO_VIEW_MAPPING.map((group, index) => (
-              <div key={group.name} style={{ display: 'flex', gap: 12 }}>
-                <Text strong style={{ minWidth: 120 }}>{`${index + 1}. ${group.name}`}</Text>
-                <Text type="secondary">{group.keywords.join('、')}</Text>
-              </div>
-            ))}
-          </Space>
-        </div>
-
-        <div>
-          <Text strong>狀態關鍵字對應表</Text>
-          <div>
-            <Text type="secondary">
-              狀態表固定寫在工具中，無法在此修改。Tag 名稱結尾符合關鍵字時，會去掉關鍵字後依裝置名稱分組；多個狀態 Tag 搭配多狀態圖示組，單一 Tag 搭配正常／告警圖示組。`(NC)` 會自動反轉正常／告警狀態。
-            </Text>
-          </div>
-          <Space orientation="vertical" size={4} style={{ width: '100%', marginTop: 8 }}>
-            {DEFAULT_AUTO_STATE_MAPPING.map((group, index) => (
-              <div key={group.state} style={{ display: 'flex', gap: 12 }}>
-                <Text strong style={{ minWidth: 120 }}>{`${index + 1}. ${group.state}`}</Text>
-                <Text type="secondary">{group.keywords.join('、')}</Text>
-              </div>
-            ))}
-          </Space>
-        </div>
+        <AutoViewRules />
 
         <Divider style={{ margin: 0 }} />
 
-        <div>
-          <Text strong>預覽</Text>
-          <div>
-            <Text type="secondary">
-              可分類 Tag {eligibleTags.length} 筆
-              {baStations.length > 0 ? `；BA 站點 ${baStations.length} 筆（自動附加 ${BA_DISCONNECT_VIEW_NAME}）` : ''}
-              {excludedParts.length > 0 ? `（已排除 ${excludedParts.join('、')}）` : ''}
-              ；將建立 {effectiveViewCount} 個 View。
-              多狀態 {totalSummary.multiComponentCount}、正常／告警 {totalSummary.pairComponentCount}
-              、Switch {totalSummary.switchComponentCount}、矩形 {totalSummary.rectComponentCount}
-              {totalSummary.warningDeviceCount > 0
-                ? `；${totalSummary.warningDeviceCount} 個裝置有配對警告。`
-                : '。'}
-            </Text>
-          </div>
-          {eligibleTags.length === 0 && baStations.length === 0 ? (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description="目前沒有可加入的 Tag；套用後會建立一個空白 MainView。"
-              style={{ margin: '12px 0' }}
-            />
-          ) : (
-            <div className="auto-view-preview">
-              {classification.groups.map((group, index) => {
-                const plans = viewPlans.find((view) => view.viewKey === group.name)?.plans ?? []
-                return (
-                  <div className="auto-view-preview-row" key={`mapped-${index}`}>
-                    <Tag color={group.tags.length > 0 ? 'blue' : 'default'}>
-                      {group.tags.length} 筆
-                    </Tag>
-                    <div className="auto-view-preview-meta">
-                      <Text strong>{group.name || `（未命名分類 ${index + 1}）`}</Text>
-                      <Text type="secondary">{tagSummary(group.tags)}</Text>
-                      {group.tags.length > 0 && (
-                        <Text type="secondary">{summaryText(plans)}</Text>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-              {classification.unclassified.length > 0 && (
-                <div className="auto-view-preview-row">
-                  <Tag color="orange">{classification.unclassified.length} 筆</Tag>
-                  <div className="auto-view-preview-meta">
-                    <Text strong>{UNCLASSIFIED_VIEW_NAME}</Text>
-                    <Text type="secondary">{tagSummary(classification.unclassified)}</Text>
-                    <Text type="secondary">
-                      {summaryText(
-                        viewPlans.find((view) => view.viewKey === '__unclassified__')?.plans ?? [],
-                      )}
-                    </Text>
-                  </div>
-                </div>
-              )}
-              {baStations.length > 0 && (
-                <div className="auto-view-preview-row">
-                  <Tag color={baIcon ? 'green' : 'orange'}>{baStations.length} 筆</Tag>
-                  <div className="auto-view-preview-meta">
-                    <Text strong>{BA_DISCONNECT_VIEW_NAME}</Text>
-                    <Text type="secondary">{tagSummary(baStations)}</Text>
-                    <Text type={baIcon ? 'secondary' : 'warning'}>
-                      {baIcon
-                        ? `固定使用「${baIcon.name}」，true 顯示告警；${summaryText(baPlans)}`
-                        : '圖示庫找不到「路由器」，不會建立此 View，站點 Tag 也不會列入其他分類'}
-                    </Text>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-          {classification.ambiguous.length > 0 && (
-            <Alert
-              type="info"
-              showIcon
-              title={`${classification.ambiguous.length} 個 Tag 同時符合多組`}
-              description={`已依列表順序歸入第一組，例如：${classification.ambiguous
-                .slice(0, 3)
-                .map((item) => `${item.tag.name} → ${item.groupNames[0]}`)
-                .join('、')}`}
-            />
-          )}
-        </div>
+        <AutoViewPreview
+          eligibleTagCount={eligibleTags.length}
+          baStations={baStations}
+          baIcon={baIcon}
+          excludedParts={excludedParts}
+          effectiveViewCount={effectiveViewCount}
+          totalSummary={totalSummary}
+          classification={classification}
+          viewPlans={viewPlans}
+          baPlans={baPlans}
+        />
 
-        <div>
-          <Text strong>圖示與狀態配對</Text>
-          <div>
-            <Text type="secondary">
-              依 Tag 名稱自動配對圖示組；名稱越長優先，並套用異體字、水位與通用泵浦後備規則。可在下方逐一改選。
-            </Text>
-          </div>
-          {iconLibraryLoading && (
-            <Alert
-              type="info"
-              showIcon
-              title="正在載入預設圖示庫"
-              description="載入完成後會自動更新配對結果。"
-            />
-          )}
-          {iconLibraryError && (
-            <Alert
-              type="warning"
-              showIcon
-              title="預設圖示庫載入失敗"
-              description={iconLibraryError}
-            />
-          )}
-          <details className="auto-view-plan-details">
-            <summary>
-              {`檢視／調整 ${editablePlans.length} 個裝置（已配對 ${editableSummary.matchedDeviceCount}，警告 ${editableSummary.warningDeviceCount}）`}
-            </summary>
-            <Tabs
-              size="small"
-              items={[
-                {
-                  key: 'matched',
-                  label: `已配對 ${matchedPlanCount}`,
-                  children: matchedPlanCount > 0
-                    ? renderPlanGroups(matchedViewPlans)
-                    : (
-                      <Empty
-                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description="沒有已配對圖示的裝置。"
-                      />
-                    ),
-                },
-                {
-                  key: 'unmatched',
-                  label: `找不到對應 ${editablePlans.length - matchedPlanCount}`,
-                  children: editablePlans.length > matchedPlanCount
-                    ? renderPlanGroups(unmatchedViewPlans)
-                    : (
-                      <Empty
-                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description="所有裝置都已配對圖示。"
-                      />
-                    ),
-                },
-              ]}
-            />
-          </details>
-        </div>
+        <AutoViewPlanEditor
+          iconLibrary={iconLibrary}
+          iconLibraryLoading={iconLibraryLoading}
+          iconLibraryError={iconLibraryError}
+          editablePlans={editablePlans}
+          editableSummary={editableSummary}
+          matchedPlanCount={matchedPlanCount}
+          matchedViewPlans={matchedViewPlans}
+          unmatchedViewPlans={unmatchedViewPlans}
+          onIconOverrideChange={updateIconOverride}
+        />
 
         <Space size="large">
           <Checkbox

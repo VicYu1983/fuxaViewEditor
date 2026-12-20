@@ -1,10 +1,10 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react'
-import { Alert, Button, Checkbox, Empty, Input, InputNumber, Select, Space, Tag, Typography } from 'antd'
+import { Alert, Button, Input, Select, Space, Typography } from 'antd'
 import type { FuxaViewSummary, ParsedFuxaConfig } from '../../domain/config/types'
 import type { ExportViewModel } from '../../domain/config/prepareFuxaConfigExport'
 import { parseUpdatedConfig } from '../../app/lib/parseUpdatedConfig'
 import { buildTagViewOptions } from '../../domain/tags/tagViews'
-import { isBooleanTag, type IndexedTag } from '../../domain/tags/index'
+import type { IndexedTag } from '../../domain/tags/index'
 import { groupByFloor } from '../../domain/tags/floor'
 import { matchesTagQuery } from '../../domain/tags/search'
 import { selectionState, toggleIds } from '../../domain/tags/selection'
@@ -36,30 +36,16 @@ import {
   getVoiceRepeatSettings,
   normalizeVoiceRepeat,
   saveVoiceRepeatSettings,
-  VOICE_REPEAT_MAX,
-  VOICE_REPEAT_MIN,
 } from '../../domain/config/voiceRepeat'
 import { SelectAllCheckbox } from '../shared/SelectAllCheckbox'
 import { TagSearchInput } from '../shared/TagSearchInput'
 import { runEdit } from '../shared/runEdit'
+import { TagAlarmTagList } from './TagAlarmTagList'
+import { TagAlarmTargetSettings } from './TagAlarmTargetSettings'
+import { TagAlarmVoiceSettings } from './TagAlarmVoiceSettings'
+import { DEFAULT_ALARM_TEXT, TAG_ALARM_LEVEL_OPTIONS } from './tagAlarmOptions'
 
 const { Text } = Typography
-
-const DEFAULT_ALARM_TEXT = '設備異常告警'
-
-const TAG_ALARM_LEVEL_OPTIONS: { value: TagAlarmLevel; label: string }[] = [
-  { value: 'highhigh', label: '高高 (High-High)' },
-  { value: 'high', label: '高 (High)' },
-  { value: 'low', label: '低 (Low)' },
-  { value: 'info', label: '資訊 (Info)' },
-]
-
-const TAG_ALARM_LEVEL_LABELS: Record<TagAlarmLevel, string> = {
-  highhigh: '高高',
-  high: '高',
-  low: '低',
-  info: '資訊',
-}
 
 export type TagAlarmNoticeType = 'success' | 'info' | 'warning' | 'error'
 
@@ -163,6 +149,16 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
           }
           return next
         })
+      }
+    }
+
+    function toggleAlarmTag(tagId: string, checked: boolean) {
+      setTagAlarmTagIds((current) => [...toggleIds(new Set(current), [tagId], checked)])
+      if (checked) {
+        setTagAlarmTargetViewIds((current) => ({
+          ...current,
+          [tagId]: autoAlarmTargetViewId(tagViewOptions.get(tagId)),
+        }))
       }
     }
 
@@ -309,101 +305,18 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
             全選可見 Tag
           </SelectAllCheckbox>
         </div>
-        <div className="floor-tag-list alarm-tag-list" role="group" aria-label="告警 Tag 清單">
-          {filteredAlarmTags.length ? alarmTagGroups.map((group) => (
-            <section className="floor-tag-group" key={group.floor || 'all'}>
-              {group.title && (
-                <div className="floor-tag-group-title">
-                  {group.title} · {group.items.length} 個 Tag
-                </div>
-              )}
-              {group.items.map((tag) => (
-                <div className="alarm-tag-row" key={tag.id}>
-                  <Checkbox
-                    aria-label={`選取 ${tag.deviceName}／${tag.name}`}
-                    checked={tagAlarmTagIds.includes(tag.id)}
-                    onChange={(event) => {
-                      setTagAlarmTagIds((current) => [...toggleIds(
-                        new Set(current),
-                        [tag.id],
-                        event.target.checked,
-                      )])
-                      if (event.target.checked) {
-                        setTagAlarmTargetViewIds((current) => ({
-                          ...current,
-                          [tag.id]: autoAlarmTargetViewId(tagViewOptions.get(tag.id)),
-                        }))
-                      }
-                    }}
-                  />
-                  <span className="floor-tag-name" title={tag.name}>{tag.name}</span>
-                  <Text className="floor-tag-device" type="secondary" title={tag.deviceName}>
-                    {tag.deviceName}
-                  </Text>
-                  <Text
-                    className="floor-tag-address"
-                    type="secondary"
-                    title={`Address: ${String(tag.record.address ?? '未設定')}`}
-                  >
-                    Address: {String(tag.record.address ?? '未設定')}
-                  </Text>
-                  <div className="alarm-tag-controls">
-                    {(alarmSettingsByTag.has(tag.id) || closedAlarmTagIds.has(tag.id)) && (
-                      <Checkbox
-                        aria-label={`${tag.name} 關閉告警`}
-                        title="關閉後保留告警設定，取消勾選即可重新開啟"
-                        checked={closedAlarmTagIds.has(tag.id)}
-                        onChange={(event) => handleToggleAlarmTagClosed(tag.id, event.target.checked)}
-                      >
-                        關閉
-                      </Checkbox>
-                    )}
-                    {isBooleanTag(tag) && (
-                      <Checkbox
-                        aria-label={`${tag.name} 反轉狀態`}
-                        title="啟用中的告警條件由 Tag 值 1 改為 0"
-                        checked={alarmInversionByTag.get(tag.id)
-                          ?? tagAlarmInversionDrafts[tag.id]
-                          ?? false}
-                        onChange={(event) => handleToggleAlarmTagInversion(
-                          tag.id,
-                          event.target.checked,
-                        )}
-                      >
-                        反轉狀態
-                      </Checkbox>
-                    )}
-                  </div>
-                  <div className="alarm-tag-settings" aria-label={`${tag.name} 已設定告警`}>
-                    {alarmSettingsByTag.get(tag.id)?.length ? (
-                      alarmSettingsByTag.get(tag.id)?.map(({ level, text }, index) => (
-                        <div className="alarm-tag-setting" key={`${level}-${index}`}>
-                          <Tag>{TAG_ALARM_LEVEL_LABELS[level]}</Tag>
-                          <Text
-                            type="secondary"
-                            ellipsis={{ tooltip: text || '未設定告警文字' }}
-                          >
-                            {text || '未設定告警文字'}
-                          </Text>
-                          <Text type="secondary">語音 {tagAlarmVoiceRepeats[level]} 次</Text>
-                        </div>
-                      ))
-                    ) : closedAlarmTagIds.has(tag.id) ? (
-                      <Text type="secondary">已關閉</Text>
-                    ) : (
-                      <Text type="secondary">未設定告警</Text>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </section>
-          )) : (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description="沒有符合條件且已加入 View 的 Tag。"
-            />
-          )}
-        </div>
+        <TagAlarmTagList
+          groups={alarmTagGroups}
+          selectedTagIds={tagAlarmTagIds}
+          alarmSettingsByTag={alarmSettingsByTag}
+          closedAlarmTagIds={closedAlarmTagIds}
+          alarmInversionByTag={alarmInversionByTag}
+          inversionDrafts={tagAlarmInversionDrafts}
+          voiceRepeats={tagAlarmVoiceRepeats}
+          onToggleTag={toggleAlarmTag}
+          onToggleClosed={handleToggleAlarmTagClosed}
+          onToggleInversion={handleToggleAlarmTagInversion}
+        />
         <label>
           告警文字（套用至所有選取 Tag）
           <Input
@@ -422,74 +335,19 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
             onChange={setTagAlarmLevel}
           />
         </label>
-        <section className="device-tag-manager" aria-label="語音播放次數設定">
-          <div className="device-tag-manager-heading">
-            <Text strong>語音播放次數</Text>
-            <Text type="secondary">
-              每個告警等級可設定 {VOICE_REPEAT_MIN}–{VOICE_REPEAT_MAX} 次，執行時由 voiceRepeat Tag 控制
-            </Text>
-          </div>
-          <Space orientation="vertical" style={{ width: '100%' }}>
-            {TAG_ALARM_LEVEL_OPTIONS.map(({ value, label }) => (
-              <div className="device-tag-row" key={value}>
-                <Text strong>{label}</Text>
-                <InputNumber
-                  aria-label={`${label} 語音播放次數`}
-                  min={VOICE_REPEAT_MIN}
-                  max={VOICE_REPEAT_MAX}
-                  precision={0}
-                  value={tagAlarmVoiceRepeats[value]}
-                  onChange={(next) => handleVoiceRepeatChange(value, next)}
-                  style={{ width: 120 }}
-                />
-              </div>
-            ))}
-          </Space>
-        </section>
-        {selectedAlarmTags.length > 0 && (
-          <section className="device-tag-manager" aria-label="告警跳轉頁面設定">
-            <div className="device-tag-manager-heading">
-              <Text strong>告警動作目標頁面</Text>
-              <Text type="secondary">每個 Tag 可指定不同頁面</Text>
-            </div>
-            <Space orientation="vertical" style={{ width: '100%' }}>
-              {selectedAlarmTags.map((tag) => {
-                const options = tagViewOptions.get(tag.id) ?? []
-                return (
-                  <div className="device-tag-row" key={tag.id}>
-                    <Text strong ellipsis title={`${tag.deviceName} / ${tag.name}`}>
-                      {tag.deviceName} / {tag.name}
-                    </Text>
-                    <Select
-                      aria-label={`${tag.name} 告警目標 View`}
-                      placeholder={options.length
-                        ? '選擇告警時要前往的 View'
-                        : '此 Tag 尚未加入任何 View'}
-                      disabled={options.length === 0}
-                      value={tagAlarmTargetViewIds[tag.id] || undefined}
-                      options={options.map((view) => ({
-                        value: view.id,
-                        label: view.name,
-                      }))}
-                      onChange={(viewId: string) => setTagAlarmTargetViewIds((current) => ({
-                        ...current,
-                        [tag.id]: viewId,
-                      }))}
-                      style={{ minWidth: 240 }}
-                    />
-                  </div>
-                )
-              })}
-            </Space>
-          </section>
-        )}
-        {selectedAlarmTags.some((tag) => (tagViewOptions.get(tag.id) ?? []).length > 1) && (
-          <Alert
-            type="info"
-            showIcon
-            message="部分 Tag 出現在多個 View，請指定告警觸發時要前往的頁面。"
-          />
-        )}
+        <TagAlarmVoiceSettings
+          values={tagAlarmVoiceRepeats}
+          onChange={handleVoiceRepeatChange}
+        />
+        <TagAlarmTargetSettings
+          selectedTags={selectedAlarmTags}
+          tagViewOptions={tagViewOptions}
+          targetViewIds={tagAlarmTargetViewIds}
+          onChange={(tagId, viewId) => setTagAlarmTargetViewIds((current) => ({
+            ...current,
+            [tagId]: viewId,
+          }))}
+        />
       </Space>
     )
   },
