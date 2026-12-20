@@ -45,11 +45,11 @@ FUXA 配置編輯工具，使用 React、TypeScript、Ant Design 與 Vite。View
 
 ## 使用方式
 
-需要 Node.js 與 Yarn。從此目錄安裝依賴並啟動獨立開發伺服器：
+需要 Node.js（內含 npm）。從此目錄安裝依賴並啟動獨立開發伺服器：
 
 ```powershell
-yarn install
-yarn dev
+npm install
+npm run dev
 ```
 
 Vite 會顯示本機網址；在瀏覽器開啟後，使用「開啟 JSON」選擇配置，或按「清空專案」從空白範本開始。編輯及匯出都在瀏覽器本機完成，配置不會上傳。匯出會下載新 JSON，不會覆寫來源檔。
@@ -61,17 +61,17 @@ Vite 會顯示本機網址；在瀏覽器開啟後，使用「開啟 JSON」選�
 在此目錄執行正式建置：
 
 ```powershell
-yarn build
+npm run build
 ```
 
-建置檔會輸出到相鄰的 `FUXA/server/view-editor/` 目錄，由 FUXA server 同源提供。重啟 FUXA 後，在編輯器設定中的「視圖編輯工具」入口開啟，即會在目前視窗切換至 View Editor 路由並於 iframe 中載入工具；每次修改 React 工具後，重新執行 `yarn build` 以更新頁面。此輸出目錄是產生檔且已加入 FUXA 的 Git 忽略清單，因此在乾淨環境或部署時需先建置。
+建置檔會輸出到相鄰的 `FUXA/server/view-editor/` 目錄，由 FUXA server 同源提供。重啟 FUXA 後，在編輯器設定中的「視圖編輯工具」入口開啟，即會在目前視窗切換至 View Editor 路由並於 iframe 中載入工具；每次修改 React 工具後，重新執行 `npm run build` 以更新頁面。此輸出目錄是產生檔且已加入 FUXA 的 Git 忽略清單，因此在乾淨環境或部署時需先建置。
 
 由 FUXA 開啟時，工具會自動載入當前專案；編輯完成後按「同步至 FUXA」會儲存整份專案並透過 Angular 路由返回編輯器，不會另開視窗或重新載入整個 FUXA 頁面。若 FUXA 專案在工具開啟期間已有變更，為避免覆蓋資料，該次同步會被拒絕；請關閉工具並從 FUXA 重新開啟。獨立開啟工具時仍可使用 JSON 匯入與下載匯出。
 
 如需本機預覽建置結果，可在此目錄執行：
 
 ```powershell
-yarn preview
+npm run preview
 ```
 
 Vite 使用相對資產路徑，適用於 FUXA 的子路徑部署；目前尚未驗證直接以 `file://` 開啟或單檔 HTML 部署。
@@ -121,18 +121,18 @@ Vite 使用相對資產路徑，適用於 FUXA 的子路徑部署；目前尚未
 
 ## 開發
 
-使用 Yarn（專案已提交 `yarn.lock`）。上述開發指令需在 `fuxaViewEditor/` 目錄執行。
+使用 npm（Node.js 內建）。上述開發指令需在 `fuxaViewEditor/` 目錄執行；若環境已安裝 Yarn，也可將下方指令中的 `npm run` 換成 `yarn`。
 
 ## 驗證與建置
 
 ```powershell
-yarn lint
-yarn test
-yarn typecheck
-yarn check:readme
-yarn build
+npm run lint
+npm run test
+npm run typecheck
+npm run check:readme
+npm run build
 ```
 
-`yarn check:readme` 會檢查上方「功能流程索引」列出的路徑仍存在於 `src/`。
+`npm run check:readme` 會檢查上方「功能流程索引」列出的路徑仍存在於 `src/`。
 
 Vite 使用相對資產路徑；建置目前會顯示 JavaScript chunk 大於 500 kB 的提醒，不影響建置成功。
