@@ -7,6 +7,7 @@ import {
   prepareFuxaConfigExport,
 } from '../../src/domain/config/prepareFuxaConfigExport'
 import { createFuxaConfigExportDependencies } from '../../src/domain/config/fuxaConfigExportDependencies'
+import { validateGeneratedViews } from '../../src/domain/svg/validateGeneratedView'
 import { TRANSPARENT_VIEW_BACKGROUND_COLOR } from '../../src/domain/views/viewBackground'
 import type {
   ExportViewModel,
@@ -440,6 +441,26 @@ describe('prepareFuxaConfigExport', () => {
         throw new Error('validation failed')
       },
     })).toThrow('validation failed')
+  })
+
+  it('INV-11: aborts export without output and reports the View and validation reason', () => {
+    class Parser {
+      parseFromString(): XMLDocument {
+        throw new Error('Parser should not be used when items are invalid.')
+      }
+    }
+    const validate = vi.fn(() => {
+      validateGeneratedViews(
+        [{ id: 'view-1', name: 'Main', svgcontent: '<svg/>', items: [] }],
+        new Set(['view-1']),
+        [model()],
+        { Parser, tags: {} },
+      )
+    })
+
+    expect(() => prepareFuxaConfigExport(input({ dirty: true }), { validate }))
+      .toThrow('View「Main」的 items 結構無效。')
+    expect(validate).toHaveBeenCalledOnce()
   })
 
   it('rejects modified View export when no SVG apply function is provided', () => {

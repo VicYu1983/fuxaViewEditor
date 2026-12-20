@@ -45,7 +45,7 @@ FUXA 對 SVG 的改寫行為工具無法控制，也沒有契約保證，所以�
 
 ### 3.1 `extra.fuxaSetting` 內目前的資料
 
-所有資料都位於 `config.extra.fuxaSetting`。各模組各自宣告 `TOOL_SETTINGS_KEY = 'fuxaSetting'`，各自實作讀寫與錯誤訊息（共 9 個模組）。
+所有資料都位於 `config.extra.fuxaSetting`。各模組各自宣告 `TOOL_SETTINGS_KEY = 'fuxaSetting'`，各自實作讀寫與錯誤訊息（共 11 個模組）。
 
 | 鍵 | 結構 | 讀寫位置 | 用途 |
 |---|---|---|---|
@@ -62,6 +62,8 @@ FUXA 對 SVG 的改寫行為工具無法控制，也沒有契約保證，所以�
 | `siteNameLabel` | `{ name, color, fontSize, bold, italic, underline }` | `views/siteNameLabel.ts` | 專案名稱標籤 |
 | `voiceRepeat` | `{ highhigh, high, low, info }` | `config/voiceRepeat.ts` | 語音播放次數 |
 | `icons` | 圖示庫 | `icons/iconLibrary.ts` | 圖示庫。一鍵配置的預設圖示庫不在 `extra` 內，而是靜態資源 `public/default-icon-library.json`，開啟一鍵配置時才載入（避免打進 JS bundle），套用時與專案既有圖示合併 |
+| `baDisconnect` | `{ deviceId, stations: [{ name, address, tagId }] }` | `baDisconnect/settings.ts`（`BA_DISCONNECT_SETTINGS_KEY`） | BA 斷線設定的裝置與站點清單 |
+| `floorPlans` | `{ [floorKey]: { mimeType: 'image/png', dataUrl, width, height } }` | `floorPlans/floorPlanLibrary.ts` | 以建築樓層名稱（`系統/樓層`）為 key 的平面圖底圖庫 |
 
 `demo2.json` 的 `extra.fuxaSetting`（約 L636–L710）可作為實例。注意其中 `floorGroupArtifacts` 對平面圖 View 為空物件 `{}`。
 

@@ -1,0 +1,335 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`fixture golden summaries > 受管樓層元件摘要：floor-demo.json 1`] = `
+[
+  {
+    "floorButtons": {
+      "buttonElementCount": 0,
+      "buttonElementIds": [],
+      "buttons": [],
+      "viewName": "MainView",
+    },
+    "id": "v_01313641395-13849",
+    "managedItems": [],
+    "name": "MainView",
+  },
+  {
+    "floorButtons": {
+      "buttonElementCount": 2,
+      "buttonElementIds": [
+        "B-HXB_0cfb1ee5-005f32e9",
+        "B-HXB_3403862d-a8e71ab1",
+      ],
+      "buttons": [
+        {
+          "hasGroup": true,
+          "itemId": "HXB_0cfb1ee5-005f32e9",
+          "target": "v_61312041081-10064",
+          "text": "2F",
+        },
+        {
+          "hasGroup": true,
+          "itemId": "HXB_3403862d-a8e71ab1",
+          "target": "v_28b5410a9-1335a",
+          "text": "3F",
+        },
+      ],
+      "viewName": "排風系統/2F",
+    },
+    "id": "v_61312041081-10064",
+    "managedItems": [
+      {
+        "id": "HXB_0cfb1ee5-005f32e9",
+        "name": "fuxa_building_floor_button",
+        "text": "2F",
+        "type": "svg-ext-html_button",
+      },
+      {
+        "id": "HXB_3403862d-a8e71ab1",
+        "name": "fuxa_building_floor_button",
+        "text": "3F",
+        "type": "svg-ext-html_button",
+      },
+    ],
+    "name": "排風系統/2F",
+  },
+  {
+    "floorButtons": {
+      "buttonElementCount": 2,
+      "buttonElementIds": [
+        "B-HXB_5c0bee75-506f0279",
+        "B-HXB_841356bd-f8f7ea41",
+      ],
+      "buttons": [
+        {
+          "hasGroup": true,
+          "itemId": "HXB_5c0bee75-506f0279",
+          "target": "v_61312041081-10064",
+          "text": "2F",
+        },
+        {
+          "hasGroup": true,
+          "itemId": "HXB_841356bd-f8f7ea41",
+          "target": "v_28b5410a9-1335a",
+          "text": "3F",
+        },
+      ],
+      "viewName": "排風系統/3F",
+    },
+    "id": "v_28b5410a9-1335a",
+    "managedItems": [
+      {
+        "id": "HXB_5c0bee75-506f0279",
+        "name": "fuxa_building_floor_button",
+        "text": "2F",
+        "type": "svg-ext-html_button",
+      },
+      {
+        "id": "HXB_841356bd-f8f7ea41",
+        "name": "fuxa_building_floor_button",
+        "text": "3F",
+        "type": "svg-ext-html_button",
+      },
+    ],
+    "name": "排風系統/3F",
+  },
+]
+`;
+
+exports[`fixture golden summaries > 受管樓層元件摘要：floor-demo2.json 1`] = `
+[
+  {
+    "floorButtons": {
+      "buttonElementCount": 0,
+      "buttonElementIds": [],
+      "buttons": [],
+      "viewName": "MainView",
+    },
+    "id": "v_11060410b1-811212",
+    "managedItems": [],
+    "name": "MainView",
+  },
+  {
+    "floorButtons": {
+      "buttonElementCount": 2,
+      "buttonElementIds": [
+        "B-HXB_114ada49-8da5420d",
+        "B-HXB_56e4cabc-a1467f0d",
+      ],
+      "buttons": [
+        {
+          "hasGroup": true,
+          "itemId": "HXB_114ada49-8da5420d",
+          "target": "v_e1747cfd-3c64ddbd",
+          "text": "2F",
+        },
+        {
+          "hasGroup": true,
+          "itemId": "HXB_56e4cabc-a1467f0d",
+          "target": "v_18f0b8d6-c9165808",
+          "text": "3F",
+        },
+      ],
+      "viewName": "排風/2F",
+    },
+    "id": "v_e1747cfd-3c64ddbd",
+    "managedItems": [
+      {
+        "id": "HXB_114ada49-8da5420d",
+        "name": "fuxa_building_floor_button",
+        "text": "2F",
+        "type": "svg-ext-html_button",
+      },
+      {
+        "id": "HXB_56e4cabc-a1467f0d",
+        "name": "fuxa_building_floor_button",
+        "text": "3F",
+        "type": "svg-ext-html_button",
+      },
+    ],
+    "name": "排風/2F",
+  },
+  {
+    "floorButtons": {
+      "buttonElementCount": 2,
+      "buttonElementIds": [
+        "B-HXB_883c7d5f-d13d856b",
+        "B-HXB_7a1e2545-78a2a02b",
+      ],
+      "buttons": [
+        {
+          "hasGroup": true,
+          "itemId": "HXB_883c7d5f-d13d856b",
+          "target": "v_e1747cfd-3c64ddbd",
+          "text": "2F",
+        },
+        {
+          "hasGroup": true,
+          "itemId": "HXB_7a1e2545-78a2a02b",
+          "target": "v_18f0b8d6-c9165808",
+          "text": "3F",
+        },
+      ],
+      "viewName": "排風/3F",
+    },
+    "id": "v_18f0b8d6-c9165808",
+    "managedItems": [
+      {
+        "id": "HXB_7a1e2545-78a2a02b",
+        "name": "fuxa_building_floor_button",
+        "text": "3F",
+        "type": "svg-ext-html_button",
+      },
+      {
+        "id": "HXB_883c7d5f-d13d856b",
+        "name": "fuxa_building_floor_button",
+        "text": "2F",
+        "type": "svg-ext-html_button",
+      },
+    ],
+    "name": "排風/3F",
+  },
+]
+`;
+
+exports[`fixture golden summaries > 受管樓層元件摘要：fuxa-empty-project.json 1`] = `
+[
+  {
+    "floorButtons": {
+      "buttonElementCount": 0,
+      "buttonElementIds": [],
+      "buttons": [],
+      "viewName": "MainView",
+    },
+    "id": "v_6613124991-7b98",
+    "managedItems": [],
+    "name": "MainView",
+  },
+]
+`;
+
+exports[`fixture golden summaries > 受管樓層元件摘要：real-components.json 1`] = `
+[
+  {
+    "floorButtons": {
+      "buttonElementCount": 0,
+      "buttonElementIds": [],
+      "buttons": [],
+      "viewName": "MainView",
+    },
+    "id": "v_50104ab7-104a6",
+    "managedItems": [],
+    "name": "MainView",
+  },
+  {
+    "floorButtons": {
+      "buttonElementCount": 0,
+      "buttonElementIds": [],
+      "buttons": [],
+      "viewName": "污水與廢水設備",
+    },
+    "id": "v_45bccbb9-50401f83",
+    "managedItems": [],
+    "name": "污水與廢水設備",
+  },
+]
+`;
+
+exports[`fixture golden summaries > 受管樓層元件摘要：旭峰建設.json 1`] = `
+[
+  {
+    "floorButtons": {
+      "buttonElementCount": 3,
+      "buttonElementIds": [
+        "B-HXB_8a0522d7-6ea54823",
+        "B-HXB_7f22c4cc-31504aec",
+        "B-HXB_adb49b4b-d06a4991",
+      ],
+      "buttons": [],
+      "viewName": "MainView",
+    },
+    "id": "v_210564b8a-992b",
+    "managedItems": [],
+    "name": "MainView",
+  },
+  {
+    "floorButtons": {
+      "buttonElementCount": 0,
+      "buttonElementIds": [],
+      "buttons": [],
+      "viewName": "R1樓-03",
+    },
+    "id": "v_9255d3ce-9edeadaf",
+    "managedItems": [],
+    "name": "R1樓-03",
+  },
+  {
+    "floorButtons": {
+      "buttonElementCount": 0,
+      "buttonElementIds": [],
+      "buttons": [],
+      "viewName": "衛生給排水系統_B2F",
+    },
+    "id": "v_4812142a7-39121",
+    "managedItems": [],
+    "name": "衛生給排水系統_B2F",
+  },
+  {
+    "floorButtons": {
+      "buttonElementCount": 0,
+      "buttonElementIds": [],
+      "buttons": [],
+      "viewName": "衛生給排水系統_B3F",
+    },
+    "id": "v_73131246a12-abbb",
+    "managedItems": [],
+    "name": "衛生給排水系統_B3F",
+  },
+  {
+    "floorButtons": {
+      "buttonElementCount": 0,
+      "buttonElementIds": [],
+      "buttons": [],
+      "viewName": "通氣換風系統",
+    },
+    "id": "v_60130412a4-71013",
+    "managedItems": [],
+    "name": "通氣換風系統",
+  },
+  {
+    "floorButtons": {
+      "buttonElementCount": 1,
+      "buttonElementIds": [
+        "B-HXB_6c0336b0-d16c4760",
+      ],
+      "buttons": [],
+      "viewName": "電力設備及發電機_B1F",
+    },
+    "id": "v_10103b4ba7-92133",
+    "managedItems": [],
+    "name": "電力設備及發電機_B1F",
+  },
+  {
+    "floorButtons": {
+      "buttonElementCount": 0,
+      "buttonElementIds": [],
+      "buttons": [],
+      "viewName": "電力設備及發電機_B2F",
+    },
+    "id": "v_9001349a4-13133",
+    "managedItems": [],
+    "name": "電力設備及發電機_B2F",
+  },
+  {
+    "floorButtons": {
+      "buttonElementCount": 0,
+      "buttonElementIds": [],
+      "buttons": [],
+      "viewName": "電力設備及發電機_B3F",
+    },
+    "id": "v_1280149a10-30112",
+    "managedItems": [],
+    "name": "電力設備及發電機_B3F",
+  },
+]
+`;

@@ -332,6 +332,14 @@ describe('validateGeneratedView', () => {
     )).not.toThrow()
   })
 
+  it('INV-11: reports the failing View and reason when generated content is invalid', () => {
+    const view = { ...makeView([]), name: '主畫面' }
+    expect(() => validateGeneratedView(view, makeModel(), {
+      Parser: parserFor(validDocument()),
+      tags: new Map(),
+    })).toThrow('View「主畫面」的 items 結構無效。')
+  })
+
   it('INV-8: rejects a floor-plan View that still keeps group titles or frames', () => {
     const model = { ...makeModel([managedComponent()]), floorPlan: true }
     expect(() => validateGeneratedView(

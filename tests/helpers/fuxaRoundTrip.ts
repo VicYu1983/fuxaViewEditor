@@ -5,6 +5,7 @@ import { createFuxaConfigExportDependencies } from '../../src/domain/config/fuxa
 import { buildViewEditorModels } from '../../src/domain/views/buildViewEditorModels'
 import { buildTagIndex } from '../../src/domain/tags/index'
 import { BUILDING_FLOOR_BUTTON_NAME } from '../../src/domain/buildingFloors/buildingFloorButtons'
+import type { RandomValuesProvider } from '../../src/domain/ids'
 
 // 測試環境需為 jsdom（DOMParser、XMLSerializer 由全域提供）。
 
@@ -13,6 +14,10 @@ export interface ExportTextOptions {
   modifyAll?: boolean
   /** 視為只有這些 View 被使用者修改過。 */
   modifyViewIds?: readonly string[]
+  /** 可注入的隨機來源，供 golden 比對固定新產生的 id。 */
+  crypto?: RandomValuesProvider
+  /** 可注入的時間來源，供 golden 比對固定時間戳。 */
+  now?: () => number
 }
 
 /**
@@ -27,7 +32,8 @@ export function exportText(text: string, options: ExportTextOptions = {}): strin
   const dependencies = createFuxaConfigExportDependencies(parsed.rawConfig, {
     Parser: DOMParser,
     serialize: (doc) => new XMLSerializer().serializeToString(doc),
-    crypto: globalThis.crypto,
+    crypto: options.crypto ?? globalThis.crypto,
+    now: options.now,
   })
   return prepareFuxaConfigExport({
     config: parsed.rawConfig,
@@ -39,7 +45,11 @@ export function exportText(text: string, options: ExportTextOptions = {}): strin
       ? new Set(models.keys())
       : new Set(options.modifyViewIds ?? []),
     tags: buildTagIndex(parsed.rawConfig),
-  }, dependencies).text
+  }, {
+    ...dependencies,
+    ...(options.crypto ? { randomValues: options.crypto } : {}),
+    ...(options.now ? { now: options.now } : {}),
+  }).text
 }
 
 /** 以與匯出相同的方式載入編輯模型（jsdom 無法量測既有元件，會被略過）。 */

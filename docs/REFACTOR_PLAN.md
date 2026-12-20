@@ -299,3 +299,33 @@ commit({
 2. 需要對 UI 做自動化測試時，提出 E。
 3. 執行 F，確認現況正常後，才考慮 A 或 B。
 4. I 與 G 不急，隨時可以關閉或延後。
+
+## 13. 後續重構進度（2026-12-20）
+
+本節記錄 2026-11-04 盤點後的實際進展；第 11、12 節保留當時的歷史狀態，不覆寫。
+
+### 已完成
+- **P3-6 互動細節**（commit `e217c03`）：修正低風險互動問題與 antd 棄用屬性（18 檔）。
+- **測試基礎設施**（commit `c510a8d`）：
+  - 新增 `tests/setup.ts`（jsdom 共用的 `ResizeObserver`／`matchMedia` 樁與 `cleanup`），由 `vite.config.ts` 的 `setupFiles` 載入。
+  - 新增 `tests/helpers/fixtures.ts`（集中 fixture 路徑與讀取，使用 `path.resolve` 避開 Vitest 改寫 `new URL(..., import.meta.url)` 的限制）。
+  - 新增 `tests/helpers/fakeParser.ts`（共用 `FakeSvgParser`）。
+  - 移除 19 個 UI 測試檔內重複的環境樁與 `cleanup`；`tests/helpers/fuxaRoundTrip.ts` 的 `readFixture` 改為重新匯出。
+- **新增單元與元件測試**（commit `541ae21`）：補上未直接測試模組的測試（17 檔），涵蓋 `app/lib/measureSvgBounds`、`parseUpdatedConfig`、`siteNameLabel`、`createPreviewState`、`createAutoViewComponents`、`ProjectManagerDialog`、`FloorPlanLibraryDialog`、`MultiStateIconDialog`、`PreviewPanel`、`ComponentRow`、`ManagedComponentCard`、`FloorPlanLayoutPanel` 等。
+- **不變量測試補強**（本輪，接續 `541ae21` 之後）：
+  - INV-11：`validateGeneratedView.test.ts` 與 `prepareFuxaConfigExport.test.ts` 明確驗證失敗時中止匯出、不產生輸出，並回報 View 與原因。
+  - 屬性式檢查：新增 `tests/domain/invariants.property.test.ts`，以固定組合（樓層數 1～4 × 系統數 1～2 × 平面圖開關）檢查 INV-7、INV-8。
+  - Golden 摘要：新增 `tests/domain/fixtureGolden.test.ts` 與快照，涵蓋 5 份 fixture 的受管樓層元件摘要；`tests/helpers/fuxaRoundTrip.ts` 的 `exportText` 可注入 `crypto` 與 `now` 以固定新產生的 id 與時間戳。
+  - 至此 INV-1～INV-12 在測試名稱中皆有對應引用。
+- **文件與忽略規則**：
+  - `docs/EXTRA_SOURCE_OF_TRUTH.md` §3.1 補上 `baDisconnect`、`floorPlans` 兩個 `extra.fuxaSetting` 鍵。
+  - `tests/fixtures/README.md` 補上 `real-components.json` 用途與 `旭峰建設.json` 非 ASCII 檔名風險。
+  - `.gitignore` 加入 `coverage/`。
+- **目前狀態**（本輪驗證）：`App.tsx` 為 882 行、`useState` 宣告 8 處（`grep -c` 含 import 為 9）；`dispatchEditor(` 不再出現於 `App.tsx`。`npx tsc -b --pretty false` 通過、`npx eslint src tests` 為 0 error／20 個既有 complexity warning、`npx vitest run` 為 131 檔／667 測試通過。
+
+### 尚未完成／暫緩
+- `tests/domain/`、`tests/features/` 仍有 16 個測試檔各自定義 `TestElement`／`TestDocument` 假 DOM；各檔的建構子與方法差異大（`closest`、`querySelectorAll`、`insertBefore`、`ownerDocument` 等），合併風險高，**暫緩**，待新增相關測試時再逐步收斂。
+- 大型 hooks 與 `App.tsx` 仍無直接整合測試（目前靠 domain／元件測試與既有行為覆蓋）；全面整合測試需先解決 jsdom 的 SVG 量測限制並補瀏覽器煙霧測試。
+- 覆蓋率工具（`@vitest/coverage-v8`）尚未安裝，因此未量測基線與門檻；需使用者同意新增依賴後再進行。
+- CI workflow（`.github/workflows/ci.yml`）尚未建立；新增 CI 設定需使用者同意。
+- 第 7 節的 10 項手動煙霧測試與真實瀏覽器驗證仍未完成；`docs/EXTRA_SOURCE_OF_TRUTH.md` §9.2 狀態仍為「未完成」。
