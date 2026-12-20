@@ -19,6 +19,14 @@ export function isCoilTag(tag: IndexedTag): boolean {
   return tag.memaddress.trim() === '000000'
 }
 
+export function isBooleanTagType(type: unknown): boolean {
+  return typeof type === 'string' && ['bool', 'boolean'].includes(type.toLocaleLowerCase())
+}
+
+export function isBooleanTag(tag: { type?: unknown } | null | undefined): boolean {
+  return isBooleanTagType(tag?.type)
+}
+
 export function isAutoFilledTag(tag: IndexedTag): boolean {
   return tag.record.description === AUTO_FILLED_TAG_DESCRIPTION
 }

@@ -1,7 +1,9 @@
 import { isRecord } from '../shared/isRecord'
+import { itemName } from './itemName'
+import { findSvgElementById } from './parseSvg'
+import { FLOOR_LAYOUT_MARKER, FLOOR_LAYOUT_TRANSFORM } from './floorArtifactKeys'
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
-const FLOOR_LAYOUT_TRANSFORM = /^translate\(-?\d+(?:\.\d+)? -?\d+(?:\.\d+)?\)$/
 const SVG_GRAPHICS = new Set([
   'g',
   'rect',
@@ -39,10 +41,6 @@ function countElementIds(doc: XMLDocument): Map<string, number> {
   return counts
 }
 
-function itemName(item: unknown): string {
-  return isRecord(item) && typeof item.name === 'string' ? item.name : ''
-}
-
 function movementBlockReason(node: Element | null, id: string, idCounts: Map<string, number>): string {
   if (!node) return '找不到對應的 SVG 元件'
   if (idCounts.get(id) !== 1) return 'SVG 元件 ID 重複，無法安全辨識位置'
@@ -54,7 +52,7 @@ function movementBlockReason(node: Element | null, id: string, idCounts: Map<str
   if (
     transform
     && !(
-      node.getAttribute('data-fuxa-floor-layout') === 'floor-layout-v1'
+      node.getAttribute('data-fuxa-floor-layout') === FLOOR_LAYOUT_MARKER
       && FLOOR_LAYOUT_TRANSFORM.test(transform)
     )
   ) {
@@ -84,13 +82,7 @@ export function readMovableTags(
     if (consumed.has(id) || !isRecord(item) || !isRecord(item.property)) continue
     if (typeof item.property.variableId !== 'string') continue
 
-    let node: Element | null = null
-    for (const element of Array.from(doc.getElementsByTagName('*'))) {
-      if (element.getAttribute('id') === id) {
-        node = element
-        break
-      }
-    }
+    const node = findSvgElementById(doc, id)
     const reason = movementBlockReason(node, id, idCounts)
     const candidate: MovableTagCandidate = {
       id,

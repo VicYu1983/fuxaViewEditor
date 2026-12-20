@@ -1,5 +1,7 @@
 import type { FuxaConfig } from '../../domain/config/types'
 import { isRecord } from '../../domain/shared/isRecord'
+import { findTagEntry } from '../../domain/tags/findTagEntry'
+import { collectTagNames, normalizeTagName } from '../../domain/tags/tagNames'
 
 export interface MovedDeviceTagRename {
   tagId: string
@@ -13,10 +15,6 @@ export interface MoveDeviceTagsResult {
   renamed: MovedDeviceTagRename[]
 }
 
-function normalizeTagName(name: string): string {
-  return name.trim().toLocaleLowerCase()
-}
-
 function getModbusDevice(config: FuxaConfig, deviceId: string): Record<string, unknown> {
   const device = config.devices[deviceId]
   if (!isRecord(device) || device.type !== 'ModbusTCP') {
@@ -24,16 +22,6 @@ function getModbusDevice(config: FuxaConfig, deviceId: string): Record<string, u
   }
   if (!isRecord(device.tags)) device.tags = {}
   return device
-}
-
-function findTagEntry(
-  tags: Record<string, unknown>,
-  tagId: string,
-): [string, Record<string, unknown>] | undefined {
-  const entry = Object.entries(tags).find(([key, value]) => (
-    key === tagId || (isRecord(value) && value.id === tagId)
-  ))
-  return entry && isRecord(entry[1]) ? [entry[0], entry[1]] : undefined
 }
 
 function getAddressKey(record: Record<string, unknown>): string {
@@ -46,17 +34,6 @@ function collectAddressKeys(tags: Record<string, unknown>): Set<string> {
     if (isRecord(tag)) keys.add(getAddressKey(tag))
   }
   return keys
-}
-
-function collectTagNames(config: FuxaConfig): Set<string> {
-  const names = new Set<string>()
-  for (const device of Object.values(config.devices)) {
-    if (!isRecord(device) || !isRecord(device.tags)) continue
-    for (const tag of Object.values(device.tags)) {
-      if (isRecord(tag) && typeof tag.name === 'string') names.add(normalizeTagName(tag.name))
-    }
-  }
-  return names
 }
 
 export function moveModbusDeviceTags(

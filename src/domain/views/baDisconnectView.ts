@@ -1,7 +1,7 @@
 import { readBaDisconnectSettings } from '../baDisconnect/settings'
 import type { FuxaConfig } from '../config/types'
 import type { IconLibraryEntry, IconPair } from '../icons/iconLibrary'
-import { isCoilTag, type IndexedTag } from '../tags/index'
+import { isBooleanTag, isCoilTag, type IndexedTag } from '../tags/index'
 import {
   AUTO_VIEW_ICON_ENTRY_PREFIX,
   autoViewDeviceKey,
@@ -14,10 +14,6 @@ export const BA_STATION_LABEL_SUFFIX = '-斷綫'
 export const BA_STATION_FIRST_ADDRESS = 3001
 
 const BA_STATION_NAME_PATTERN = /斷[綫線]/
-
-function isBooleanTag(tag: IndexedTag): boolean {
-  return ['bool', 'boolean'].includes(tag.type.toLocaleLowerCase())
-}
 
 function tagAddress(tag: IndexedTag): number {
   const address = Number(tag.record.address)

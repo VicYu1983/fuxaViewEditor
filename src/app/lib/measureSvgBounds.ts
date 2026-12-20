@@ -1,4 +1,5 @@
 import type { Bounds } from '../../domain/layout/floorLayout'
+import { FLOOR_LAYOUT_MARKER } from '../../domain/svg/floorArtifactKeys'
 
 export function measureSvgBounds(doc: XMLDocument, id: string): Bounds {
   const node = Array.from(doc.getElementsByTagName('*'))
@@ -13,7 +14,7 @@ export function measureSvgBounds(doc: XMLDocument, id: string): Bounds {
   svg.setAttribute('height', '1000')
   svg.setAttribute('visibility', 'hidden')
   const clone = node.cloneNode(true) as SVGGraphicsElement
-  if (clone.getAttribute('data-fuxa-floor-layout') === 'floor-layout-v1') {
+  if (clone.getAttribute('data-fuxa-floor-layout') === FLOOR_LAYOUT_MARKER) {
     clone.removeAttribute('transform')
   }
   svg.append(clone)

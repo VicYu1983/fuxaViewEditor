@@ -4,7 +4,7 @@ import { isRecord } from '../../domain/shared/isRecord'
 import type { IconLibraryEntry, IconPair } from '../../domain/icons/iconLibrary'
 import { saveIconLibrary } from '../../domain/icons/iconLibrary'
 import { buildTagGroupAssignments } from '../../domain/tags/groupMapping'
-import { isAutoFilledTag, isCoilTag, type IndexedTag } from '../../domain/tags/index'
+import { isAutoFilledTag, isBooleanTag, isCoilTag, type IndexedTag } from '../../domain/tags/index'
 import {
   BA_DISCONNECT_VIEW_NAME,
   buildBaDisconnectPlans,
@@ -71,10 +71,6 @@ export interface CreateAutoViewsResult {
   baViewCreated: boolean
   /** 依設備名稱自動更新的 Tag 群組數。 */
   tagGroupUpdatedCount: number
-}
-
-function isBooleanTag(tag: IndexedTag): boolean {
-  return ['bool', 'boolean'].includes(tag.type.toLocaleLowerCase())
 }
 
 /**

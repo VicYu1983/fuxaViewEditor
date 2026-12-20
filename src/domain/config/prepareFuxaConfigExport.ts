@@ -31,6 +31,7 @@ import {
   VOICE_REPEAT_MIN,
 } from './voiceRepeat'
 import type { GeneratedViewModel } from '../svg/validateGeneratedView'
+import { floorKey } from '../svg/floorArtifactKeys'
 
 const VOICE_TRIGGER_TAG_NAME = 'voiceOn'
 const VOICE_MESSAGE_TAG_NAME = 'voiceMessage'
@@ -465,7 +466,7 @@ function floorArtifactsForModel(
 ): Record<string, { titleId: string; frameId: string; frameShapeId: string }> {
   const artifacts: Record<string, { titleId: string; frameId: string; frameShapeId: string }> = {}
   for (const group of groupComponentsByFloor(model.components, tags)) {
-    const key = `floor:${group.floor}`
+    const key = floorKey(group.floor)
     const titleId = model.floorTitles[key]
     const frameId = model.floorFrames[key]
     const frameShapeId = model.floorFrameShapeIds[key]

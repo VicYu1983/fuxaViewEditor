@@ -1,8 +1,10 @@
 import { isRecord } from '../shared/isRecord'
 import type { IconAsset, MultiStateIconSet } from '../icons/iconLibrary'
+import { PALETTES } from './palette'
+import { itemName } from './itemName'
+import { findSvgElementById } from './parseSvg'
 
 const MANAGED_NAME = /^tc_(\d+)$/
-const ALARM_PALETTE_FIRST_COLOR = '#ff0000ff'
 
 export interface MultiStateBinding {
   stateKey: string
@@ -34,17 +36,6 @@ export interface ManagedComponentRecord {
 export interface ReadManagedComponentsResult {
   records: ManagedComponentRecord[]
   consumed: Set<string>
-}
-
-function itemName(item: unknown): string {
-  return isRecord(item) && typeof item.name === 'string' ? item.name : ''
-}
-
-function findById(doc: XMLDocument, id: string): Element | null {
-  for (const element of Array.from(doc.getElementsByTagName('*'))) {
-    if (element.getAttribute('id') === id) return element
-  }
-  return null
 }
 
 function actionsFor(item: unknown): unknown[] {
@@ -165,7 +156,7 @@ function recoverStateBindings(
       && isRecord(items[id])
       && items[id].type === 'svg-ext-shapes-select'
     ))
-    const stateNode = stateItemId ? findById(doc, stateItemId) : null
+    const stateNode = stateItemId ? findSvgElementById(doc, stateItemId) : null
     if (!stateItemId || !stateNode || stateNode.localName !== 'image'
         || !matchesIconAsset(stateNode, state.asset)) {
       return undefined
@@ -216,8 +207,8 @@ export function readManagedComponents(
     })
     if (!labelId) continue
 
-    const shapeNode = findById(doc, shapeId)
-    const labelNode = findById(doc, labelId)
+    const shapeNode = findSvgElementById(doc, shapeId)
+    const labelNode = findSvgElementById(doc, labelId)
     if (!shapeNode || !labelNode || labelNode.localName !== 'text') continue
     const explicitIconSetId = shapeNode.getAttribute('data-fuxa-icon-set-id') || ''
     const recovered = explicitIconSetId
@@ -250,7 +241,7 @@ export function readManagedComponents(
         && isRecord(candidate)
         && candidate.type === 'svg-ext-shapes-select'
     })
-    const alarmNode = alarmItemId ? findById(doc, alarmItemId) : null
+    const alarmNode = alarmItemId ? findSvgElementById(doc, alarmItemId) : null
     const normalActions = actionsFor(shapeItem)
     const alarmItem = alarmItemId ? items[alarmItemId] : undefined
     const alarmActions = actionsFor(alarmItem)
@@ -295,7 +286,7 @@ export function readManagedComponents(
       ? shapeItem.property.ranges
       : []
     const firstColor = ranges.length > 0 && isRecord(ranges[0]) ? ranges[0].color : undefined
-    const palette = firstColor === ALARM_PALETTE_FIRST_COLOR ? 'alarm' : 'normal'
+    const palette = firstColor === PALETTES.alarm[0] ? 'alarm' : 'normal'
     const variableId = isRecord(shapeItem.property)
       && typeof shapeItem.property.variableId === 'string'
       ? shapeItem.property.variableId

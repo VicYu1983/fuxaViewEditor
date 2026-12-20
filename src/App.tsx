@@ -125,6 +125,7 @@ import {
   AUTO_FILLED_TAG_DESCRIPTION,
   buildTagIndex,
   isAutoFilledTag,
+  isBooleanTag,
   isCoilTag,
 } from './domain/tags/index'
 import {
@@ -806,8 +807,7 @@ function EditorWorkspace() {
     if (!component || component.managed === false) return
     if (component.template === 'switch' && update.tagId) {
       const tag = tags.find((candidate) => candidate.id === update.tagId)
-      if (!tag || !isCoilTag(tag)
-          || !['bool', 'boolean'].includes(tag.type.toLocaleLowerCase())) {
+      if (!tag || !isCoilTag(tag) || !isBooleanTag(tag)) {
         messageApi.warning('Switch 只能綁定 Boolean Coil Tag。')
         return
       }
@@ -826,16 +826,12 @@ function EditorWorkspace() {
     if (!model || !config) return
     try {
       if (value.startsWith('pair:')
-          && !['bool', 'boolean'].includes(
-            tags.find((tag) => tag.id === component.tagId)?.type.toLocaleLowerCase() ?? '',
-          )) {
+          && !isBooleanTag(tags.find((tag) => tag.id === component.tagId))) {
         messageApi.warning('正常／告警圖示組需要綁定 Boolean Tag，請先變更 Tag 型別。')
         return
       }
       if (value.startsWith('multi:')
-          && !['bool', 'boolean'].includes(
-            tags.find((tag) => tag.id === component.tagId)?.type.toLocaleLowerCase() ?? '',
-          )) {
+          && !isBooleanTag(tags.find((tag) => tag.id === component.tagId))) {
         messageApi.warning('多狀態圖示組需要 Boolean Tag，請先選擇 Boolean Tag。')
         return
       }
@@ -875,9 +871,7 @@ function EditorWorkspace() {
     const binding = bindings.find((candidate) => candidate.stateKey === stateKey)
     if (!binding) return
     const selectedTag = tags.find((tag) => tag.id === tagId)
-    if (tagId && (!selectedTag || !['bool', 'boolean'].includes(
-      selectedTag.type.toLocaleLowerCase(),
-    ))) {
+    if (tagId && (!selectedTag || !isBooleanTag(selectedTag))) {
       messageApi.warning('多狀態規則只能綁定 Boolean Tag。')
       return
     }
@@ -970,8 +964,7 @@ function EditorWorkspace() {
         const createdTags = [...buildTagIndex(result.config).values()]
           .filter((tag) => createdIds.has(tag.id))
         const coilSwitchTagIds = new Set(createdTags
-          .filter((tag) => isCoilTag(tag)
-            && ['bool', 'boolean'].includes(tag.type.toLocaleLowerCase()))
+          .filter((tag) => isCoilTag(tag) && isBooleanTag(tag))
           .map((tag) => tag.id))
         nextModels.set(selectedView.id, createViewComponents(
           result.config,
@@ -1027,20 +1020,18 @@ function EditorWorkspace() {
     if (!config || !selectedView || !selectedModel) return
     const selectedTags = tags.filter((tag) => tagIds.has(tag.id))
     const selectedCoilTags = selectedTags.filter(isCoilTag)
-    const selectedCoilSwitchTags = selectedCoilTags.filter((tag) =>
-      ['bool', 'boolean'].includes(tag.type.toLocaleLowerCase()))
+    const selectedCoilSwitchTags = selectedCoilTags.filter(isBooleanTag)
     if (!selectedTags.length) {
       messageApi.warning('請至少選取一個 Tag。')
       return
     }
     if (graphic.startsWith('multi:')
-        && selectedTags.some((tag) => !['bool', 'boolean'].includes(tag.type.toLocaleLowerCase()))) {
+        && selectedTags.some((tag) => !isBooleanTag(tag))) {
       messageApi.warning('多狀態圖示組只能套用至 Boolean Tag；請調整選取的 Tag。')
       return
     }
     if (coilSwitchEnabled
-        && selectedCoilTags.some((tag) =>
-          !['bool', 'boolean'].includes(tag.type.toLocaleLowerCase()))) {
+        && selectedCoilTags.some((tag) => !isBooleanTag(tag))) {
       messageApi.warning('Coil Switch 需要 Boolean Tag；請取消選取型別不符的 Coil Tag，或關閉 Coil Switch 選項。')
       return
     }

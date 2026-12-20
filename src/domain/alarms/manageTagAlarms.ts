@@ -1,7 +1,9 @@
 import type { FuxaConfig } from '../config/types'
 import { isRecord } from '../shared/isRecord'
+import { TAG_ALARM_LEVELS, alarmTagId } from './levels'
+import type { TagAlarmLevel } from './levels'
 
-export type TagAlarmLevel = 'highhigh' | 'high' | 'low' | 'info'
+export type { TagAlarmLevel } from './levels'
 export type TagAlarmMessageLevel = 'info' | 'success' | 'warning' | 'error'
 
 // 顯示訊息的類型由告警等級決定
@@ -32,17 +34,13 @@ export function updateTagAlarmInversion(
   }
   if (!Array.isArray(config.alarms)) return { config, updated: false }
 
-  const alarm = config.alarms.find((candidate) => (
-    isRecord(candidate)
-    && isRecord(candidate.property)
-    && candidate.property.variableId === tagId
-  ))
+  const alarm = config.alarms.find((candidate) => alarmTagId(candidate) === tagId)
   if (!isRecord(alarm)) return { config, updated: false }
 
   let updated = false
   let hasEnabledLevel = false
   const value = inverted ? 0 : 1
-  for (const level of ['highhigh', 'high', 'low', 'info'] as const) {
+  for (const level of TAG_ALARM_LEVELS) {
     const setting = alarm[level]
     if (!isRecord(setting) || setting.enabled !== true) continue
     hasEnabledLevel = true
@@ -62,8 +60,6 @@ export function updateTagAlarmInversion(
   return { config, updated }
 }
 
-const TAG_ALARM_LEVELS: readonly TagAlarmLevel[] = ['highhigh', 'high', 'low', 'info']
-
 export function setTagAlarmClosed(
   source: FuxaConfig,
   tagId: string,
@@ -75,11 +71,7 @@ export function setTagAlarmClosed(
   }
   if (!Array.isArray(config.alarms)) return { config, updated: false }
 
-  const alarm = config.alarms.find((candidate) => (
-    isRecord(candidate)
-    && isRecord(candidate.property)
-    && candidate.property.variableId === tagId
-  ))
+  const alarm = config.alarms.find((candidate) => alarmTagId(candidate) === tagId)
   if (!isRecord(alarm)) return { config, updated: false }
 
   if (closed) {
@@ -125,10 +117,10 @@ export function updateExistingTagAlarmTexts(
   let updated = 0
   let toastMessagesAdded = 0
   for (const alarm of config.alarms) {
-    if (!isRecord(alarm) || !isRecord(alarm.property)
-        || typeof alarm.property.variableId !== 'string') continue
-    const tagName = tagNames.get(alarm.property.variableId)?.trim()
-    if (!tagName) continue
+    const alarmTag = alarmTagId(alarm)
+    if (!alarmTag) continue
+    const tagName = tagNames.get(alarmTag)?.trim()
+    if (!tagName || !isRecord(alarm)) continue
 
     let changed = false
     const text = tagName
@@ -263,11 +255,7 @@ export function applyTagAlarms(
     if (seenTagIds.has(tagId)) throw new Error(`Tag「${tagName}」重複選取。`)
     seenTagIds.add(tagId)
 
-    const index = alarms.findIndex((alarm) => (
-      isRecord(alarm)
-      && isRecord(alarm.property)
-      && alarm.property.variableId === tagId
-    ))
+    const index = alarms.findIndex((alarm) => alarmTagId(alarm) === tagId)
     const existing = index >= 0 && isRecord(alarms[index]) ? alarms[index] : {}
     const previousActions = isRecord(existing.actions) ? existing.actions : {}
     const previousValues = Array.isArray(previousActions.values)

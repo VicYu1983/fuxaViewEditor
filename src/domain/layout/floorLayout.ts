@@ -1,7 +1,7 @@
 // Here, floor means a Tag group within one View, not a cross-View building floor.
 import type { FloorGroupFrameSettings, GridSettings } from '../config/types'
 import { isRecord } from '../shared/isRecord'
-import { compareFloors, normalizeFloor } from '../tags/floor'
+import { groupByFloor } from '../tags/floor'
 import type { ComponentPlacement, LayoutComponent } from './gridLayout'
 import { getSvgTextBounds, layoutComponents, measureSvgText } from './gridLayout'
 import { DEFAULT_GRID } from './gridSettings'
@@ -111,19 +111,7 @@ export function groupComponentsByFloor(
   components: readonly FloorLayoutComponent[],
   tags: Map<string, FloorTag> | Record<string, FloorTag>,
 ): ComponentFloorGroup[] {
-  const groups = new Map<string, FloorLayoutComponent[]>()
-  for (const component of components) {
-    const floor = normalizeFloor(tagFor(tags, component.tagId)?.floor)
-    const entries = groups.get(floor) ?? []
-    entries.push(component)
-    groups.set(floor, entries)
-  }
-
-  return Array.from(groups, ([floor, items]) => ({
-    floor,
-    title: floor || '未設定樓層',
-    items,
-  })).sort((left, right) => compareFloors(left.floor, right.floor))
+  return groupByFloor(components, (component) => tagFor(tags, component.tagId)?.floor)
 }
 
 export function layoutFloorComponents(

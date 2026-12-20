@@ -7,8 +7,10 @@ import type { SvgParserConstructor } from './parseSvg'
 import { existingTagTransform } from './existingTagTransform'
 import type { IconLibraryEntry } from '../icons/iconLibrary'
 import type { FloorPlanTagOffsets } from '../layout/floorPlanViews'
+import { PALETTES } from './palette'
+import { FLOOR_LAYOUT_MARKER, floorKey } from './floorArtifactKeys'
+import { isBooleanTag } from '../tags/index'
 
-const FLOOR_LAYOUT_MARKER = 'floor-layout-v1'
 const FLOOR_TITLE_NAME = 'fuxa_floor_section_title'
 const FLOOR_FRAME_NAME = 'fuxa_floor_section_frame'
 
@@ -204,7 +206,7 @@ function validateManagedComponent(
       throw new Error(`元件 ${component.shapeId} 的正常／告警圖示可見條件未正確寫入。`)
     }
     const tag = tagFor(tags, component.tagId)
-    if (!tag || !['bool', 'boolean'].includes(String(tag.type ?? '').toLocaleLowerCase())) {
+    if (!tag || !isBooleanTag(tag)) {
       throw new Error(`元件 ${component.shapeId} 的正常／告警圖示顯示條件需要 Boolean Tag。`)
     }
   } else if (component.template === 'icon-multi') {
@@ -218,7 +220,7 @@ function validateManagedComponent(
         || !isRecord(switchItem) || switchItem.type !== 'svg-ext-html_switch'
         || !hasSwitchClickBinding(property, component.tagId)
         || !tag || String(tag.memaddress ?? '').trim() !== '000000'
-        || !['bool', 'boolean'].includes(String(tag.type ?? '').toLocaleLowerCase())
+        || !isBooleanTag(tag)
         || !foreignObject
         || !(foreignObject.getAttribute('id') ?? '').startsWith('H-HXT_')
         || !(foreignObject.children[0]?.getAttribute('id') ?? '').startsWith('T-HXT_')
@@ -237,9 +239,7 @@ function validateManagedComponent(
   if (component.template !== 'icon-pair'
       && component.template !== 'icon-multi'
       && component.template !== 'switch') {
-    const expectedColors = component.palette === 'alarm'
-      ? ['#ff0000ff', '#00ff07ff']
-      : ['#00ff07ff', '#f80000ff']
+    const expectedColors = PALETTES[component.palette === 'alarm' ? 'alarm' : 'normal']
     const ranges = tagProperty(items[component.shapeId]).ranges
     if (!Array.isArray(ranges)
         || ranges.length !== expectedColors.length
@@ -311,7 +311,7 @@ function validateManagedComponent(
       }
       seenTags.add(binding.tagId)
       const tag = tagFor(tags, binding.tagId)
-      if (!tag || !['bool', 'boolean'].includes(String(tag.type ?? '').toLocaleLowerCase())) {
+      if (!tag || !isBooleanTag(tag)) {
         throw new Error(
           `元件「${component.label || component.shapeId}」的狀態「${binding.stateKey}」需要 Boolean Tag。`,
         )
@@ -350,7 +350,7 @@ function validateFloorArtifacts(
   sections: ReturnType<typeof layoutFloorComponents>['sections'],
 ): void {
   for (const section of sections) {
-    const key = `floor:${section.floor}`
+    const key = floorKey(section.floor)
     if (model.floorPlan) {
       if (model.floorTitles[key]
           || (model.floorTitleIds[key] ?? []).length

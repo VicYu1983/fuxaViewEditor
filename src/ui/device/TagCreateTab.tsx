@@ -7,6 +7,7 @@ import {
   parseTagBatchInput,
   type TagBatchSpec,
 } from '../../domain/tags/batch'
+import { isBooleanTag } from '../../domain/tags/index'
 
 const { Text } = Typography
 
@@ -316,7 +317,7 @@ export const TagCreateTab = forwardRef<TagCreateTabHandle, TagCreateTabProps>(
         </Checkbox>
         {alsoAddView && specs.some((spec) =>
           spec.memaddress.trim() === '000000'
-          && ['bool', 'boolean'].includes(spec.type.toLocaleLowerCase())) && (
+          && isBooleanTag(spec)) && (
           <Text type="secondary">
             Boolean Coil Tag 會建立為 Switch，並顯示 Tag 名稱標籤。
           </Text>

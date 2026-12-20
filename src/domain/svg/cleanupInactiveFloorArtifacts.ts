@@ -1,5 +1,6 @@
 // Here, floor means a Tag group within one View, not a cross-View building floor.
 import type { FloorLayoutSection } from '../layout/floorLayout'
+import { floorKey } from './floorArtifactKeys'
 
 export interface FloorArtifactModel {
   floorTitles: Record<string, unknown>
@@ -9,15 +10,11 @@ export interface FloorArtifactModel {
   floorFrameShapeIds: Record<string, unknown>
 }
 
-function floorTitleKey(floor: string): string {
-  return `floor:${floor}`
-}
-
 export function cleanupInactiveFloorArtifacts(
   model: FloorArtifactModel,
   sections: readonly FloorLayoutSection[],
 ): void {
-  const activeKeys = new Set(sections.map((section) => floorTitleKey(section.floor)))
+  const activeKeys = new Set(sections.map((section) => floorKey(section.floor)))
   const keys = new Set([
     ...Object.keys(model.floorTitles),
     ...Object.keys(model.floorTitleIds),

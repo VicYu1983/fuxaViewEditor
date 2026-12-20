@@ -14,19 +14,11 @@ import type {
 } from '../../domain/devices/modbusTcp'
 import { removeDevice, syncDeviceConnectionTag } from '../../domain/devices/deviceManagement'
 import { buildTagIndex } from '../../domain/tags/index'
+import { collectTagNames } from '../../domain/tags/tagNames'
 import type { RandomValuesProvider } from '../../domain/ids'
 
 function isModbusTcpDevice(value: unknown): value is ModbusTcpDevice {
   return isRecord(value) && value.type === 'ModbusTCP'
-}
-
-function getConfigTagNames(config: FuxaConfig): string[] {
-  return Object.values(config.devices).flatMap((device) => {
-    if (!isRecord(device) || !isRecord(device.tags)) return []
-    return Object.values(device.tags)
-      .filter(isRecord)
-      .flatMap((tag) => typeof tag.name === 'string' ? [tag.name] : [])
-  })
 }
 
 export interface ManageModbusDeviceResult {
@@ -73,7 +65,7 @@ export function saveModbusDevice(
     usedTagIds,
     cryptoProvider,
     undefined,
-    getConfigTagNames(config),
+    collectTagNames(config),
   )
   return { config, deviceId: resultDeviceId, created, fill }
 }
@@ -113,7 +105,7 @@ export function fillModbusDeviceAddressGaps(
     usedTagIds,
     cryptoProvider,
     undefined,
-    getConfigTagNames(config),
+    collectTagNames(config),
   )
   return { config, deviceId, created: false, fill }
 }

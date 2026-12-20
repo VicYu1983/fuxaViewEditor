@@ -18,6 +18,7 @@ import { ensureXlinkNamespace } from './ensureXlinkNamespace'
 import { findSvgLayer } from './findSvgLayer'
 import { insertFloorFrame } from './insertFloorFrame'
 import { parseSvg } from './parseSvg'
+import { floorKey } from './floorArtifactKeys'
 import type { SvgParserConstructor } from './parseSvg'
 import { removeManagedFromView } from './removeManagedFromView'
 import type { MultiStateBinding } from './readManagedComponents'
@@ -157,10 +158,6 @@ function writeComponentEntries(
   if (entries.labelBackgroundEntry) {
     view.items[labelBackgroundId(component.labelId)] = entries.labelBackgroundEntry
   }
-}
-
-function floorKey(floor: string): string {
-  return `floor:${floor}`
 }
 
 function applyModelToViewInPlace(

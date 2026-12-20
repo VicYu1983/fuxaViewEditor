@@ -1,5 +1,5 @@
 import type { IconLibraryEntry } from '../icons/iconLibrary'
-import { isCoilTag, type IndexedTag } from '../tags/index'
+import { isBooleanTag, isCoilTag, type IndexedTag } from '../tags/index'
 import {
   getAutoViewIconType,
   matchAutoViewIcon,
@@ -72,10 +72,6 @@ export interface AutoViewPlanSummary {
 
 export function autoViewDeviceKey(viewKey: string, base: string): string {
   return `${viewKey}::${normalizeAutoViewText(base) || base}`
-}
-
-function isBooleanTag(tag: IndexedTag): boolean {
-  return ['bool', 'boolean'].includes(tag.type.toLocaleLowerCase())
 }
 
 export function canCreateAutoViewSwitch(

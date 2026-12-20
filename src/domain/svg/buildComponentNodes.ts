@@ -3,13 +3,10 @@ import type { IconAsset } from '../icons/iconLibrary'
 import type { ComponentPlacement } from '../layout/gridLayout'
 import { getLabelBackgroundBounds } from '../layout/gridLayout'
 import type { ManagedComponentRecord } from './readManagedComponents'
+import { PALETTES } from './palette'
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
 const XLINK_NAMESPACE = 'http://www.w3.org/1999/xlink'
-const PALETTES = {
-  normal: ['#00ff07ff', '#f80000ff'],
-  alarm: ['#ff0000ff', '#00ff07ff'],
-} as const
 
 // 平面圖 View 的標籤底框樣式：白底加淡藍框，避免與底圖線條混淆。
 const LABEL_BACKGROUND_STYLE = {

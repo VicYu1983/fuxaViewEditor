@@ -20,7 +20,7 @@ import {
 } from '@ant-design/icons'
 import type { FloorLayoutComponent } from '../../domain/layout/floorLayout'
 import type { IconLibraryEntry } from '../../domain/icons/iconLibrary'
-import type { IndexedTag } from '../../domain/tags/index'
+import { isBooleanTag, type IndexedTag } from '../../domain/tags/index'
 import type { GeneratedComponent } from '../../domain/svg/validateGeneratedView'
 import {
   getComponentGraphicChoices,
@@ -72,7 +72,7 @@ function tagOptions(tags: IndexedTag[], component: FloorLayoutComponent) {
     value: tag.id,
     label: tagLabel(tag),
     disabled: (component.template === 'icon-pair' || component.template === 'icon-multi')
-      && !['bool', 'boolean'].includes(tag.type.toLocaleLowerCase()),
+      && !isBooleanTag(tag),
   }))
   if (component.tagId && !tags.some((tag) => tag.id === component.tagId)) {
     options.unshift({
@@ -183,10 +183,7 @@ export function ManagedComponentCard({
                       options={getComponentGraphicChoices(
                         iconLibrary,
                         component,
-                        ['bool', 'boolean'].includes(
-                          tags.find((tag) => tag.id === component.tagId)
-                            ?.type.toLocaleLowerCase() ?? '',
-                        ),
+                        isBooleanTag(tags.find((tag) => tag.id === component.tagId)),
                       )}
                       onChange={(value: string) => onUpdateGraphic(viewId, component, value)}
                     />
@@ -239,9 +236,7 @@ export function ManagedComponentCard({
                           ? iconSet.states.find((state) => state.key === binding.stateKey)
                           : undefined
                         const stateTagOptions = tags
-                          .filter((tag) => ['bool', 'boolean'].includes(
-                            tag.type.toLocaleLowerCase(),
-                          ))
+                          .filter((tag) => isBooleanTag(tag))
                           .map((tag) => ({
                             value: tag.id,
                             label: tagLabel(tag),

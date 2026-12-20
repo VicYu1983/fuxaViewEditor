@@ -1,7 +1,9 @@
 import type { FuxaConfig, FuxaTag } from '../../domain/config/types'
 import { isRecord } from '../../domain/shared/isRecord'
 import { AUTO_FILLED_TAG_DESCRIPTION } from '../../domain/tags'
+import { findTagEntry } from '../../domain/tags/findTagEntry'
 import { setTagFloor } from '../../domain/tags/floor'
+import { normalizeTagName } from '../../domain/tags/tagNames'
 
 export interface DeviceTagUpdate {
   name: string
@@ -22,10 +24,8 @@ function getModbusTag(
     throw new Error('找不到所選的 ModbusTCP 設備或其 Tag 清單。')
   }
   const tags = device.tags
-  const entry = Object.entries(tags).find(([key, value]) => (
-    key === tagId || (isRecord(value) && value.id === tagId)
-  ))
-  if (!entry || !isRecord(entry[1])) throw new Error('找不到要操作的 Tag。')
+  const entry = findTagEntry(tags, tagId)
+  if (!entry) throw new Error('找不到要操作的 Tag。')
   return { device, tags, tag: entry[1] }
 }
 
@@ -45,14 +45,12 @@ export function updateModbusDeviceTag(
   if (!name) throw new Error('Tag 名稱不可空白。')
   if (!type) throw new Error('Tag 型別不可空白。')
   if (!memaddress) throw new Error('記憶體區段不可空白。')
-  const normalizedName = name.toLocaleLowerCase()
+  const normalizedName = normalizeTagName(name)
   for (const candidate of Object.values(config.devices)) {
     if (!isRecord(candidate) || !isRecord(candidate.tags)) continue
     for (const value of Object.values(candidate.tags)) {
       if (!isRecord(value) || value === tag) continue
-      const candidateName = typeof value.name === 'string'
-        ? value.name.trim().toLocaleLowerCase()
-        : ''
+      const candidateName = normalizeTagName(value.name)
       if (candidateName && candidateName === normalizedName) {
         throw new Error(`Tag 名稱「${name}」已被其他 Tag 使用。`)
       }
@@ -81,9 +79,7 @@ export function deleteModbusDeviceTag(
 ): FuxaConfig {
   const config = structuredClone(source)
   const { tags, tag } = getModbusTag(config, deviceId, tagId)
-  const entry = Object.entries(tags).find(([key, value]) => (
-    key === tagId || (isRecord(value) && value.id === tagId)
-  ))
+  const entry = findTagEntry(tags, tagId)
   if (!entry || entry[1] !== tag) throw new Error('找不到要刪除的 Tag。')
   delete tags[entry[0]]
   return config

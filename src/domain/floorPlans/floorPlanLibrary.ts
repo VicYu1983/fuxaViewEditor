@@ -6,6 +6,7 @@ import {
 } from '../config/toolSettings'
 import { parseBuildingFloorName } from '../buildingFloors/buildingFloors'
 import { isRecord } from '../shared/isRecord'
+import { base64ToBytes, bytesToBase64 } from '../shared/bytesToBase64'
 
 const FLOOR_PLAN_LIBRARY_KEY = 'floorPlans'
 const PNG_DATA_URL_PREFIX = 'data:image/png;base64,'
@@ -28,16 +29,6 @@ export function floorPlanKeyForView(viewName: unknown): string | null {
   return parseBuildingFloorName(viewName) ? viewName : null
 }
 
-function decodeBase64(base64: string): Uint8Array {
-  // eslint-disable-next-line no-restricted-globals -- TODO(P2): 改由參數注入 Base64 codec
-  const binary = atob(base64)
-  const bytes = new Uint8Array(binary.length)
-  for (let index = 0; index < binary.length; index += 1) {
-    bytes[index] = binary.charCodeAt(index)
-  }
-  return bytes
-}
-
 function readUint32(bytes: Uint8Array, offset: number): number {
   return ((bytes[offset]! << 24) >>> 0)
     + (bytes[offset + 1]! << 16)
@@ -54,7 +45,7 @@ export function createFloorPlanImage(dataUrl: unknown): FloorPlanImage {
   const base64 = dataUrl.slice(PNG_DATA_URL_PREFIX.length)
   if (!base64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) throw invalid
 
-  const bytes = decodeBase64(base64)
+  const bytes = base64ToBytes(base64)
   if (bytes.length < 24 || PNG_SIGNATURE.some((value, index) => bytes[index] !== value)) {
     throw invalid
   }
@@ -69,13 +60,7 @@ export function createFloorPlanImage(dataUrl: unknown): FloorPlanImage {
 
 /** 將上傳的 PNG 位元組轉為 data URL（與圖示庫相同的 Base64 格式）。 */
 export function createFloorPlanDataUrl(bytes: Uint8Array): string {
-  const chunkSize = 0x8000
-  let binary = ''
-  for (let index = 0; index < bytes.length; index += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(index, index + chunkSize))
-  }
-  // eslint-disable-next-line no-restricted-globals -- TODO(P2): 改由參數注入 Base64 codec
-  return `${PNG_DATA_URL_PREFIX}${btoa(binary)}`
+  return `${PNG_DATA_URL_PREFIX}${bytesToBase64(bytes)}`
 }
 
 export function validateFloorPlanLibrary(value: unknown): FloorPlanLibrary {

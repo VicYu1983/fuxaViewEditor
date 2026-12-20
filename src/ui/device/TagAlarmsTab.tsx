@@ -5,7 +5,7 @@ import type { ExportViewModel } from '../../domain/config/prepareFuxaConfigExpor
 import { parseUpdatedConfig } from '../../app/lib/parseUpdatedConfig'
 import { getErrorMessage } from '../../domain/shared/getErrorMessage'
 import { buildTagViewOptions } from '../../domain/tags/tagViews'
-import type { IndexedTag } from '../../domain/tags/index'
+import { isBooleanTag, type IndexedTag } from '../../domain/tags/index'
 import { groupByFloor } from '../../domain/tags/floor'
 import {
   readAlarmInversionByTag,
@@ -377,7 +377,7 @@ export const TagAlarmsTab = forwardRef<TagAlarmsTabHandle, TagAlarmsTabProps>(
                         關閉
                       </Checkbox>
                     )}
-                    {['bool', 'boolean'].includes(tag.type.toLocaleLowerCase()) && (
+                    {isBooleanTag(tag) && (
                       <Checkbox
                         aria-label={`${tag.name} 反轉狀態`}
                         title="啟用中的告警條件由 Tag 值 1 改為 0"

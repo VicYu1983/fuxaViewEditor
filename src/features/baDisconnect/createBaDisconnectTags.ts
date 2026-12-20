@@ -9,6 +9,7 @@ import type { RandomValuesProvider } from '../../domain/ids'
 import { batchCreateTags } from '../../domain/tags/batch'
 import type { TagBatchSpec } from '../../domain/tags/batch'
 import { buildTagIndex } from '../../domain/tags/index'
+import { collectTagNames, normalizeTagName } from '../../domain/tags/tagNames'
 
 const COIL_MEMADDRESS = '000000'
 const FIRST_STATION_ADDRESS = 3001
@@ -23,10 +24,6 @@ export interface CreateBaDisconnectTagsResult {
   created: BaDisconnectStation[]
 }
 
-function normalizeName(name: unknown): string {
-  return typeof name === 'string' ? name.trim().toLocaleLowerCase() : ''
-}
-
 export function createBaDisconnectTags(
   source: FuxaConfig,
   deviceId: string,
@@ -39,15 +36,7 @@ export function createBaDisconnectTags(
     throw new Error('找不到可用的 ModbusTCP 設備。')
   }
 
-  const usedNames = new Set<string>()
-  for (const candidate of Object.values(config.devices)) {
-    if (!isRecord(candidate) || !isRecord(candidate.tags)) continue
-    for (const tag of Object.values(candidate.tags)) {
-      if (!isRecord(tag)) continue
-      const name = normalizeName(tag.name)
-      if (name) usedNames.add(name)
-    }
-  }
+  const usedNames = collectTagNames(config)
 
   const usedCoilAddresses = new Map<number, string>()
   if (isRecord(device.tags)) {
@@ -64,7 +53,7 @@ export function createBaDisconnectTags(
   for (const input of inputs) {
     const name = typeof input.name === 'string' ? input.name.trim() : ''
     if (!name) throw new Error('站臺名稱不可空白。')
-    const nameKey = normalizeName(name)
+    const nameKey = normalizeTagName(name)
     if (usedNames.has(nameKey)) {
       throw new Error(`Tag 名稱「${name}」已存在，請修改名稱後再建立。`)
     }

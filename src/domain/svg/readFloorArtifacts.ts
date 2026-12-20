@@ -1,7 +1,8 @@
 // Here, floor means a Tag group within one View, not a cross-View building floor.
-import { normalizeFloor } from '../tags/floor'
 import { isRecord } from '../shared/isRecord'
 import { findSvgElementById } from './parseSvg'
+import { itemName } from './itemName'
+import { floorKey } from './floorArtifactKeys'
 
 const FLOOR_ARTIFACT_NAMES = new Set([
   'fuxa_floor_section_title',
@@ -35,15 +36,11 @@ function addFloorId(idsByFloor: Record<string, string[]>, floorKey: string, id: 
   idsByFloor[floorKey] = ids
 }
 
-function itemName(item: unknown): string {
-  return isRecord(item) && typeof item.name === 'string' ? item.name : ''
-}
-
 function inferredTitleFloor(node: Element, id: string, artifactFloorById: Map<string, string>): string {
   const floor = node.getAttribute('data-floor-group')
-  if (floor !== null) return `floor:${normalizeFloor(floor)}`
+  if (floor !== null) return floorKey(floor)
   const text = (node.textContent || '').trim()
-  if (text) return `floor:${normalizeFloor(text === '未設定樓層' ? '' : text)}`
+  if (text) return floorKey(text === '未設定樓層' ? '' : text)
   return artifactFloorById.get(id) || ''
 }
 
@@ -113,9 +110,9 @@ export function readFloorArtifacts(
     if (consumed.has(shapeId)) continue
     if (itemName(shapeItem) === 'fuxa_floor_section_frame') {
       const frameNode = findSvgElementById(doc, shapeId)
-      const floor = frameNode?.getAttribute('data-floor-group')
+      const floor = frameNode?.getAttribute('data-floor-group') ?? null
       const key = frameNode && floor !== null
-        ? `floor:${normalizeFloor(floor)}`
+        ? floorKey(floor)
         : artifactFloorById.get(shapeId)
       if (frameNode && typeof key === 'string') {
         if (!floorFrames[key]) floorFrames[key] = shapeId

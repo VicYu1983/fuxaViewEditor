@@ -2,8 +2,7 @@ import type { ComponentPlacement } from '../layout/gridLayout'
 import { findSvgElementById } from './parseSvg'
 import { existingTagTransform } from './existingTagTransform'
 import type { TagPosition } from './existingTagTransform'
-
-const FLOOR_LAYOUT_MARKER = 'floor-layout-v1'
+import { FLOOR_LAYOUT_MARKER } from './floorArtifactKeys'
 
 export interface ExistingTagLayoutComponent {
   shapeId: string

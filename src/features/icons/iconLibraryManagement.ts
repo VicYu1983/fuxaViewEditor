@@ -11,6 +11,7 @@ import type { IconLibraryEntry, IconMimeType } from '../../domain/icons/iconLibr
 import type { ExportViewModel } from '../../domain/config/prepareFuxaConfigExport'
 import { generateId, type RandomValuesProvider } from '../../domain/ids'
 import { parseSvg, type SvgParserConstructor } from '../../domain/svg/parseSvg'
+import { bytesToBase64 } from '../../domain/shared/bytesToBase64'
 
 const ICON_LIBRARY_EXPORT_FORMAT = 'fuxaSetting-icon-library'
 
@@ -59,16 +60,6 @@ export function importIconLibrary(source: FuxaConfig, input: unknown): FuxaConfi
   const nextConfig = structuredClone(source)
   saveIconLibrary(nextConfig, [...currentIcons, ...importedIcons])
   return nextConfig
-}
-
-function bytesToBase64(bytes: Uint8Array): string {
-  let binary = ''
-  const chunkSize = 0x8000
-  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))
-  }
-  // eslint-disable-next-line no-restricted-globals -- TODO(P2): 改用 domain/shared/bytesToBase64
-  return btoa(binary)
 }
 
 export function identifyIconMimeType(bytes: Uint8Array): IconMimeType | null {

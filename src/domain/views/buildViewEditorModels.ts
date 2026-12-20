@@ -9,6 +9,8 @@ import { getIconAssets, getIconLibrary } from '../icons/iconLibrary'
 import type { MultiStateIconSet } from '../icons/iconLibrary'
 import { readManaged } from '../svg/readManaged'
 import type { SvgParserConstructor } from '../svg/parseSvg'
+import { findSvgElementById } from '../svg/parseSvg'
+import { FLOOR_LAYOUT_MARKER, FLOOR_LAYOUT_TRANSFORM } from '../svg/floorArtifactKeys'
 import type { ExportViewModel } from '../config/prepareFuxaConfigExport'
 import { isRecord } from '../shared/isRecord'
 import { buildTagIndex } from '../tags/index'
@@ -66,8 +68,8 @@ function hasSvgTransform(node: Element): boolean {
   while (current && current.localName !== 'svg') {
     const transform = current.getAttribute('transform')
     const isToolPosition = current === node
-      && current.getAttribute('data-fuxa-floor-layout') === 'floor-layout-v1'
-      && /^translate\(-?\d+(?:\.\d+)? -?\d+(?:\.\d+)?\)$/.test(transform ?? '')
+      && current.getAttribute('data-fuxa-floor-layout') === FLOOR_LAYOUT_MARKER
+      && FLOOR_LAYOUT_TRANSFORM.test(transform ?? '')
     if (transform && !isToolPosition) return true
     current = current.parentElement
   }
@@ -115,8 +117,7 @@ function existingTagComponents(
         || (isRecord(item.property) && typeof item.property.variableId === 'string')
         || item.name === 'fuxa_floor_section_title'
         || /^tc_\d+_label$/.test(typeof item.name === 'string' ? item.name : '')) continue
-    const node = Array.from(parsed.doc.getElementsByTagName('*'))
-      .find((element) => element.getAttribute('id') === id)
+    const node = findSvgElementById(parsed.doc, id)
     if (!node || node.localName !== 'text' || hasSvgTransform(node)) continue
     try {
       labels.push({ id, bounds: measureBounds(parsed.doc, id) })

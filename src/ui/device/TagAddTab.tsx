@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'r
 import { Checkbox, Empty, Input, Select, Space, Switch, Typography } from 'antd'
 import type { IconLibraryEntry } from '../../domain/icons/iconLibrary'
 import type { ExportViewModel } from '../../domain/config/prepareFuxaConfigExport'
-import { isCoilTag, type IndexedTag } from '../../domain/tags/index'
+import { isBooleanTag, isCoilTag, type IndexedTag } from '../../domain/tags/index'
 import { getComponentGraphicChoices } from '../../features/icons/componentGraphics'
 
 const { Text } = Typography
@@ -30,10 +30,6 @@ export interface TagAddTabProps {
   iconLibrary: IconLibraryEntry[]
   onSubmit: (request: TagAddRequest) => void
   onStatusChange: (status: TagAddStatus) => void
-}
-
-function isBooleanTag(tag: IndexedTag) {
-  return ['bool', 'boolean'].includes(tag.type.toLocaleLowerCase())
 }
 
 export const TagAddTab = forwardRef<TagAddTabHandle, TagAddTabProps>(

@@ -2,6 +2,7 @@ import { isRecord } from '../shared/isRecord'
 import { buildVisibilityActions } from '../icons/iconLibrary'
 import type { SvgComponent } from './buildComponentNodes'
 import { labelBackgroundId } from './buildComponentNodes'
+import { PALETTES } from './palette'
 
 export interface ComponentItemEntries {
   shapeEntries: Record<string, unknown>[]
@@ -9,11 +10,6 @@ export interface ComponentItemEntries {
   /** 平面圖 View 才會有：標籤底框的 items 記錄。 */
   labelBackgroundEntry?: Record<string, unknown>
 }
-
-const PALETTES = {
-  normal: ['#00ff07ff', '#f80000ff'],
-  alarm: ['#ff0000ff', '#00ff07ff'],
-} as const
 
 function propertyOf(item: unknown): Record<string, unknown> {
   return isRecord(item) && isRecord(item.property) ? { ...item.property } : {}

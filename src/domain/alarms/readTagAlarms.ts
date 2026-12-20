@@ -1,15 +1,14 @@
 import { isRecord } from '../shared/isRecord'
-import type { TagAlarmLevel } from './manageTagAlarms'
+import { TAG_ALARM_LEVELS, alarmTagId } from './levels'
+import type { TagAlarmLevel } from './levels'
 
 export interface TagAlarmSetting {
   level: TagAlarmLevel
   text: string
 }
 
-const ALARM_LEVEL_KEYS: readonly TagAlarmLevel[] = ['highhigh', 'high', 'low', 'info']
-
 function getEnabledAlarmLevels(alarm: Record<string, unknown>) {
-  return ALARM_LEVEL_KEYS.flatMap((key) => {
+  return TAG_ALARM_LEVELS.flatMap((key) => {
     const level = alarm[key]
     return isRecord(level) && level.enabled === true ? [{ key, level }] : []
   })
@@ -20,9 +19,8 @@ export function readAlarmSettingsByTag(alarms: unknown): Map<string, TagAlarmSet
   if (!Array.isArray(alarms)) return settingsByTag
 
   for (const alarm of alarms) {
-    if (!isRecord(alarm) || !isRecord(alarm.property)
-        || typeof alarm.property.variableId !== 'string') continue
-    const tagId = alarm.property.variableId
+    const tagId = alarmTagId(alarm)
+    if (!tagId || !isRecord(alarm)) continue
     const settings = getEnabledAlarmLevels(alarm).map(({ key, level }) => ({
       level: key,
       text: typeof level.text === 'string' ? level.text : '',
@@ -39,11 +37,11 @@ export function readClosedAlarmTagIds(alarms: unknown): Set<string> {
   if (!Array.isArray(alarms)) return closedTagIds
 
   for (const alarm of alarms) {
-    if (!isRecord(alarm) || !isRecord(alarm.property)
-        || typeof alarm.property.variableId !== 'string') continue
+    const tagId = alarmTagId(alarm)
+    if (!tagId || !isRecord(alarm)) continue
     const hasClosedLevels = Array.isArray(alarm.closedLevels) && alarm.closedLevels.length > 0
     if (hasClosedLevels && !getEnabledAlarmLevels(alarm).length) {
-      closedTagIds.add(alarm.property.variableId)
+      closedTagIds.add(tagId)
     }
   }
   return closedTagIds
@@ -54,12 +52,12 @@ export function readAlarmInversionByTag(alarms: unknown): Map<string, boolean> {
   if (!Array.isArray(alarms)) return inversionByTag
 
   for (const alarm of alarms) {
-    if (!isRecord(alarm) || !isRecord(alarm.property)
-        || typeof alarm.property.variableId !== 'string') continue
+    const tagId = alarmTagId(alarm)
+    if (!tagId || !isRecord(alarm)) continue
     const activeLevels = getEnabledAlarmLevels(alarm).map(({ level }) => level)
     if (activeLevels.length) {
       inversionByTag.set(
-        alarm.property.variableId,
+        tagId,
         activeLevels.every((level) => level.min === 0 && level.max === 0),
       )
     }

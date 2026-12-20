@@ -7,7 +7,7 @@ import { generateId, type RandomValuesProvider } from '../../domain/ids'
 import { parseSvg } from '../../domain/svg/parseSvg'
 import type { SvgParserConstructor } from '../../domain/svg/parseSvg'
 import type { IndexedTag } from '../../domain/tags/index'
-import { buildTagIndex, isCoilTag } from '../../domain/tags/index'
+import { buildTagIndex, isBooleanTag, isCoilTag } from '../../domain/tags/index'
 import { updateComponentGraphic } from '../icons/componentGraphics'
 
 export function collectUsedIds(
@@ -73,8 +73,7 @@ export function createViewComponents(
 ): ExportViewModel {
   for (const tagId of switchTagIds) {
     const tag = tags.find((candidate) => candidate.id === tagId)
-    if (!tag || !isCoilTag(tag)
-        || !['bool', 'boolean'].includes(tag.type.toLocaleLowerCase())) {
+    if (!tag || !isCoilTag(tag) || !isBooleanTag(tag)) {
       throw new Error(`Tag「${tagId}」不是 Boolean Coil，無法建立 Switch。`)
     }
   }
