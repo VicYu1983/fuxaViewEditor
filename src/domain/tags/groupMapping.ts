@@ -100,6 +100,35 @@ export const DEFAULT_TAG_GROUP_MAPPING: readonly TagGroupMappingGroup[] = Object
   },
 ])
 
+interface NormalizedTagGroupMappingGroup {
+  name: string
+  keywords: readonly string[]
+}
+
+/** 預先去除群組名稱空白並將關鍵字正規化，供多次推測重複使用。 */
+export function normalizeTagGroupMapping(
+  mapping: readonly TagGroupMappingGroup[],
+): NormalizedTagGroupMappingGroup[] {
+  return mapping.flatMap((group) => {
+    const name = group.name.trim()
+    if (!name) return []
+    const keywords = group.keywords
+      .map((keyword) => toSimplifiedChinese(keyword.trim()).toLocaleLowerCase())
+      .filter(Boolean)
+    return [{ name, keywords }]
+  })
+}
+
+function inferNormalizedTagGroup(
+  name: string,
+  mapping: readonly NormalizedTagGroupMappingGroup[],
+): string {
+  const normalizedName = toSimplifiedChinese(name.trim()).toLocaleLowerCase()
+  return mapping.find((group) => (
+    group.keywords.some((keyword) => normalizedName.includes(keyword))
+  ))?.name ?? ''
+}
+
 /**
  * 依靜態對應表推測 Tag 群組。
  * 回傳空字串代表無法自動判斷，呼叫端應保留原本的群組。
@@ -108,17 +137,7 @@ export function inferTagGroup(
   name: string,
   mapping: readonly TagGroupMappingGroup[] = DEFAULT_TAG_GROUP_MAPPING,
 ): string {
-  const normalizedName = toSimplifiedChinese(name.trim()).toLocaleLowerCase()
-  for (const group of mapping) {
-    const groupName = group.name.trim()
-    if (!groupName) continue
-    const matched = group.keywords.some((keyword) => {
-      const normalizedKeyword = toSimplifiedChinese(keyword.trim()).toLocaleLowerCase()
-      return normalizedKeyword !== '' && normalizedName.includes(normalizedKeyword)
-    })
-    if (matched) return groupName
-  }
-  return ''
+  return inferNormalizedTagGroup(name, normalizeTagGroupMapping(mapping))
 }
 
 /**
@@ -128,13 +147,12 @@ export function buildTagGroupAssignments(
   tags: readonly TagGroupInferenceSource[],
   mapping: readonly TagGroupMappingGroup[] = DEFAULT_TAG_GROUP_MAPPING,
 ): InferredTagGroup[] {
-  const assignments = new Map<string, string[]>()
-  for (const tag of tags) {
-    const group = inferTagGroup(tag.name, mapping)
-    if (!group || group === tag.floor) continue
-    const tagIds = assignments.get(group) ?? []
-    tagIds.push(tag.id)
-    assignments.set(group, tagIds)
-  }
+  const normalizedMapping = normalizeTagGroupMapping(mapping)
+  const assignments = tags.reduce<Map<string, string[]>>((grouped, tag) => {
+    const group = inferNormalizedTagGroup(tag.name, normalizedMapping)
+    if (!group || group === tag.floor) return grouped
+    grouped.set(group, [...(grouped.get(group) ?? []), tag.id])
+    return grouped
+  }, new Map())
   return [...assignments].map(([value, tagIds]) => ({ tagIds, value }))
 }

@@ -25,17 +25,18 @@ export function moveManagedComponent<T extends FloorLayoutComponent>(
   const source = next[sourceIndex]
   if (!source) return next
   const sourceFloor = floorFor(tags, source.tagId)
-  const targetIndex = next.findIndex((component, index) => (
+  const floors = next.map((component) => (
+    component.managed === false ? undefined : floorFor(tags, component.tagId)
+  ))
+  const targetIndex = floors.findIndex((floor, index) => (
     index !== sourceIndex
-    && component.managed !== false
-    && floorFor(tags, component.tagId) === sourceFloor
+    && floor !== undefined
+    && floor === sourceFloor
     && (direction < 0 ? index < sourceIndex : index > sourceIndex)
-    && !next.slice(
+    && !floors.slice(
       direction < 0 ? index + 1 : sourceIndex + 1,
       direction < 0 ? sourceIndex : index,
-    ).some((between) => (
-      between.managed !== false && floorFor(tags, between.tagId) === sourceFloor
-    ))
+    ).some((betweenFloor) => betweenFloor === sourceFloor)
   ))
   if (targetIndex < 0) return next
 

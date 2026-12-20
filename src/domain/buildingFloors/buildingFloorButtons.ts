@@ -166,11 +166,19 @@ function buttonX(index: number): number {
   return BUTTON_X + index * (BUTTON_WIDTH + BUTTON_GAP)
 }
 
-function buildingFloorButtonY(view: BuildingFloorViewRecord, doc: XMLDocument): number {
+function svgNodes(doc: XMLDocument): Element[] {
+  return Array.from(doc.getElementsByTagName('*'))
+}
+
+function buildingFloorButtonY(
+  view: BuildingFloorViewRecord,
+  doc: XMLDocument,
+  nodes: readonly Element[] = svgNodes(doc),
+): number {
   const titleIds = new Set(Object.entries(view.items).flatMap(([id, item]) =>
     isRecord(item) && item.name === 'view_title' ? [id] : [],
   ))
-  const titleNodes = Array.from(doc.getElementsByTagName('*')).filter((node) =>
+  const titleNodes = nodes.filter((node) =>
     node.localName === 'text'
     && (node.getAttribute('data-name') === 'view_title'
       || titleIds.has(node.getAttribute('id') ?? '')
@@ -187,12 +195,10 @@ function buildingFloorButtonY(view: BuildingFloorViewRecord, doc: XMLDocument): 
 }
 
 function collectDocumentIds(doc: XMLDocument): Set<string> {
-  const ids = new Set<string>()
-  for (const node of Array.from(doc.getElementsByTagName('*'))) {
+  return new Set(svgNodes(doc).flatMap((node) => {
     const id = node.getAttribute('id')
-    if (id) ids.add(id)
-  }
-  return ids
+    return id ? [id] : []
+  }))
 }
 
 // 受管按鈕以 id 識別：items 內 name 為受管名稱者，加上 extra 索引記錄的 id。
@@ -201,13 +207,14 @@ function collectManagedButtonIds(
   view: BuildingFloorViewRecord,
   indexedButtonIds: Record<string, string>,
   doc?: XMLDocument,
+  nodes?: readonly Element[],
 ): Set<string> {
   const ids = new Set<string>(Object.values(indexedButtonIds))
   for (const [id, item] of Object.entries(view.items)) {
     if (isRecord(item) && item.name === BUILDING_FLOOR_BUTTON_NAME) ids.add(id)
   }
   if (doc) {
-    for (const node of Array.from(doc.getElementsByTagName('*'))) {
+    for (const node of nodes ?? svgNodes(doc)) {
       if (node.getAttribute('data-name') !== BUILDING_FLOOR_BUTTON_NAME) continue
       const id = node.getAttribute('id')
       if (id) ids.add(id)
@@ -324,12 +331,13 @@ function viewNeedsButtonSync(
       || Object.keys(indexedButtonIds).length !== floors.length) return true
 
   const doc = parseSvg(view.svgcontent, Parser)
-  const managedIds = collectManagedButtonIds(view, indexedButtonIds, doc)
+  const nodes = svgNodes(doc)
+  const managedIds = collectManagedButtonIds(view, indexedButtonIds, doc, nodes)
   if (managedIds.size !== new Set(expectedIds).size
       || !expectedIds.every((id) => id && managedIds.has(id))) return true
   if (findLegacyButtonIds(view, floors, managedIds).size > 0) return true
 
-  const y = buildingFloorButtonY(view, doc)
+  const y = buildingFloorButtonY(view, doc, nodes)
   return !floors.every((floor, index) => (
     buttonMatchesSpec(view, doc, floor, expectedIds[index]!, buttonX(index), y)
   ))
@@ -339,8 +347,9 @@ function removeButtons(
   view: BuildingFloorViewRecord,
   doc: XMLDocument,
   ids: ReadonlySet<string>,
+  nodes: readonly Element[] = svgNodes(doc),
 ): void {
-  for (const node of Array.from(doc.getElementsByTagName('*'))) {
+  for (const node of nodes) {
     if (node.getAttribute('data-name') === BUILDING_FLOOR_BUTTON_NAME) {
       node.parentNode?.removeChild(node)
     }
@@ -468,16 +477,17 @@ export function syncBuildingFloorButtons(
     }
 
     const doc = parseSvg(view.svgcontent, Parser)
-    const managedIds = collectManagedButtonIds(view, previousButtonIds, doc)
+    const nodes = svgNodes(doc)
+    const managedIds = collectManagedButtonIds(view, previousButtonIds, doc, nodes)
     const legacyIds = findLegacyButtonIds(view, floors, managedIds)
-    removeButtons(view, doc, new Set([...managedIds, ...legacyIds]))
+    removeButtons(view, doc, new Set([...managedIds, ...legacyIds]), nodes)
     if (floors.length) {
       nextButtonIndex[view.id] = appendFloorButtons(
         view,
         doc,
         floors,
         previousButtonIds,
-        buildingFloorButtonY(view, doc),
+        buildingFloorButtonY(view, doc, nodes),
         allocateId,
       )
     }

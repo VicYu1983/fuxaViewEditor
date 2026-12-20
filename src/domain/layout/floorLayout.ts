@@ -114,6 +114,75 @@ export function groupComponentsByFloor(
   return groupByFloor(components, (component) => tagFor(tags, component.tagId)?.floor)
 }
 
+interface EdgeInsets {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
+function rectEdges(x: number, y: number, width: number, height: number): EdgeInsets {
+  return { left: x, top: y, right: x + width, bottom: y + height }
+}
+
+function entryEdges(
+  component: FloorLayoutComponent,
+  placement: ComponentPlacement,
+  fontSize: number,
+): EdgeInsets[] {
+  const { shape, label } = placement
+  const originalBounds = component.managed === false ? component.originalBounds : undefined
+  const companionEdges = originalBounds
+    ? (component.companions ?? []).flatMap((companion) => {
+      if (!companion.bounds) return []
+      const dx = shape.x - originalBounds.x
+      const dy = shape.y - originalBounds.y
+      return [rectEdges(
+        companion.bounds.x + dx,
+        companion.bounds.y + dy,
+        companion.bounds.width,
+        companion.bounds.height,
+      )]
+    })
+    : []
+  const labelBounds = getSvgTextBounds(component.label, label.x, label.y, label.anchor, fontSize)
+  return [
+    rectEdges(shape.x, shape.y, shape.width, shape.height),
+    ...companionEdges,
+    { left: labelBounds.left, top: labelBounds.top, right: labelBounds.right, bottom: labelBounds.bottom },
+  ]
+}
+
+function computeSectionBounds(
+  title: string,
+  entries: readonly FloorLayoutEntry[],
+  titleY: number,
+  titleFontSize: number,
+  grid: GridSettings,
+): Bounds {
+  const originX = Number(grid.originX) || 0
+  const initial: EdgeInsets = {
+    left: originX,
+    top: titleY - titleFontSize * 0.8,
+    right: originX + measureSvgText(title, titleFontSize),
+    bottom: titleY + titleFontSize * 0.2,
+  }
+  const edges = entries
+    .flatMap(({ component, placement }) => entryEdges(component, placement, titleFontSize))
+    .reduce<EdgeInsets>((acc, rect) => ({
+      left: Math.min(acc.left, rect.left),
+      top: Math.min(acc.top, rect.top),
+      right: Math.max(acc.right, rect.right),
+      bottom: Math.max(acc.bottom, rect.bottom),
+    }), initial)
+  return {
+    x: edges.left,
+    y: edges.top,
+    width: edges.right - edges.left,
+    height: edges.bottom - edges.top,
+  }
+}
+
 export function layoutFloorComponents(
   components: readonly FloorLayoutComponent[],
   settings: Partial<GridSettings>,
@@ -126,12 +195,17 @@ export function layoutFloorComponents(
   const frame = normalizeFloorGroupFrameSettings(frameSettings)
   const sectionGap = Math.max(0, Number(grid.gapY) || 0)
   const titleFontSize = Math.max(8, Number(grid.labelFontSize) || DEFAULT_GRID.labelFontSize)
-  const sections: FloorLayoutSection[] = []
-  const placements: FloorLayoutEntry[] = []
-  let nextTitleY = Number(grid.originY) || 0
+  const originX = Number(grid.originX) || 0
+  const safeCanvasWidth = Number.isFinite(canvasWidth) && canvasWidth > 0
+    ? canvasWidth
+    : 1024
+  const horizontalInset = Math.min(10, safeCanvasWidth / 2)
 
-  for (const group of groupComponentsByFloor(components, tags)) {
-    const titleY = nextTitleY + titleFontSize
+  const layoutState = groupComponentsByFloor(components, tags).reduce<{
+    sections: FloorLayoutSection[]
+    nextTitleY: number
+  }>((state, group) => {
+    const titleY = state.nextTitleY + titleFontSize
     const sectionGrid = {
       ...grid,
       originY: titleY + sectionGap + titleFontSize + Number(grid.labelOffset || 0),
@@ -144,72 +218,29 @@ export function layoutFloorComponents(
       }
       return { component, placement: shiftPlacement(placement, tagOffsets[component.tagId]) }
     })
-    const titleWidth = measureSvgText(group.title, titleFontSize)
-    const bounds = {
-      left: Number(grid.originX) || 0,
-      top: titleY - titleFontSize * 0.8,
-      right: (Number(grid.originX) || 0) + titleWidth,
-      bottom: titleY + titleFontSize * 0.2,
-    }
-
-    for (const { component, placement } of entries) {
-      bounds.left = Math.min(bounds.left, placement.shape.x)
-      bounds.top = Math.min(bounds.top, placement.shape.y)
-      bounds.right = Math.max(bounds.right, placement.shape.x + placement.shape.width)
-      bounds.bottom = Math.max(bounds.bottom, placement.shape.y + placement.shape.height)
-
-      if (component.managed === false && component.originalBounds) {
-        const dx = placement.shape.x - component.originalBounds.x
-        const dy = placement.shape.y - component.originalBounds.y
-        for (const companion of component.companions ?? []) {
-          if (!companion.bounds) continue
-          bounds.left = Math.min(bounds.left, companion.bounds.x + dx)
-          bounds.top = Math.min(bounds.top, companion.bounds.y + dy)
-          bounds.right = Math.max(
-            bounds.right,
-            companion.bounds.x + dx + companion.bounds.width,
-          )
-          bounds.bottom = Math.max(
-            bounds.bottom,
-            companion.bounds.y + dy + companion.bounds.height,
-          )
-        }
-      }
-
-      const labelBounds = getSvgTextBounds(
-        component.label,
-        placement.label.x,
-        placement.label.y,
-        placement.label.anchor,
-        titleFontSize,
-      )
-      bounds.left = Math.min(bounds.left, labelBounds.left)
-      bounds.top = Math.min(bounds.top, labelBounds.top)
-      bounds.right = Math.max(bounds.right, labelBounds.right)
-      bounds.bottom = Math.max(bounds.bottom, labelBounds.bottom)
-    }
-
-    const safeCanvasWidth = Number.isFinite(canvasWidth) && canvasWidth > 0
-      ? canvasWidth
-      : 1024
-    const horizontalInset = Math.min(10, safeCanvasWidth / 2)
+    const bounds = computeSectionBounds(group.title, entries, titleY, titleFontSize, grid)
     const sectionFrame: Bounds = {
       x: horizontalInset,
-      y: bounds.top - frame.padding,
+      y: bounds.y - frame.padding,
       width: safeCanvasWidth - horizontalInset * 2,
-      height: bounds.bottom - bounds.top + frame.padding * 2,
+      height: bounds.height + frame.padding * 2,
     }
-    sections.push({
+    const section: FloorLayoutSection = {
       floor: group.floor,
       title: group.title,
       titleY,
-      x: Number(grid.originX) || 0,
+      x: originX,
       frame: sectionFrame,
       entries,
-    })
-    placements.push(...entries)
-    nextTitleY = sectionFrame.y + sectionFrame.height + sectionGap + frame.padding
-  }
+    }
+    return {
+      sections: [...state.sections, section],
+      nextTitleY: sectionFrame.y + sectionFrame.height + sectionGap + frame.padding,
+    }
+  }, { sections: [], nextTitleY: Number(grid.originY) || 0 })
 
-  return { sections, placements }
+  return {
+    sections: layoutState.sections,
+    placements: layoutState.sections.flatMap((section) => section.entries),
+  }
 }

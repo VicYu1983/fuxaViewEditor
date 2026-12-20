@@ -50,12 +50,12 @@ export interface TagStateMatch {
   normallyClosed: boolean
 }
 
-interface StateMatcher {
+export interface StateMatcher {
   state: string
   normalizedKeywords: string[]
 }
 
-function buildStateMatchers(groups: readonly AutoViewStateGroup[]): StateMatcher[] {
+export function buildStateMatchers(groups: readonly AutoViewStateGroup[]): StateMatcher[] {
   return groups.flatMap((group) => {
     const state = group.state.trim()
     if (!state) return []
@@ -77,28 +77,29 @@ function buildStateMatchers(groups: readonly AutoViewStateGroup[]): StateMatcher
 export function parseTagState(
   name: string,
   groups: readonly AutoViewStateGroup[],
+  matchers: readonly StateMatcher[] = buildStateMatchers(groups),
 ): TagStateMatch {
   const withoutNc = name.replace(NORMALLY_CLOSED_PATTERN, '').trim()
   const normallyClosed = withoutNc.length !== name.trim().length
   const lower = toSimplifiedChinese(withoutNc).toLocaleLowerCase()
-  const matchers = buildStateMatchers(groups)
+  const matched = matchers.reduce<{ state: string; keyword: string } | undefined>(
+    (best, matcher) => matcher.normalizedKeywords.reduce<{ state: string; keyword: string } | undefined>(
+      (current, keyword) => (
+        keyword.length > (current?.keyword.length ?? 0) && lower.endsWith(keyword)
+          ? { state: matcher.state, keyword }
+          : current
+      ),
+      best,
+    ),
+    undefined,
+  )
 
-  let matchedState: string | undefined
-  let base = withoutNc
-  let matchedLength = 0
-  for (const matcher of matchers) {
-    for (const keyword of matcher.normalizedKeywords) {
-      if (keyword.length > matchedLength && lower.endsWith(keyword)) {
-        matchedState = matcher.state
-        base = withoutNc.slice(0, withoutNc.length - keyword.length)
-        matchedLength = keyword.length
-      }
-    }
-  }
-
+  const rawBase = matched
+    ? withoutNc.slice(0, withoutNc.length - matched.keyword.length)
+    : withoutNc
   return {
-    base: base.replace(/[\s_\-/]+$/, '').trim(),
-    ...(matchedState === undefined ? {} : { state: matchedState }),
+    base: rawBase.replace(/[\s_\-/]+$/, '').trim(),
+    ...(matched === undefined ? {} : { state: matched.state }),
     normallyClosed,
   }
 }

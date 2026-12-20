@@ -48,8 +48,9 @@ export function createBlankView(
   name: string,
   selectedViewId: string,
   runtime: CreateBlankViewRuntime,
+  providedUsedIds?: Set<string>,
 ): { view: Record<string, unknown>; titleId: string } {
-  const usedIds = collectUsedIds(config, runtime.Parser)
+  const usedIds = providedUsedIds ?? collectUsedIds(config, runtime.Parser)
   const id = generateId('v', usedIds, runtime.crypto)
   const titleId = generateId('svg', usedIds, runtime.crypto)
 

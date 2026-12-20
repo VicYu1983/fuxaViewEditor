@@ -19,13 +19,14 @@ export function buildTagViewOptions(
   config: Pick<ParsedFuxaConfig, 'rawConfig' | 'views'>,
   models: ReadonlyMap<string, ExportViewModel>,
 ): Map<string, FuxaViewSummary[]> {
-  const optionsByTag = new Map<string, FuxaViewSummary[]>()
+  let viewById: Map<string, FuxaViewSummary> | undefined
+  const viewFor = (viewId: string, viewName?: string): FuxaViewSummary => {
+    viewById ??= new Map(config.views.map((view) => [view.id, view]))
+    return viewById.get(viewId) ?? { id: viewId, key: viewId, name: viewName || viewId }
+  }
+  const entries: Array<{ tagId: string; view: FuxaViewSummary }> = []
   const addTagView = (tagId: string, viewId: string, viewName?: string) => {
-    const view = config.views.find((candidate) => candidate.id === viewId)
-      ?? { id: viewId, key: viewId, name: viewName || viewId }
-    const options = optionsByTag.get(tagId) ?? []
-    if (!options.some((candidate) => candidate.id === viewId)) options.push(view)
-    optionsByTag.set(tagId, options)
+    entries.push({ tagId, view: viewFor(viewId, viewName) })
   }
   if (Array.isArray(config.rawConfig.hmi.views)) {
     for (const rawView of config.rawConfig.hmi.views) {
@@ -42,7 +43,7 @@ export function buildTagViewOptions(
     }
   }
   for (const [viewId, model] of models) {
-    const viewName = config.views.find((candidate) => candidate.id === viewId)?.name
+    const viewName = viewFor(viewId).name
     for (const component of model.components) {
       if (component.tagId) addTagView(component.tagId, viewId, viewName)
       for (const binding of component.multiStateBindings ?? []) {
@@ -50,5 +51,10 @@ export function buildTagViewOptions(
       }
     }
   }
-  return optionsByTag
+  return entries.reduce<Map<string, FuxaViewSummary[]>>((optionsByTag, { tagId, view }) => {
+    const options = optionsByTag.get(tagId) ?? []
+    if (!options.some((candidate) => candidate.id === view.id)) options.push(view)
+    optionsByTag.set(tagId, options)
+    return optionsByTag
+  }, new Map())
 }

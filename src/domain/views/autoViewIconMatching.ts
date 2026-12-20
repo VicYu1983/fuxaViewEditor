@@ -1,7 +1,9 @@
 import type { IconLibraryEntry } from '../icons/iconLibrary'
 import {
+  buildStateMatchers,
   parseTagState,
   type AutoViewStateGroup,
+  type StateMatcher,
 } from './autoViewStateMapping'
 
 /** 將常見簡體／異體字統一，避免比對時因字形不同而漏配。 */
@@ -53,6 +55,7 @@ interface IconNameCandidate {
 function iconNameCandidates(
   icon: IconLibraryEntry,
   stateMapping: readonly AutoViewStateGroup[],
+  stateMatchers: readonly StateMatcher[],
 ): IconNameCandidate[] {
   const candidates: IconNameCandidate[] = []
   const seen = new Set<string>()
@@ -64,7 +67,7 @@ function iconNameCandidates(
   }
   add(icon.name)
   // 「偵烟器異常」這類圖示名稱本身含狀態字，也要能用「偵烟器」比對 Tag 基底。
-  add(parseTagState(icon.name, stateMapping).base)
+  add(parseTagState(icon.name, stateMapping, stateMatchers).base)
   return candidates
 }
 
@@ -72,29 +75,25 @@ function matchIconByName(
   tagName: string,
   icons: readonly IconLibraryEntry[],
   stateMapping: readonly AutoViewStateGroup[],
+  stateMatchers: readonly StateMatcher[],
 ): AutoViewIconMatch | undefined {
-  const fullName = parseTagState(tagName, stateMapping)
+  const fullName = parseTagState(tagName, stateMapping, stateMatchers)
   const tagCandidates = [
     normalizeAutoViewText(tagName),
     normalizeAutoViewText(fullName.base),
   ].filter(Boolean)
 
-  let best: AutoViewIconMatch | undefined
-  icons.forEach((icon) => {
-    for (const candidate of iconNameCandidates(icon, stateMapping)) {
-      if (!tagCandidates.some((tagName) => tagName.includes(candidate.normalized))) continue
-      if (!best
-          || candidate.normalized.length > best.matchedLength) {
-        best = {
-          icon,
-          matchedName: candidate.source,
-          matchedLength: candidate.normalized.length,
-        }
-      }
-      break
-    }
-  })
-  return best
+  return icons
+    .flatMap((icon) => {
+      const candidate = iconNameCandidates(icon, stateMapping, stateMatchers)
+        .find((candidate) => tagCandidates.some((tagName) => tagName.includes(candidate.normalized)))
+      return candidate
+        ? [{ icon, matchedName: candidate.source, matchedLength: candidate.normalized.length }]
+        : []
+    })
+    .reduce<AutoViewIconMatch | undefined>((best, match) => (
+      !best || match.matchedLength > best.matchedLength ? match : best
+    ), undefined)
 }
 
 function findIconByName(
@@ -109,8 +108,9 @@ function fallbackMatch(
   tagName: string,
   icons: readonly IconLibraryEntry[],
   stateMapping: readonly AutoViewStateGroup[],
+  stateMatchers: readonly StateMatcher[],
 ): AutoViewIconMatch | undefined {
-  const parsed = parseTagState(tagName, stateMapping)
+  const parsed = parseTagState(tagName, stateMapping, stateMatchers)
   const normalized = normalizeAutoViewText(parsed.base || tagName)
   const full = normalizeAutoViewText(tagName)
 
@@ -152,10 +152,11 @@ export function matchAutoViewIcon(
   tagName: string,
   icons: readonly IconLibraryEntry[],
   stateMapping: readonly AutoViewStateGroup[],
+  stateMatchers: readonly StateMatcher[] = buildStateMatchers(stateMapping),
 ): AutoViewIconMatch | undefined {
   if (!tagName.trim() || icons.length === 0) return undefined
-  return matchIconByName(tagName, icons, stateMapping)
-    ?? fallbackMatch(tagName, icons, stateMapping)
+  return matchIconByName(tagName, icons, stateMapping, stateMatchers)
+    ?? fallbackMatch(tagName, icons, stateMapping, stateMatchers)
 }
 
 export type AutoViewIconType = 'single' | 'pair' | 'multi'

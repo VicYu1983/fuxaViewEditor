@@ -72,22 +72,32 @@ export function moveModbusDeviceTags(
   }
 
   const usedNames = collectTagNames(config)
-  const renamed: MovedDeviceTagRename[] = []
-  for (const { tagId, record } of moving) {
+  const movedEntries = moving.map(({ tagId, record }) => {
     const from = typeof record.name === 'string' ? record.name : ''
-    let to = from
-    if (usedNames.has(normalizeTagName(from))) {
-      let index = 1
-      while (usedNames.has(normalizeTagName(`${from}_${index}`))) index++
-      to = `${from}_${index}`
-      record.name = to
-      renamed.push({ tagId, from, to })
-    }
+    const to = resolveUniqueTagName(from, usedNames)
     usedNames.add(normalizeTagName(to))
-    record.id = tagId
-    record.timestamp = now()
-    targetTags[tagId] = record
-  }
+    return {
+      tagId,
+      record: {
+        ...record,
+        ...(to === from ? {} : { name: to }),
+        id: tagId,
+        timestamp: now(),
+      },
+      renamed: to === from ? undefined : { tagId, from, to },
+    }
+  })
+  for (const { tagId, record } of movedEntries) targetTags[tagId] = record
+  const renamed = movedEntries.flatMap((entry) => (
+    entry.renamed ? [entry.renamed] : []
+  ))
 
   return { config, moved: moving.length, renamed }
+}
+
+function resolveUniqueTagName(base: string, usedNames: ReadonlySet<string>): string {
+  if (!usedNames.has(normalizeTagName(base))) return base
+  let index = 1
+  while (usedNames.has(normalizeTagName(`${base}_${index}`))) index += 1
+  return `${base}_${index}`
 }

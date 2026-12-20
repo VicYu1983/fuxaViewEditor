@@ -37,6 +37,13 @@ function positiveDimension(value: number | undefined, fallback: number): number 
     : fallback
 }
 
+function prefixSums(values: readonly number[], gap: number): number[] {
+  return values.reduce<number[]>(
+    (sums, value) => [...sums, (sums[sums.length - 1] ?? 0) + value + gap],
+    [0],
+  )
+}
+
 export function layoutComponents(
   components: readonly LayoutComponent[],
   settings: Partial<GridSettings>,
@@ -52,8 +59,6 @@ export function layoutComponents(
     Math.max(ICON_SCALE_MIN, Number(grid.iconScale) || DEFAULT_GRID.iconScale),
   ) / 100
   const rows = Math.ceil(components.length / columns)
-  const columnWidths = Array<number>(columns).fill(0)
-  const rowHeights = Array<number>(rows).fill(0)
   const sizes = components.map((component) => {
     const standard = component.template === 'cylinder'
       ? CYLINDER_SIZE
@@ -63,16 +68,18 @@ export function layoutComponents(
       height: positiveDimension(component.layoutHeight, standard.height * iconScale),
     }
   })
-
-  for (const [index, size] of sizes.entries()) {
-    const column = index % columns
-    const row = Math.floor(index / columns)
-    columnWidths[column] = Math.max(columnWidths[column] ?? 0, size.width)
-    rowHeights[row] = Math.max(
-      rowHeights[row] ?? 0,
-      size.height + fontSize + labelOffset,
-    )
-  }
+  const columnWidths = Array.from({ length: columns }, (_, column) =>
+    sizes.reduce((maximum, size, index) => (
+      index % columns === column ? Math.max(maximum, size.width) : maximum
+    ), 0))
+  const rowHeights = Array.from({ length: rows }, (_, row) =>
+    sizes.reduce((maximum, size, index) => (
+      Math.floor(index / columns) === row
+        ? Math.max(maximum, size.height + fontSize + labelOffset)
+        : maximum
+    ), 0))
+  const columnOffsets = prefixSums(columnWidths, gapX)
+  const rowOffsets = prefixSums(rowHeights, gapY)
 
   return components.map((component, index) => {
     const size = sizes[index]
@@ -80,10 +87,8 @@ export function layoutComponents(
 
     const column = index % columns
     const row = Math.floor(index / columns)
-    const cellX = Number(grid.originX)
-      + columnWidths.slice(0, column).reduce((sum, width) => sum + width + gapX, 0)
-    const cellY = Number(grid.originY)
-      + rowHeights.slice(0, row).reduce((sum, height) => sum + height + gapY, 0)
+    const cellX = Number(grid.originX) + (columnOffsets[column] ?? 0)
+    const cellY = Number(grid.originY) + (rowOffsets[row] ?? 0)
     const shape = { x: cellX, y: cellY, width: size.width, height: size.height }
     const centerX = cellX + size.width / 2
     const centerY = cellY + size.height / 2

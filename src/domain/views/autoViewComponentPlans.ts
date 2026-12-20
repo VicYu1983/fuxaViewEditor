@@ -6,6 +6,7 @@ import {
   normalizeAutoViewText,
 } from './autoViewIconMatching'
 import {
+  buildStateMatchers,
   parseTagState,
   type AutoViewStateGroup,
 } from './autoViewStateMapping'
@@ -206,9 +207,10 @@ export function buildAutoViewComponentPlans({
   iconOverrides = {},
 }: BuildPlansOptions): AutoViewDevicePlan[] {
   const groups = new Map<string, { base: string; entries: DeviceEntry[] }>()
+  const stateMatchers = buildStateMatchers(stateMapping)
 
   for (const tag of tags) {
-    const parsed = parseTagState(tag.name, stateMapping)
+    const parsed = parseTagState(tag.name, stateMapping, stateMatchers)
     const base = parsed.base || tag.name
     const groupKey = normalizeAutoViewText(base) || tag.id
     const group = groups.get(groupKey) ?? { base, entries: [] }
@@ -223,9 +225,9 @@ export function buildAutoViewComponentPlans({
 
   return Array.from(groups.values(), (group) => {
     const key = autoViewDeviceKey(viewKey, group.base)
-    const autoMatch = matchAutoViewIcon(group.base, icons, stateMapping)
+    const autoMatch = matchAutoViewIcon(group.base, icons, stateMapping, stateMatchers)
       ?? group.entries
-        .map((entry) => matchAutoViewIcon(entry.tag.name, icons, stateMapping))
+        .map((entry) => matchAutoViewIcon(entry.tag.name, icons, stateMapping, stateMatchers))
         .find((match) => match !== undefined)
     const overrideValue = iconOverrides[key] ?? AUTO_VIEW_ICON_AUTO
     const selectedIcon = overrideValue === AUTO_VIEW_ICON_AUTO

@@ -112,7 +112,7 @@ export function classifyTagsForViews(
   tags: readonly IndexedTag[],
   groups: readonly AutoViewGroup[],
 ): AutoViewClassification {
-  const normalizedGroups = groups.map((group) => {
+  const definitions = groups.map((group) => {
     const keywords = normalizeKeywords(group.keywords)
     return {
       name: group.name.trim(),
@@ -120,41 +120,32 @@ export function classifyTagsForViews(
       matchers: keywords.map((keyword) => (
         toSimplifiedChinese(keyword).toLocaleLowerCase()
       )),
-      tags: [] as IndexedTag[],
     }
   })
-  const unclassified: IndexedTag[] = []
-  const ambiguous: AutoViewAmbiguousTag[] = []
-
-  for (const tag of tags) {
+  const classified = tags.map((tag) => {
     const name = toSimplifiedChinese(tag.name.trim()).toLocaleLowerCase()
     const matches = name
-      ? normalizedGroups.flatMap((group, index) => (
+      ? definitions.flatMap((group, index) => (
         group.matchers.some((keyword) => name.includes(keyword)) ? [index] : []
       ))
       : []
-
-    if (matches.length === 0) {
-      unclassified.push(tag)
-      continue
-    }
-
-    normalizedGroups[matches[0]!]!.tags.push(tag)
-    if (matches.length > 1) {
-      ambiguous.push({
-        tag,
-        groupNames: matches.map((index) => normalizedGroups[index]!.name),
-      })
-    }
-  }
+    return { tag, matches }
+  })
+  const matchedGroup = classified.flatMap(({ tag, matches }) => (
+    matches.length > 0 ? [{ tag, groupIndex: matches[0]! }] : []
+  ))
 
   return {
-    groups: normalizedGroups.map((group) => ({
+    groups: definitions.map((group, index) => ({
       name: group.name,
       keywords: group.keywords,
-      tags: group.tags,
+      tags: matchedGroup.flatMap((entry) => entry.groupIndex === index ? [entry.tag] : []),
     })),
-    unclassified,
-    ambiguous,
+    unclassified: classified.flatMap(({ tag, matches }) => matches.length === 0 ? [tag] : []),
+    ambiguous: classified.flatMap(({ tag, matches }) => (
+      matches.length > 1
+        ? [{ tag, groupNames: matches.map((index) => definitions[index]!.name) }]
+        : []
+    )),
   }
 }

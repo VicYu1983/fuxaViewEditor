@@ -14,29 +14,61 @@ export interface TagFloorAssignment {
   value: unknown
 }
 
+interface FloorState {
+  floor: string
+  storedFloor: unknown
+  hasStoredFloor: boolean
+}
+
+interface PendingFloorWrite {
+  tag: FuxaTag
+  value: unknown
+}
+
+function initialState(tag: FuxaTag, floor: string): FloorState {
+  const extra = isRecord(tag.extra) ? tag.extra : undefined
+  const hasStoredFloor = Boolean(extra && Object.hasOwn(extra, 'floor'))
+  return {
+    floor,
+    storedFloor: hasStoredFloor ? extra?.floor : undefined,
+    hasStoredFloor,
+  }
+}
+
 function applyAssignments(
   config: FuxaConfig,
   assignments: readonly TagFloorAssignment[],
 ): number {
   const index = buildTagIndex(config)
-  const changedTags = new Set<FuxaTag>()
-  for (const { tagIds, value } of assignments) {
+  const plan = assignments.reduce<{
+    writes: PendingFloorWrite[]
+    changedTags: Set<FuxaTag>
+    states: Map<FuxaTag, FloorState>
+  }>((state, { tagIds, value }) => {
     const normalizedValue = normalizeFloor(value)
-    for (const id of tagIds) {
+    return tagIds.reduce((current, id) => {
       const indexed = index.get(id)
-      if (!indexed) continue
+      if (!indexed) return current
       const tag = indexed.record
-      const extra = isRecord(tag.extra) ? tag.extra : undefined
-      const hasStoredFloor = Boolean(extra && Object.hasOwn(extra, 'floor'))
-      const storedFloor = hasStoredFloor ? extra?.floor : undefined
-      if (indexed.floor === normalizedValue && (
-        normalizedValue ? storedFloor === normalizedValue : !hasStoredFloor
-      )) continue
-      changedTags.add(tag)
-      setTagFloor(tag, value)
-    }
-  }
-  return changedTags.size
+      const tagState = current.states.get(tag) ?? initialState(tag, indexed.floor)
+      const unchanged = tagState.floor === normalizedValue && (
+        normalizedValue ? tagState.storedFloor === normalizedValue : !tagState.hasStoredFloor
+      )
+      if (unchanged) return current
+      return {
+        writes: [...current.writes, { tag, value }],
+        changedTags: new Set([...current.changedTags, tag]),
+        states: new Map(current.states).set(tag, {
+          floor: normalizedValue,
+          storedFloor: normalizedValue || undefined,
+          hasStoredFloor: Boolean(normalizedValue),
+        }),
+      }
+    }, state)
+  }, { writes: [], changedTags: new Set(), states: new Map() })
+
+  for (const { tag, value } of plan.writes) setTagFloor(tag, value)
+  return plan.changedTags.size
 }
 
 export function applyTagFloors(

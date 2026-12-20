@@ -19,17 +19,17 @@ export function createAutoViewComponents(
   models: ReadonlyMap<string, ExportViewModel>,
   plans: readonly AutoViewDevicePlan[],
   runtime: CreateAutoViewComponentsRuntime,
+  providedUsedIds?: Set<string>,
 ): ExportViewModel {
-  const usedIds = collectUsedIds(config, models, runtime.Parser)
-  let sequence = model.components.reduce(
+  const usedIds = providedUsedIds ?? collectUsedIds(config, models, runtime.Parser)
+  const baseSeq = model.components.reduce(
     (maximum, component) => Math.max(maximum, Number(component.seq) || 0),
     0,
   )
-  const created = plans.flatMap((plan) => plan.components).map((planned) => {
-    sequence += 1
+  const created = plans.flatMap((plan) => plan.components).map((planned, index) => {
     const common = {
       key: `new-${generateId('component', usedIds, runtime.crypto)}`,
-      seq: sequence,
+      seq: baseSeq + index + 1,
       tagId: planned.tagIds[0] ?? '',
       label: planned.label,
       palette: 'normal' as const,

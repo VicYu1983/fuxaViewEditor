@@ -107,8 +107,11 @@ export function removeRenamedViewNavigationItems(
 
 // Rebuilds hmi.layout.navigation.items so every view has exactly one navigation entry.
 export function syncNavigationItems(config: FuxaConfig): FuxaConfig {
-  if (!navigationNeedsSync(config)) return config
-  const layout = isRecord(config.hmi.layout) ? config.hmi.layout : {}
+  if (!isRecord(config.hmi.layout)) return config
+  const layout = config.hmi.layout
+  const current = isRecord(layout.navigation) ? layout.navigation.items : undefined
+  const items = buildNavigationItems(config)
+  if (JSON.stringify(current) === JSON.stringify(items)) return config
   const navigation = isRecord(layout.navigation) ? layout.navigation : {}
   return {
     ...config,
@@ -116,7 +119,7 @@ export function syncNavigationItems(config: FuxaConfig): FuxaConfig {
       ...config.hmi,
       layout: {
         ...layout,
-        navigation: { ...navigation, items: buildNavigationItems(config) },
+        navigation: { ...navigation, items },
       },
     },
   }

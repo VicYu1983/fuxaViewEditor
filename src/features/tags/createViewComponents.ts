@@ -70,33 +70,32 @@ export function createViewComponents(
   graphic = 'rect',
   icons: readonly IconLibraryEntry[] = [],
   switchTagIds: ReadonlySet<string> = new Set(),
+  providedUsedIds?: Set<string>,
 ): ExportViewModel {
+  const tagsById = new Map(tags.map((tag) => [tag.id, tag]))
   for (const tagId of switchTagIds) {
-    const tag = tags.find((candidate) => candidate.id === tagId)
+    const tag = tagsById.get(tagId)
     if (!tag || !isCoilTag(tag) || !isBooleanTag(tag)) {
       throw new Error(`Tag「${tagId}」不是 Boolean Coil，無法建立 Switch。`)
     }
   }
-  const usedIds = collectUsedIds(config, models, runtime.Parser)
-  let sequence = model.components.reduce(
+  const usedIds = providedUsedIds ?? collectUsedIds(config, models, runtime.Parser)
+  const baseSeq = model.components.reduce(
     (maximum, component) => Math.max(maximum, Number(component.seq) || 0),
     0,
   )
-  const components = tags.map((tag): ExportViewModel['components'][number] => {
-    sequence += 1
-    return {
-      key: `new-${generateId('component', usedIds, runtime.crypto)}`,
-      seq: sequence,
-      tagId: tag.id,
-      label: tag.name,
-      template: switchTagIds.has(tag.id) ? 'switch' : 'rect',
-      palette: 'normal',
-      shapeId: generateId('SHE', usedIds, runtime.crypto),
-      labelId: generateId('svg', usedIds, runtime.crypto),
-      shapeInnerIds: [generateId('SHE', usedIds, runtime.crypto)],
-      managed: true,
-    }
-  }).map((component) => component.template === 'switch' || graphic === 'rect'
+  const components = tags.map((tag, index): ExportViewModel['components'][number] => ({
+    key: `new-${generateId('component', usedIds, runtime.crypto)}`,
+    seq: baseSeq + index + 1,
+    tagId: tag.id,
+    label: tag.name,
+    template: switchTagIds.has(tag.id) ? 'switch' : 'rect',
+    palette: 'normal',
+    shapeId: generateId('SHE', usedIds, runtime.crypto),
+    labelId: generateId('svg', usedIds, runtime.crypto),
+    shapeInnerIds: [generateId('SHE', usedIds, runtime.crypto)],
+    managed: true,
+  })).map((component) => component.template === 'switch' || graphic === 'rect'
     ? component
     : updateComponentGraphic(
       component,

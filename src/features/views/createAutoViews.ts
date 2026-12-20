@@ -29,7 +29,7 @@ import {
 } from '../../domain/views/autoViewStateMapping'
 import { applyTagFloorAssignments } from '../floors/applyTagFloors'
 import { createAutoViewComponents } from '../tags/createAutoViewComponents'
-import { createViewComponents } from '../tags/createViewComponents'
+import { collectUsedIds, createViewComponents } from '../tags/createViewComponents'
 import { createBlankView, type CreateBlankViewRuntime } from './createBlankView'
 import { createEmptyViewModel } from './createViewModel'
 
@@ -157,6 +157,7 @@ export function createAutoViews(
   const viewIds: string[] = []
   let addedTagCount = 0
   const allPlans = []
+  const usedIds = collectUsedIds(next, models, runtime.Parser)
 
   for (const group of groupsToCreate) {
     const { view } = createBlankView(
@@ -164,6 +165,7 @@ export function createAutoViews(
       group.name,
       viewIds[0] ?? referenceView?.id ?? '',
       runtime,
+      usedIds,
     )
     if (typeof view.id !== 'string' || !view.id) {
       throw new Error(`建立 View「${group.name}」時缺少有效 ID。`)
@@ -178,7 +180,7 @@ export function createAutoViews(
     if (group.ba && baIcon) {
       const plans = buildBaDisconnectPlans(group.tags, baIcon)
       allPlans.push(...plans)
-      model = createAutoViewComponents(next, model, models, plans, runtime)
+      model = createAutoViewComponents(next, model, models, plans, runtime, usedIds)
       addedTagCount += group.tags.length
     } else if (group.tags.length > 0) {
       const plans = buildAutoViewComponentPlans({
@@ -194,7 +196,7 @@ export function createAutoViews(
         (component) => component.kind !== 'switch' && component.kind !== 'rect',
       ))
       if (hasIconPlans || iconLibrary.length > 0) {
-        model = createAutoViewComponents(next, model, models, plans, runtime)
+        model = createAutoViewComponents(next, model, models, plans, runtime, usedIds)
       } else {
         // 沒有圖示庫時維持原有行為：Boolean Coil 使用 Switch，其餘矩形。
         const switchTagIds = options.coilSwitchEnabled === false
@@ -211,6 +213,7 @@ export function createAutoViews(
           'rect',
           [],
           switchTagIds,
+          usedIds,
         )
       }
       addedTagCount += group.tags.length
