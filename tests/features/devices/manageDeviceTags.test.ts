@@ -3,6 +3,7 @@ import type { FuxaConfig } from '../../../src/domain/config/types'
 import {
   deleteAllAutoFilledModbusDeviceTags,
   deleteModbusDeviceTag,
+  readDeviceTagUpdate,
   updateModbusDeviceTag,
 } from '../../../src/features/devices/manageDeviceTags'
 
@@ -31,6 +32,36 @@ function createConfig(): FuxaConfig {
 }
 
 describe('Modbus device Tag management', () => {
+  it('reads editable form values from a managed Tag', () => {
+    expect(readDeviceTagUpdate({
+      id: 'tag-1',
+      name: 'Pump',
+      type: '',
+      address: '14',
+      memaddress: '000000',
+      description: 'Note',
+      floor: '2F',
+      record: {},
+    })).toEqual({
+      name: 'Pump',
+      address: 14,
+      type: 'Bool',
+      memaddress: '000000',
+      description: 'Note',
+      floor: '2F',
+    })
+    expect(readDeviceTagUpdate({
+      id: 'tag-2',
+      name: 'Valve',
+      type: 'number',
+      address: 'out-of-range',
+      memaddress: '400000',
+      description: '',
+      floor: '',
+      record: {},
+    }).address).toBeUndefined()
+  })
+
   it('updates editable fields, normalizes the floor, and preserves other Tag data', () => {
     const source = createConfig()
     const updated = updateModbusDeviceTag(

@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { Form } from 'antd'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ManagedDeviceTag } from '../../../src/domain/devices/readModbusDevices'
-import type { DeviceTagUpdate } from '../../../src/features/devices/manageDeviceTags'
 import {
   DeviceTagManager,
   type DeviceTagManagerProps,
@@ -46,13 +44,8 @@ const tags: ManagedDeviceTag[] = [
   makeTag({ id: 't3', name: 'Fan3', floor: '' }),
 ]
 
-function Harness(props: Omit<DeviceTagManagerProps, 'editForm'>) {
-  const [form] = Form.useForm<DeviceTagUpdate>()
-  return <DeviceTagManager {...props} editForm={form} />
-}
-
-function renderManager(overrides: Partial<Omit<DeviceTagManagerProps, 'editForm'>> = {}) {
-  const props = {
+function renderManager(overrides: Partial<DeviceTagManagerProps> = {}) {
+  const props: DeviceTagManagerProps = {
     sourceName: 'PLC-A',
     tags,
     duplicateTagIds: new Set<string>(),
@@ -64,7 +57,7 @@ function renderManager(overrides: Partial<Omit<DeviceTagManagerProps, 'editForm'
     onDeleteTag: vi.fn(),
     ...overrides,
   }
-  render(<Harness {...props} />)
+  render(<DeviceTagManager {...props} />)
   return props
 }
 
@@ -148,6 +141,15 @@ describe('DeviceTagManager', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /修\s*改/ })[0]!)
     expect(props.onPrepareEdit).toHaveBeenCalledWith('t1')
     expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
+
+  it('fills the edit dialog with the selected tag values', async () => {
+    renderManager()
+    fireEvent.click(screen.getAllByRole('button', { name: /修\s*改/ })[0]!)
+    const dialog = await screen.findByRole('dialog')
+    expect((within(dialog).getByLabelText('Tag 名稱') as HTMLInputElement).value).toBe('Pump1')
+    expect((within(dialog).getByLabelText('記憶體區段 (memaddress)') as HTMLInputElement).value)
+      .toBe('000000')
   })
 
   it('reports deletion of the clicked tag', () => {

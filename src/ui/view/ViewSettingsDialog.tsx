@@ -1,6 +1,5 @@
 // Here, floor means a Tag group within one View, not a cross-View building floor.
 import { Form, Input, InputNumber, Modal, Space, Switch, Tabs, Typography } from 'antd'
-import type { FormInstance } from 'antd'
 import type { FloorGroupFrameSettings } from '../../domain/config/types'
 
 const { Text } = Typography
@@ -29,8 +28,8 @@ export interface ViewSettingsDialogProps {
   open: boolean
   tab: ViewSettingsTab
   onTabChange: (tab: ViewSettingsTab) => void
-  floorFrameForm: FormInstance<FloorGroupFrameFormValues>
-  viewPropertiesForm: FormInstance<ViewPropertiesFormValues>
+  floorFrameInitialValues?: FloorGroupFrameFormValues
+  viewPropertiesInitialValues?: ViewPropertiesFormValues
   onFloorFrameSubmit: (values: FloorGroupFrameFormValues) => void
   onViewPropertiesSubmit: (values: ViewPropertiesFormValues) => void
   onCancel: () => void
@@ -40,12 +39,14 @@ export function ViewSettingsDialog({
   open,
   tab,
   onTabChange,
-  floorFrameForm,
-  viewPropertiesForm,
+  floorFrameInitialValues,
+  viewPropertiesInitialValues,
   onFloorFrameSubmit,
   onViewPropertiesSubmit,
   onCancel,
 }: ViewSettingsDialogProps) {
+  const [floorFrameForm] = Form.useForm<FloorGroupFrameFormValues>()
+  const [viewPropertiesForm] = Form.useForm<ViewPropertiesFormValues>()
   return (
     <Modal
       open={open}
@@ -73,6 +74,7 @@ export function ViewSettingsDialog({
         </Text>
         <Form
           form={floorFrameForm}
+          initialValues={floorFrameInitialValues}
           layout="vertical"
           onFinish={onFloorFrameSubmit}
           className="floor-frame-form"
@@ -132,6 +134,7 @@ export function ViewSettingsDialog({
         </Text>
         <Form
           form={viewPropertiesForm}
+          initialValues={viewPropertiesInitialValues}
           layout="vertical"
           onFinish={onViewPropertiesSubmit}
           style={{ marginTop: 16 }}

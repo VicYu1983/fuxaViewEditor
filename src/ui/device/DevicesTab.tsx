@@ -1,3 +1,4 @@
+import { forwardRef, useImperativeHandle } from 'react'
 import {
   Alert,
   Button,
@@ -9,7 +10,6 @@ import {
   Space,
   Tag,
   Typography,
-  type FormInstance,
 } from 'antd'
 import type { ManagedDeviceTag, ModbusDeviceEntry, ModbusDeviceFormValues } from '../../domain/devices/readModbusDevices'
 import type { ModbusAddressFillPlan } from '../../domain/devices/modbusTcp'
@@ -18,6 +18,10 @@ import type { DeviceTagUpdate } from '../../features/devices/manageDeviceTags'
 import { DeviceTagManager } from './DeviceTagManager'
 
 const { Text } = Typography
+
+export interface DevicesTabHandle {
+  submit: () => void
+}
 
 export interface DevicesTabProps {
   mode: 'create' | 'edit'
@@ -35,8 +39,7 @@ export interface DevicesTabProps {
   addressFillPlan: ModbusAddressFillPlan | null
   addressFillError: string | null
   addressShiftStep: number | null
-  deviceManagerForm: FormInstance<ModbusDeviceFormValues>
-  deviceTagForm: FormInstance<DeviceTagUpdate>
+  deviceInitialValues: ModbusDeviceFormValues
   deviceTagSession: number
   onSelectDevice: (deviceId: string) => void
   onCreateDevice: () => void
@@ -54,7 +57,7 @@ export interface DevicesTabProps {
   onDeleteTag: (tagId: string) => void
 }
 
-export function DevicesTab({
+export const DevicesTab = forwardRef<DevicesTabHandle, DevicesTabProps>(function DevicesTab({
   mode,
   managedDeviceId,
   devices,
@@ -70,8 +73,7 @@ export function DevicesTab({
   addressFillPlan,
   addressFillError,
   addressShiftStep,
-  deviceManagerForm,
-  deviceTagForm,
+  deviceInitialValues,
   deviceTagSession,
   onSelectDevice,
   onCreateDevice,
@@ -87,7 +89,9 @@ export function DevicesTab({
   onUpdateTag,
   onMoveTags,
   onDeleteTag,
-}: DevicesTabProps) {
+}: DevicesTabProps, ref) {
+  const [deviceManagerForm] = Form.useForm<ModbusDeviceFormValues>()
+  useImperativeHandle(ref, () => ({ submit: () => deviceManagerForm.submit() }))
   return (
     <>
       <div className="device-manager-toolbar">
@@ -195,7 +199,6 @@ export function DevicesTab({
             name: typeof device.record.name === 'string' ? device.record.name : device.id,
           }))}
           existingTags={existingTags}
-          editForm={deviceTagForm}
           onPrepareEdit={onPrepareTagEdit}
           onUpdateTag={onUpdateTag}
           onMoveTags={onMoveTags}
@@ -204,6 +207,7 @@ export function DevicesTab({
       )}
       <Form
         form={deviceManagerForm}
+        initialValues={deviceInitialValues}
         layout="vertical"
         onFinish={onSaveDevice}
         className="device-manager-form"
@@ -265,4 +269,4 @@ export function DevicesTab({
       </Text>
     </>
   )
-}
+})

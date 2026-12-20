@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Button, Checkbox, Empty, Input, Space, Typography } from 'antd'
-import type { FormInstance } from 'antd'
 import type { ManagedDeviceTag } from '../../domain/devices/readModbusDevices'
-import type { DeviceTagUpdate } from '../../features/devices/manageDeviceTags'
+import {
+  readDeviceTagUpdate,
+  type DeviceTagUpdate,
+} from '../../features/devices/manageDeviceTags'
 import { DeviceTagEditDialog } from './DeviceTagEditDialog'
 import { DeviceTagMoveDialog, type DeviceTagMoveTarget } from './DeviceTagMoveDialog'
 
@@ -14,7 +16,6 @@ export interface DeviceTagManagerProps {
   duplicateTagIds: Set<string>
   moveTargets: DeviceTagMoveTarget[]
   existingTags: Array<{ id: string; name: string }>
-  editForm: FormInstance<DeviceTagUpdate>
   onPrepareEdit: (tagId: string) => boolean
   onUpdateTag: (values: DeviceTagUpdate, tagId: string) => boolean
   onMoveTags: (targetId: string, tagIds: string[]) => boolean
@@ -27,7 +28,6 @@ export function DeviceTagManager({
   duplicateTagIds,
   moveTargets,
   existingTags,
-  editForm,
   onPrepareEdit,
   onUpdateTag,
   onMoveTags,
@@ -38,6 +38,7 @@ export function DeviceTagManager({
   const [moveOpen, setMoveOpen] = useState(false)
   const [moveTargetId, setMoveTargetId] = useState('')
   const [editingId, setEditingId] = useState('')
+  const [editInitialValues, setEditInitialValues] = useState<DeviceTagUpdate>()
   const [editOpen, setEditOpen] = useState(false)
 
   const filteredTags = useMemo(() => {
@@ -81,8 +82,10 @@ export function DeviceTagManager({
   }
 
   function openEditDialog(tagId: string) {
-    if (!onPrepareEdit(tagId)) return
+    const tag = tags.find((candidate) => candidate.id === tagId)
+    if (!tag || !onPrepareEdit(tagId)) return
     setEditingId(tagId)
+    setEditInitialValues(readDeviceTagUpdate(tag))
     setEditOpen(true)
   }
 
@@ -176,7 +179,7 @@ export function DeviceTagManager({
       />
       <DeviceTagEditDialog
         open={editOpen}
-        form={editForm}
+        initialValues={editInitialValues}
         existingTags={existingTags}
         editingId={editingId}
         onSave={saveEdit}

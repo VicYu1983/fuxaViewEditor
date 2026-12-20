@@ -1,10 +1,9 @@
 import { Form, Input, InputNumber, Modal } from 'antd'
-import type { FormInstance } from 'antd'
 import type { DeviceTagUpdate } from '../../features/devices/manageDeviceTags'
 
 export interface DeviceTagEditDialogProps {
   open: boolean
-  form: FormInstance<DeviceTagUpdate>
+  initialValues: DeviceTagUpdate | undefined
   existingTags: Array<{ id: string; name: string }>
   editingId: string
   onSave: (values: DeviceTagUpdate) => void
@@ -13,12 +12,13 @@ export interface DeviceTagEditDialogProps {
 
 export function DeviceTagEditDialog({
   open,
-  form,
+  initialValues,
   existingTags,
   editingId,
   onSave,
   onCancel,
 }: DeviceTagEditDialogProps) {
+  const [form] = Form.useForm<DeviceTagUpdate>()
   return (
     <Modal
       open={open}
@@ -30,7 +30,9 @@ export function DeviceTagEditDialog({
       destroyOnHidden
     >
       <Form
+        key={editingId}
         form={form}
+        initialValues={initialValues}
         layout="vertical"
         onFinish={onSave}
       >

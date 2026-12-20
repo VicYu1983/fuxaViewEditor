@@ -9,7 +9,6 @@ import {
   Button,
   ConfigProvider,
   Empty,
-  Form,
   Layout,
   Modal,
   Space,
@@ -30,6 +29,7 @@ import {
   buildDuplicateTagGroups,
 } from './domain/tags/tagViews'
 import {
+  EMPTY_DEVICE_FORM_VALUES,
   readDeviceFormValues,
   readManagedDeviceTags,
   readModbusDevices,
@@ -50,7 +50,7 @@ import {
 import { BatchMoveDialog, type BatchMoveItem } from './ui/view/BatchMoveDialog'
 import { AutoViewDialog, type AutoViewApplyOptions } from './ui/view/AutoViewDialog'
 import { ComponentMoveDialog } from './ui/view/ComponentMoveDialog'
-import { DevicesTab } from './ui/device/DevicesTab'
+import { DevicesTab, type DevicesTabHandle } from './ui/device/DevicesTab'
 import { BaDisconnectTab, type BaDisconnectCreateRequest, type BaDisconnectCreatedStation } from './ui/device/BaDisconnectTab'
 import { EditorHeader } from './ui/layout/EditorHeader'
 import { IconLibraryDialog, type IconAddDraft, type MultiStateIconDraft } from './ui/icons/IconLibraryDialog'
@@ -207,15 +207,6 @@ function getSelectedView(
   return views.find((view) => (view.id || view.key) === selectedViewId) ?? views[0]
 }
 
-const EMPTY_DEVICE_FORM_VALUES: ModbusDeviceFormValues = {
-  name: '',
-  address: '127.0.0.1:502',
-  addressCount: 0,
-  slaveid: 1,
-  enabled: true,
-  polling: 200,
-}
-
 function resolveProjectName(rawName: unknown, fallback: string): string {
   return typeof rawName === 'string' && rawName.trim()
     ? normalizeProjectName(rawName)
@@ -256,11 +247,6 @@ function EditorWorkspace() {
     undo,
     redo,
   } = useConfigEdit()
-  const [viewNameForm] = Form.useForm<{ name: string }>()
-  const [deviceManagerForm] = Form.useForm<ModbusDeviceFormValues>()
-  const [deviceTagForm] = Form.useForm<ModbusTagFormValues>()
-  const [floorFrameForm] = Form.useForm<FloorGroupFrameFormValues>()
-  const [viewPropertiesForm] = Form.useForm<ViewPropertiesFormValues>()
   const [messageApi, contextHolder] = message.useMessage()
   const [projectName, setProjectName] = useState('新專案')
   const [selectedViewId, setSelectedViewId] = useState('')
@@ -278,6 +264,7 @@ function EditorWorkspace() {
   const tagAlarmRef = useRef<TagAlarmsTabHandle>(null)
   const [tagAlarmStatus, setTagAlarmStatus] = useState<TagAlarmStatus>({ selectedCount: 0, canSubmit: false })
   const tagAddRef = useRef<TagAddTabHandle>(null)
+  const deviceTabRef = useRef<DevicesTabHandle>(null)
   const [tagAddStatus, setTagAddStatus] = useState<TagAddStatus>({ selectedCount: 0 })
   const [tagAddSession, setTagAddSession] = useState(0)
   const [projectManagerTab, setProjectManagerTab] = useState<
@@ -297,6 +284,10 @@ function EditorWorkspace() {
   const [deviceManagerOpen, setDeviceManagerOpen] = useState(false)
   const [viewSettingsOpen, setViewSettingsOpen] = useState(false)
   const [viewSettingsTab, setViewSettingsTab] = useState<'floor-frame' | 'view-properties'>('floor-frame')
+  const [viewSettingsInitial, setViewSettingsInitial] = useState<{
+    floorFrame?: FloorGroupFrameFormValues
+    viewProperties?: ViewPropertiesFormValues
+  }>({})
   const [deviceManagerMode, setDeviceManagerMode] = useState<'create' | 'edit'>('edit')
   const [managedDeviceId, setManagedDeviceId] = useState('')
   const [deviceTagSession, setDeviceTagSession] = useState(0)
@@ -364,6 +355,7 @@ function EditorWorkspace() {
     () => config ? getSelectedView(config.views, selectedViewId) : undefined,
     [config, selectedViewId],
   )
+  const viewDialogInitialName = viewDialogMode === 'rename' ? selectedView?.name ?? '' : ''
   const viewNameById = useMemo(() => new Map(
     (config?.views ?? []).map((view) => [view.id || view.key, view.name] as const),
   ), [config])
@@ -429,6 +421,9 @@ function EditorWorkspace() {
     [config],
   )
   const managedDevice = modbusDevices.find((device) => device.id === managedDeviceId)
+  const deviceInitialValues = deviceManagerMode === 'edit' && managedDevice
+    ? readDeviceFormValues(managedDevice.record)
+    : EMPTY_DEVICE_FORM_VALUES
   const managedDeviceTags = useMemo(
     () => managedDevice ? readManagedDeviceTags(managedDevice.record) : [],
     [managedDevice],
@@ -557,9 +552,6 @@ function EditorWorkspace() {
     if (mode === 'rename' && !targetId) return
     setViewDialogMode(mode)
     setViewDialogTargetId(targetId)
-    viewNameForm.setFieldsValue({
-      name: mode === 'rename' ? selectedView?.name ?? '' : '',
-    })
   }
 
   function validateViewNameInput(value: unknown) {
@@ -1113,11 +1105,9 @@ function EditorWorkspace() {
     if (firstDevice) {
       setDeviceManagerMode('edit')
       setManagedDeviceId(firstDevice.id)
-      deviceManagerForm.setFieldsValue(readDeviceFormValues(firstDevice.record))
     } else {
       setDeviceManagerMode('create')
       setManagedDeviceId('')
-      deviceManagerForm.setFieldsValue({ ...EMPTY_DEVICE_FORM_VALUES })
     }
     setDeviceManagerOpen(true)
   }
@@ -1128,27 +1118,13 @@ function EditorWorkspace() {
     setDeviceManagerMode('edit')
     setManagedDeviceId(device.id)
     setDeviceTagSession((value) => value + 1)
-    deviceManagerForm.setFieldsValue(readDeviceFormValues(device.record))
   }
 
   function openDeviceTagEditor(tagId: string): boolean {
     const tag = managedDeviceTags.find((candidate) => candidate.id === tagId)
-    if (!tag) {
-      messageApi.error('找不到要修改的 Tag。')
-      return false
-    }
-    const address = Number(tag.address)
-    deviceTagForm.setFieldsValue({
-      name: tag.name,
-      address: Number.isSafeInteger(address) && address >= 0 && address <= 65535
-        ? address
-        : undefined,
-      type: tag.type || 'Bool',
-      memaddress: tag.memaddress,
-      description: tag.description,
-      floor: tag.floor,
-    })
-    return true
+    if (tag) return true
+    messageApi.error('找不到要修改的 Tag。')
+    return false
   }
 
   function handleUpdateDeviceTag(values: ModbusTagFormValues, tagId: string): boolean {
@@ -1297,14 +1273,7 @@ function EditorWorkspace() {
   function startCreateModbusDevice() {
     setDeviceManagerMode('create')
     setManagedDeviceId('')
-    deviceManagerForm.setFieldsValue({
-      name: '',
-      address: '127.0.0.1:502',
-      addressCount: 0,
-      slaveid: 1,
-      enabled: true,
-      polling: 200,
-    })
+    setDeviceTagSession((value) => value + 1)
   }
 
   function handleModbusDeviceSave(values: ModbusDeviceFormValues) {
@@ -1319,7 +1288,6 @@ function EditorWorkspace() {
       commitDocumentEdit(config, result.config)
       setManagedDeviceId(result.deviceId)
       setDeviceManagerMode('edit')
-      deviceManagerForm.setFieldsValue(values)
       messageApi.success(result.created
         ? `已建立設備「${values.name.trim()}」。`
         : `已更新設備「${values.name.trim()}」。`)
@@ -1409,14 +1377,7 @@ function EditorWorkspace() {
       else {
         setDeviceManagerMode('create')
         setManagedDeviceId('')
-        deviceManagerForm.setFieldsValue({
-          name: '',
-          address: '127.0.0.1:502',
-          addressCount: 0,
-          slaveid: 1,
-          enabled: true,
-          polling: 200,
-        })
+        setDeviceTagSession((value) => value + 1)
       }
       messageApi.success('已刪除設備及其系統連線 Tag。')
     } catch (error) {
@@ -1457,12 +1418,13 @@ function EditorWorkspace() {
   function openFloorFrameDialog() {
     if (!config) return
     const settings = getFloorGroupFrameSettings(config.rawConfig)
-    floorFrameForm.setFieldsValue({
+    const floorFrame = {
       ...settings,
       fillOpacityPercent: Math.round(settings.fillOpacity * 100),
-    })
+    }
     const selected = getSelectedView(config.views, selectedViewId)
     const index = selected ? config.views.indexOf(selected) : 0
+    let viewProperties = viewSettingsInitial.viewProperties
     try {
       const titleStyle = getViewTitleLabelSettings(
         config.rawConfig,
@@ -1474,7 +1436,7 @@ function EditorWorkspace() {
         (view) => isRecord(view) && view.id === selected?.id,
       )
       const size = getViewSize(isRecord(rawView) ? rawView.profile : undefined)
-      viewPropertiesForm.setFieldsValue({
+      viewProperties = {
         viewWidth: size.width,
         viewHeight: size.height,
         bkcolor: getViewBackgroundInputColor(config.rawConfig, Math.max(index, 0)),
@@ -1486,10 +1448,11 @@ function EditorWorkspace() {
         siteBold: siteSettings.bold,
         siteItalic: siteSettings.italic,
         siteUnderline: siteSettings.underline,
-      })
+      }
     } catch (error) {
       messageApi.error(`讀取 View 屬性失敗：${getErrorMessage(error)}`)
     }
+    setViewSettingsInitial({ floorFrame, viewProperties })
     setViewSettingsTab('floor-frame')
     setViewSettingsOpen(true)
   }
@@ -1927,11 +1890,10 @@ function EditorWorkspace() {
       />
       <ViewNameDialog
         mode={viewDialogMode}
-        form={viewNameForm}
+        initialName={viewDialogInitialName}
         validateName={validateViewNameInput}
         onSubmit={handleViewNameSubmit}
         onCancel={() => setViewDialogMode(null)}
-        onOk={() => viewNameForm.submit()}
       />
       {autoViewDialogOpen && (
         <AutoViewDialog
@@ -1947,11 +1909,12 @@ function EditorWorkspace() {
         />
       )}
       <ViewSettingsDialog
+        key={viewSettingsOpen ? 'open' : 'closed'}
         open={viewSettingsOpen}
         tab={viewSettingsTab}
         onTabChange={setViewSettingsTab}
-        floorFrameForm={floorFrameForm}
-        viewPropertiesForm={viewPropertiesForm}
+        floorFrameInitialValues={viewSettingsInitial.floorFrame}
+        viewPropertiesInitialValues={viewSettingsInitial.viewProperties}
         onFloorFrameSubmit={handleFloorFrameSubmit}
         onViewPropertiesSubmit={handleViewPropertiesSubmit}
         onCancel={() => setViewSettingsOpen(false)}
@@ -2041,7 +2004,7 @@ function EditorWorkspace() {
             ]}
         onCancel={() => setDeviceManagerOpen(false)}
         onOk={projectManagerTab === 'devices'
-          ? () => deviceManagerForm.submit()
+          ? () => deviceTabRef.current?.submit()
           : projectManagerTab === 'tag-create'
             ? () => tagCreateRef.current?.submit()
             : projectManagerTab === 'tag-add'
@@ -2055,6 +2018,8 @@ function EditorWorkspace() {
               key: 'devices',
               label: '設備與 Tag',
               children: <DevicesTab
+                key={`${deviceManagerMode}:${managedDeviceId}:${deviceTagSession}`}
+                ref={deviceTabRef}
                 mode={deviceManagerMode}
                 managedDeviceId={managedDeviceId}
                 devices={modbusDevices}
@@ -2070,8 +2035,7 @@ function EditorWorkspace() {
                 addressFillPlan={addressFillPlan ?? null}
                 addressFillError={addressFillError ?? null}
                 addressShiftStep={deviceAddressShiftStep}
-                deviceManagerForm={deviceManagerForm}
-                deviceTagForm={deviceTagForm}
+                deviceInitialValues={deviceInitialValues}
                 deviceTagSession={deviceTagSession}
                 onSelectDevice={selectManagedDevice}
                 onCreateDevice={startCreateModbusDevice}

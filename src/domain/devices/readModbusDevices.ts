@@ -27,6 +27,15 @@ export interface ModbusDeviceFormValues {
   polling: number
 }
 
+export const EMPTY_DEVICE_FORM_VALUES: ModbusDeviceFormValues = {
+  name: '',
+  address: '127.0.0.1:502',
+  addressCount: 0,
+  slaveid: 1,
+  enabled: true,
+  polling: 200,
+}
+
 export function readModbusDevices(devices: Record<string, unknown>): ModbusDeviceEntry[] {
   return Object.entries(devices)
     .filter((entry): entry is [string, Record<string, unknown>] => (

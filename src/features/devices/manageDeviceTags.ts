@@ -1,4 +1,5 @@
 import type { FuxaConfig, FuxaTag } from '../../domain/config/types'
+import type { ManagedDeviceTag } from '../../domain/devices/readModbusDevices'
 import { isRecord } from '../../domain/shared/isRecord'
 import { AUTO_FILLED_TAG_DESCRIPTION } from '../../domain/tags'
 import { findTagEntry } from '../../domain/tags/findTagEntry'
@@ -12,6 +13,20 @@ export interface DeviceTagUpdate {
   memaddress: string
   description: string
   floor: string
+}
+
+export function readDeviceTagUpdate(tag: ManagedDeviceTag): DeviceTagUpdate {
+  const address = Number(tag.address)
+  return {
+    name: tag.name,
+    address: Number.isSafeInteger(address) && address >= 0 && address <= 65535
+      ? address
+      : undefined,
+    type: tag.type || 'Bool',
+    memaddress: tag.memaddress,
+    description: tag.description,
+    floor: tag.floor,
+  }
 }
 
 function getModbusTag(
