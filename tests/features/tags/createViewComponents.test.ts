@@ -6,29 +6,7 @@ import type { SvgParser } from '../../../src/domain/svg/parseSvg'
 import { buildTagIndex } from '../../../src/domain/tags/index'
 import type { IndexedTag } from '../../../src/domain/tags/index'
 import { createViewComponents } from '../../../src/features/tags/createViewComponents'
-
-function fakeParser(source: string): XMLDocument {
-  const ids = Array.from(source.matchAll(/\bid="([^"]+)"/g), (match) => match[1]!)
-  const elements = ids.map((id) => ({
-    getAttribute(name: string) {
-      return name === 'id' ? id : null
-    },
-  }))
-  const root = { localName: 'svg', getAttribute: () => null }
-  return {
-    documentElement: root,
-    getElementsByTagName(name: string) {
-      return name === 'parsererror' ? [] : name === '*' ? [root, ...elements] : []
-    },
-  } as unknown as XMLDocument
-}
-
-class TestParser implements SvgParser {
-  parseFromString(source: string, mimeType: 'image/svg+xml'): XMLDocument {
-    if (mimeType !== 'image/svg+xml') throw new Error('Unexpected MIME type')
-    return fakeParser(source)
-  }
-}
+import { FakeSvgParser } from '../../helpers/fakeParser'
 
 function model(components: ExportViewModel['components'] = []): ExportViewModel {
   return {
@@ -99,7 +77,7 @@ describe('createViewComponents', () => {
       new Map([['view-1', initial]]),
       [tag],
       {
-        Parser: TestParser,
+        Parser: FakeSvgParser,
         crypto: {
           getRandomValues(bytes) {
             bytes.fill(random++)
@@ -140,7 +118,7 @@ describe('createViewComponents', () => {
       new Map([['view-1', initial]]),
       [tag, { ...tag, id: 'tag-2', name: 'Valve' }],
       {
-        Parser: TestParser,
+        Parser: FakeSvgParser,
         crypto: {
           getRandomValues(bytes) {
             bytes.fill(random++)
@@ -188,7 +166,7 @@ describe('createViewComponents', () => {
       new Map([['view-1', initial]]),
       [coilTag],
       {
-        Parser: TestParser,
+        Parser: FakeSvgParser,
         crypto: {
           getRandomValues(bytes) {
             bytes.fill(random++)
@@ -279,7 +257,7 @@ describe('createViewComponents', () => {
       new Map([['view-1', initial]]),
       [tag],
       {
-        Parser: TestParser,
+        Parser: FakeSvgParser,
         crypto: {
           getRandomValues(bytes) {
             bytes.fill(random++)
